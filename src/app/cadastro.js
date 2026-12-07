@@ -140,14 +140,23 @@ export default function TelaCadastro() {
 
         {/* ---------- Aceites (LGPD): a pessoa marca, nunca vem marcado ---------- */}
         <View style={estilos.aceites}>
-          <Caixinha marcada={aceitaTermos} aoMudar={setAceitaTermos} rotulo="Li e aceito os Termos de Uso e a Política de Privacidade">
-            <Text style={estilos.textoCaixinha}>
-              Li e aceito os{' '}
-              <Text style={estilos.link} onPress={() => router.push('/termos')} accessibilityRole="link">
-                Termos de Uso e a Política de Privacidade
-              </Text>
-            </Text>
-          </Caixinha>
+          {/* Tocar na linha só MARCA a caixa. O texto completo fica no "Ler mais",
+              separado: antes, o nome dos termos era um link dentro da linha e,
+              ao tentar marcar, a pessoa caía na tela inteira de termos. */}
+          <View>
+            <Caixinha marcada={aceitaTermos} aoMudar={setAceitaTermos} rotulo="Li e aceito os Termos de Uso e a Política de Privacidade">
+              <Text style={estilos.textoCaixinha}>Li e aceito os Termos de Uso e a Política de Privacidade</Text>
+            </Caixinha>
+            <Pressable
+              onPress={() => router.push('/termos')}
+              accessibilityRole="link"
+              accessibilityLabel="Ler mais sobre os Termos de Uso e a Política de Privacidade"
+              hitSlop={8}
+              style={estilos.lerMais}
+            >
+              <Text style={estilos.linkPequeno}>Ler mais</Text>
+            </Pressable>
+          </View>
           <Caixinha marcada={maiorDeIdade} aoMudar={setMaiorDeIdade} rotulo="Declaro ter 18 anos ou mais">
             <Text style={estilos.textoCaixinha}>Declaro ter 18 anos ou mais</Text>
           </Caixinha>
@@ -214,6 +223,9 @@ const estilos = StyleSheet.create({
   linhaCaixinha: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 2 },
   textoCaixinha: { fontSize: 15, color: CORES.texto, lineHeight: 22 },
   link: { color: CORES.primaria, fontWeight: '600', fontSize: 15 },
+  // Alinhado com o texto da caixinha (26 do ícone + 10 de espaço)
+  lerMais: { marginLeft: 36, marginTop: 4, alignSelf: 'flex-start' },
+  linkPequeno: { color: CORES.primaria, fontWeight: '600', fontSize: 14 },
   erro: { color: CORES.erro, marginTop: 12, fontSize: 14 },
   botao: {
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16,
