@@ -110,10 +110,14 @@ export function ProvedorDeSessao({ children }) {
     await esquecerSessao();
   }, []);
 
+  // Depois de editar o perfil ou trocar a foto, a API devolve o usuário atualizado.
+  // Guardamos aqui para TODAS as telas verem a mudança (ex.: o "Olá, nome" do Início).
+  const atualizarUsuario = useCallback((novo) => setUsuario(novo), []);
+
   // useMemo: só cria um objeto novo quando algo muda de verdade (evita redesenhos à toa)
   const valor = useMemo(
-    () => ({ usuario, carregando, entrar, sair, chamarLogado }),
-    [usuario, carregando, entrar, sair, chamarLogado],
+    () => ({ usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario }),
+    [usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;

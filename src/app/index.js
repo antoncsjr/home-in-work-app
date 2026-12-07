@@ -82,6 +82,18 @@ export default function TelaInicio() {
         <Text style={estilos.textoMeusPedidos}>›</Text>
       </Pressable>
 
+      {/* Só o prestador vê: atalho para cuidar do perfil e dos serviços */}
+      {usuario.tipo === 'prestador' ? (
+        <Pressable
+          style={({ pressed }) => [estilos.meusPedidos, estilos.minhaArea, pressed && { opacity: 0.7 }]}
+          onPress={() => router.push('/minha-area')}
+          accessibilityRole="button"
+        >
+          <Text style={estilos.textoMinhaArea}>Minha área · perfil e serviços</Text>
+          <Text style={estilos.textoMinhaArea}>›</Text>
+        </Pressable>
+      ) : null}
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -168,6 +180,8 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 14, marginTop: 16,
   },
   textoMeusPedidos: { fontSize: 15, fontWeight: '600', color: CORES.primaria },
+  minhaArea: { backgroundColor: CORES.primaria, marginTop: 10 },
+  textoMinhaArea: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
   categorias: { gap: 8, paddingVertical: 20 },
   chip: {
     paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999,

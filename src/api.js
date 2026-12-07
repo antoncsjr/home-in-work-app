@@ -120,6 +120,55 @@ export function verPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}`);
 }
 
+// ---------- Área do prestador (precisam de login) ----------
+// Repare: nos envios de FOTO não colocamos "Content-Type". O fetch monta
+// sozinho o "multipart/form-data" com a "fronteira" que separa as partes;
+// se escrevêssemos à mão, a fronteira ficaria faltando e a API recusaria.
+
+export function atualizarMeusDados(chamarLogado, dados) {
+  return chamarLogado('/me', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+}
+
+export function enviarFotoPerfil(chamarLogado, formulario) {
+  return chamarLogado('/me/foto-perfil', { method: 'PUT', body: formulario });
+}
+
+export function removerFotoPerfil(chamarLogado) {
+  return chamarLogado('/me/foto-perfil', { method: 'DELETE' });
+}
+
+export function listarMeusServicos(chamarLogado) {
+  return chamarLogado('/me/servicos');
+}
+
+export function criarServico(chamarLogado, dados) {
+  return chamarLogado('/servicos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+}
+
+export function editarServico(chamarLogado, id, alteracoes) {
+  return chamarLogado(`/servicos/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(alteracoes),
+  });
+}
+
+export function enviarFotoServico(chamarLogado, servicoId, formulario) {
+  return chamarLogado(`/servicos/${servicoId}/fotos`, { method: 'POST', body: formulario });
+}
+
+export function apagarFotoServico(chamarLogado, servicoId, fotoId) {
+  return chamarLogado(`/servicos/${servicoId}/fotos/${fotoId}`, { method: 'DELETE' });
+}
+
 // POST /pedidos/{id}/avaliacao: { nota, comentario, pontos_fortes }
 export function avaliarPedido(chamarLogado, id, dados) {
   return chamarLogado(`/pedidos/${id}/avaliacao`, {
