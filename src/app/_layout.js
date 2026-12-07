@@ -41,6 +41,9 @@ function Navegacao() {
       <Stack.Protected guard={logado}>
         <Stack.Screen name="index" options={{ title: 'Início', headerShown: false }} />
         <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
+        <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
+        <Stack.Screen name="pedidos/index" options={{ title: 'Meus pedidos' }} />
+        <Stack.Screen name="pedidos/[id]" options={{ title: 'Pedido' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!logado}>
