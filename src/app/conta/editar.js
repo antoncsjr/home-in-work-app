@@ -69,7 +69,7 @@ export default function TelaEditarPerfil() {
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
       >
-        <Campo rotulo="Nome" valor={nome} aoMudar={setNome} autoCapitalize="words" textContentType="name" />
+        <Campo rotulo="Nome" valor={nome} aoMudar={setNome} placeholder="Seu nome" autoCapitalize="words" textContentType="name" />
         <CamposDeLocal
           uf={uf} setUf={setUf}
           cidade={cidade} setCidade={setCidade}

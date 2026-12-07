@@ -87,7 +87,7 @@ export default function TelaCadastro() {
           Com uma conta só você contrata profissionais e, se quiser, também oferece os seus serviços.
         </Text>
 
-        <Campo rotulo="Nome completo" valor={nome} aoMudar={setNome} autoCapitalize="words" textContentType="name" autoComplete="name" />
+        <Campo rotulo="Nome completo" valor={nome} aoMudar={setNome} placeholder="Seu nome" autoCapitalize="words" textContentType="name" autoComplete="name" />
         <Campo
           rotulo="E-mail"
           valor={email}
