@@ -14,7 +14,10 @@ import {
 } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
-import { dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
+import { cidadeEEstado, mesmoLugar } from '../../estados';
+import {
+  dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco, formatarTelefone,
+} from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
 import { acoesPara, estaPago, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
 import { useSessao } from '../../sessao';
@@ -133,6 +136,10 @@ export default function TelaDetalhePedido() {
   const pagamento = situacaoPagamento(pedido);
   const pago = estaPago(pedido);
   const ocupado = mudando !== null;
+  // De onde o cliente está pedindo. O prestador vê ANTES de aceitar, para saber
+  // se consegue ir até lá (ex.: um pedido de outro estado).
+  const localCliente = cidadeEEstado(pedido.cliente);
+  const clienteDeOutroLugar = souPrestador && !mesmoLugar(pedido.cliente, usuario);
 
   return (
     <ScrollView
@@ -145,6 +152,18 @@ export default function TelaDetalhePedido() {
       <EtiquetaStatus status={pedido.status} />
       <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
       <Text style={estilos.cinza}>Pedido nº {pedido.id}</Text>
+
+      {/* PRESTADOR: aviso quando o cliente é de outra cidade/estado */}
+      {clienteDeOutroLugar && localCliente && !STATUS_FINAIS.includes(pedido.status) ? (
+        <View style={[estilos.cartao, estilos.cartaoAlerta]}>
+          <Text style={estilos.tituloCartao}>Pedido de outra cidade</Text>
+          <Text style={estilos.explicacao}>
+            {primeiroNome} está em <Text style={{ fontWeight: '700' }}>{localCliente}</Text>
+            {usuario.cidade ? `, e você em ${cidadeEEstado(usuario)}` : ''}. Confira se consegue atender
+            antes de aceitar.
+          </Text>
+        </View>
+      ) : null}
 
       {/* ---------- Cartões de cada etapa do fluxo ---------- */}
 
@@ -258,6 +277,7 @@ export default function TelaDetalhePedido() {
       {/* ---------- Dados do pedido ---------- */}
       <View style={estilos.bloco}>
         <Linha rotulo="Quando" valor={formatarDataHora(pedido.data_desejada)} />
+        {localCliente ? <Linha rotulo="Cidade do cliente" valor={localCliente} /> : null}
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
         <Linha rotulo="Valor combinado" valor={formatarPreco(pedido.preco_no_pedido)} destaque={!souPrestador} />
@@ -300,7 +320,7 @@ export default function TelaDetalhePedido() {
         {outraPessoa.telefone ? (
           // tel: abre o discador do celular com o número já digitado
           <Pressable onPress={() => Linking.openURL(`tel:${outraPessoa.telefone}`)} accessibilityRole="link">
-            <Text style={estilos.link}>Ligar: {outraPessoa.telefone}</Text>
+            <Text style={estilos.link}>Ligar: {formatarTelefone(outraPessoa.telefone)}</Text>
           </Pressable>
         ) : (
           <Text style={estilos.cinza}>Telefone não informado</Text>

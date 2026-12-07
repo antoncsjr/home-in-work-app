@@ -94,6 +94,27 @@ export function horaDaMensagem(data) {
   return ehHoje ? hora : `${doisDigitos(data.getDate())}/${doisDigitos(data.getMonth() + 1)} ${hora}`;
 }
 
+// Telefone enquanto a pessoa digita: "81999990000" -> "(81) 99999-0000".
+// Fixo (10 dígitos) -> "(81) 3333-0000". Aceita no máximo 11 dígitos (DDD + número).
+export function formatarTelefone(texto) {
+  const d = soDigitosDoTelefone(texto);
+  if (d.length <= 2) return d.length ? `(${d}` : '';
+  const ddd = d.slice(0, 2);
+  const resto = d.slice(2);
+  const corte = d.length === 11 ? 5 : 4; // celular tem 9 dígitos depois do DDD
+  if (resto.length <= corte) return `(${ddd}) ${resto}`;
+  return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
+
+// Só os números (é assim que mandamos para a API; ela confere de novo)
+// Se vier com o código do Brasil (+55), como no preenchimento automático do
+// iPhone, tiramos o 55: DDD + número têm no máximo 11 dígitos.
+export function soDigitosDoTelefone(texto) {
+  let digitos = String(texto ?? '').replace(/\D/g, '');
+  if (digitos.length > 11 && digitos.startsWith('55')) digitos = digitos.slice(2);
+  return digitos.slice(0, 11);
+}
+
 // "João Silva" -> "JS" (aparece no círculo quando não tem foto)
 export function iniciais(nome) {
   return nome

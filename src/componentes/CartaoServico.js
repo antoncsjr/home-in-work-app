@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CORES } from '../config';
+import { cidadeEEstado } from '../estados';
 import { formatarNota, formatarPreco, formatarUnidade } from '../formatar';
 import Avatar from './Avatar';
 
@@ -21,7 +22,7 @@ export default function CartaoServico({ servico }) {
         <Text style={estilos.titulo}>{servico.titulo}</Text>
         <Text style={estilos.detalhe}>
           {prestador.nome} · {servico.categoria.nome}
-          {prestador.cidade ? ` · ${prestador.cidade}` : ''}
+          {prestador.cidade ? ` · ${cidadeEEstado(prestador)}` : ''}
         </Text>
         <Text style={estilos.detalhe}>
           <Text style={estilos.estrela}>★ {formatarNota(prestador.media_avaliacoes)}</Text>

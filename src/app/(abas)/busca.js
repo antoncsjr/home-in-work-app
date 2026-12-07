@@ -51,6 +51,8 @@ export default function TelaBusca() {
   }, [outraCidade]);
 
   const cidadeDaBusca = regiao === 'minha' ? minhaCidade : regiao === 'outra' ? cidadeAssentada : '';
+  // "Na minha cidade" leva o estado junto (há cidades com o mesmo nome em estados diferentes)
+  const ufDaBusca = regiao === 'minha' ? usuario.uf || '' : '';
 
   // Numeramos cada busca. Se a resposta de uma busca ANTIGA chegar depois da
   // nova (a internet às vezes troca a ordem), ela é ignorada. Sem isso, a tela
@@ -65,6 +67,7 @@ export default function TelaBusca() {
       const encontrados = await buscarServicos({
         q: palavras,
         cidade: cidadeDaBusca,
+        uf: ufDaBusca,
         categoria_id: categoriaId,
         ordenar: 'melhor_avaliados',
       });
@@ -76,7 +79,7 @@ export default function TelaBusca() {
     } finally {
       if (numero === ultimaBusca.current) setCarregando(false);
     }
-  }, [palavras, cidadeDaBusca, categoriaId]);
+  }, [palavras, cidadeDaBusca, ufDaBusca, categoriaId]);
 
   // Busca de novo sempre que algum filtro muda
   useEffect(() => {
