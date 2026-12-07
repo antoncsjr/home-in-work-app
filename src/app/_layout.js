@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
 import { CORES } from '../config';
+import { ProvedorNaoLidas } from '../naoLidas';
 import { ProvedorDeSessao, useSessao } from '../sessao';
 
 function Navegacao() {
@@ -52,6 +53,7 @@ function Navegacao() {
         <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
         <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
         <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
+        <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
         <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
         <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
         <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
@@ -73,8 +75,11 @@ export default function LayoutRaiz() {
   return (
     // O provedor fica POR FORA de tudo, para qualquer tela conseguir usar useSessao()
     <ProvedorDeSessao>
-      <Navegacao />
-      <StatusBar style="dark" />
+      {/* Dentro da sessão, porque precisa saber quem está logado */}
+      <ProvedorNaoLidas>
+        <Navegacao />
+        <StatusBar style="dark" />
+      </ProvedorNaoLidas>
     </ProvedorDeSessao>
   );
 }
