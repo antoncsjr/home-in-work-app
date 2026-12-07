@@ -51,6 +51,9 @@ export default function TelaMeusPedidos() {
   return (
     <FlatList
       style={estilos.tela}
+      // No iPhone, o cabeçalho é "de vidro" e o conteúdo passa por baixo dele.
+      // "automatic" empurra a lista para começar logo abaixo do cabeçalho.
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={estilos.lista}
       data={pedidos}
       keyExtractor={(pedido) => String(pedido.id)}

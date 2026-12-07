@@ -39,7 +39,7 @@ export default function TelaPerfilPrestador() {
   if (!perfil) return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
 
   return (
-    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo}>
+    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
       {/* Cabeçalho: foto, nome e números que geram confiança */}
       <View style={estilos.cabecalho}>
         <Avatar nome={perfil.nome} foto={perfil.foto_perfil} tamanho={88} />
