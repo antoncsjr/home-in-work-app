@@ -29,6 +29,9 @@ function Navegacao() {
   }
 
   const logado = usuario !== null;
+  // Estado, cidade e telefone são obrigatórios. Quem não tem (conta antiga)
+  // passa primeiro por "Complete seu cadastro". Quem calcula isso é a API.
+  const completo = logado && usuario.cadastro_completo;
   return (
     <Stack
       screenOptions={{
@@ -45,7 +48,7 @@ function Navegacao() {
     >
       {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
           Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
-      <Stack.Protected guard={logado}>
+      <Stack.Protected guard={completo}>
         {/* As 4 abas (Início, Busca, Pedidos, Perfil) ficam num grupo só.
             As outras telas abrem POR CIMA das abas, com o botão voltar. */}
         <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
@@ -59,6 +62,11 @@ function Navegacao() {
         <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
         {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
         <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
+      </Stack.Protected>
+
+      {/* Logado, mas faltando dados: só esta tela existe até completar */}
+      <Stack.Protected guard={logado && !completo}>
+        <Stack.Screen name="completar-cadastro" options={{ headerShown: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!logado}>

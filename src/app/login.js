@@ -54,7 +54,7 @@ export default function TelaLogin() {
         style={estilos.campo}
         value={email}
         onChangeText={setEmail}
-        placeholder="voce@email.com"
+        placeholder="Seu e-mail"
         keyboardType="email-address" // teclado com @ à mão
         autoCapitalize="none" // não colocar a 1ª letra maiúscula no e-mail
         autoComplete="email"
