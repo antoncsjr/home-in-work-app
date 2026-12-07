@@ -40,9 +40,10 @@ export default function TelaMinhaArea() {
 
   async function trocarFoto() {
     try {
-      const foto = await escolherFoto({ quadrada: true });
+      if (enviandoFoto) return;
+      // O "carregando" aparece assim que a foto é escolhida, enquanto ela é preparada
+      const foto = await escolherFoto({ quadrada: true, aoPreparar: () => setEnviandoFoto(true) });
       if (!foto) return; // desistiu de escolher
-      setEnviandoFoto(true);
       atualizarUsuario(await enviarFotoPerfil(chamarLogado, formularioComFoto(foto)));
     } catch (e) {
       Alert.alert('Não deu para trocar a foto', e instanceof ErroDaApi ? e.message : 'Tente outra imagem.');
