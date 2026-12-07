@@ -1,19 +1,27 @@
-// Detalhe de um pedido ("/pedido/5"), com os botões que a pessoa pode usar
-// no status atual (aceitar, recusar, iniciar, concluir, cancelar).
+// Detalhe de um pedido ("/pedido/5"), com tudo que a pessoa pode fazer no
+// status atual: aceitar, recusar, iniciar com o código, avisar que terminou,
+// confirmar, contestar e cancelar.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { ErroDaApi, mudarStatusDoPedido, verPedido } from '../../api';
+import {
+  contestarPedido, ErroDaApi, iniciarPedido, mudarStatusDoPedido, verPedido,
+} from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
-import { formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
+import { dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
-import { acoesPara } from '../../pedidos';
+import { acoesPara, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
 import { useSessao } from '../../sessao';
+
+// De quanto em quanto tempo a tela pergunta à API se algo mudou.
+// Ex.: o cliente está com o código na tela e o prestador acabou de digitá-lo:
+// em até 8 segundos o cliente vê "Em andamento" sem precisar fazer nada.
+const INTERVALO_ATUALIZACAO = 8000;
 
 export default function TelaDetalhePedido() {
   const { id } = useLocalSearchParams();
@@ -23,6 +31,9 @@ export default function TelaDetalhePedido() {
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState('');
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
+  const [codigo, setCodigo] = useState('');
+  const [contestando, setContestando] = useState(false); // caixa do motivo aberta?
+  const [motivo, setMotivo] = useState('');
 
   const carregar = useCallback(() => {
     verPedido(chamarLogado, id)
@@ -30,31 +41,60 @@ export default function TelaDetalhePedido() {
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o pedido.'));
   }, [chamarLogado, id]);
 
-  // Recarrega sempre que a tela volta a aparecer: ao voltar da tela de
-  // avaliação, o pedido já aparece com a avaliação feita
-  useFocusEffect(carregar);
+  // Carrega ao abrir a tela (e ao voltar da avaliação) e continua atualizando
+  // enquanto ela estiver aberta. Ao sair da tela, o intervalo é desligado.
+  useFocusEffect(useCallback(() => {
+    carregar();
+    const intervalo = setInterval(carregar, INTERVALO_ATUALIZACAO);
+    return () => clearInterval(intervalo);
+  }, [carregar]));
 
-  async function executar(acao) {
-    setMudando(acao.novo);
+  // Roda uma chamada à API mostrando o "carregando" no botão certo
+  async function rodar(chave, chamada, mensagemPadrao) {
+    setMudando(chave);
     setErro('');
+    Keyboard.dismiss();
     try {
-      setPedido(await mudarStatusDoPedido(chamarLogado, pedido.id, acao.novo));
+      setPedido(await chamada());
+      return true;
     } catch (e) {
-      // Ex.: o cliente cancelou um segundo antes de o prestador aceitar -> 409
-      setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível atualizar o pedido.');
+      setErro(e instanceof ErroDaApi ? e.message : mensagemPadrao);
       carregar(); // recarrega para mostrar o status verdadeiro
+      return false;
     } finally {
       setMudando(null);
     }
   }
 
+  function executar(acao) {
+    return rodar(acao.novo, () => mudarStatusDoPedido(chamarLogado, pedido.id, acao.novo),
+      'Não foi possível atualizar o pedido.');
+  }
+
   function aoApertar(acao) {
-    if (!acao.perigosa) return executar(acao);
-    // Ações sem volta pedem confirmação, para evitar um toque sem querer
-    Alert.alert(acao.rotulo, 'Tem certeza? Isso não pode ser desfeito.', [
-      { text: 'Não', style: 'cancel' },
-      { text: 'Sim', style: 'destructive', onPress: () => executar(acao) },
+    if (!acao.perigosa && !acao.pergunta) return executar(acao);
+    // Ações importantes pedem confirmação, para evitar um toque sem querer
+    Alert.alert(acao.rotulo, acao.pergunta ?? 'Tem certeza? Isso não pode ser desfeito.', [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Confirmar', style: acao.perigosa ? 'destructive' : 'default', onPress: () => executar(acao) },
     ]);
+  }
+
+  async function iniciar() {
+    const deuCerto = await rodar('iniciar', () => iniciarPedido(chamarLogado, pedido.id, codigo),
+      'Não foi possível iniciar o serviço.');
+    // Se errou, limpa para digitar de novo; se acertou, a caixa some sozinha
+    setCodigo('');
+    return deuCerto;
+  }
+
+  async function enviarContestacao() {
+    const deuCerto = await rodar('contestar', () => contestarPedido(chamarLogado, pedido.id, motivo.trim()),
+      'Não foi possível enviar a contestação.');
+    if (deuCerto) {
+      setContestando(false);
+      setMotivo('');
+    }
   }
 
   if (!pedido) {
@@ -67,21 +107,114 @@ export default function TelaDetalhePedido() {
   // "A outra pessoa" do pedido: o contato dela aparece aqui porque existe um
   // pedido entre vocês (LGPD: fora disso, telefone nunca é público)
   const outraPessoa = souPrestador ? pedido.cliente : pedido.prestador;
+  const primeiroNome = outraPessoa.nome.split(' ')[0];
   const acoes = acoesPara(usuario.tipo, pedido.status);
   const naoLidas = doPedido(pedido.id);
+  const pagamento = situacaoPagamento(pedido);
+  const ocupado = mudando !== null;
 
   return (
-    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
+    <ScrollView
+      style={estilos.tela}
+      contentContainerStyle={estilos.conteudo}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled" // o toque no botão funciona mesmo com o teclado aberto
+      automaticallyAdjustKeyboardInsets // no iPhone, a caixa de texto não fica escondida pelo teclado
+    >
       <EtiquetaStatus status={pedido.status} />
       <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
       <Text style={estilos.cinza}>Pedido nº {pedido.id}</Text>
 
+      {/* ---------- Cartões de cada etapa do fluxo ---------- */}
+
+      {/* CLIENTE, pedido aceito: o código que só ele vê */}
+      {!souPrestador && pedido.status === 'aceito' && pedido.codigo_inicio ? (
+        <View style={estilos.cartaoCodigo}>
+          <Text style={estilos.rotuloCodigo}>Código de início</Text>
+          <Text style={estilos.codigo} accessibilityLabel={`Código ${pedido.codigo_inicio.split('').join(' ')}`}>
+            {pedido.codigo_inicio}
+          </Text>
+          <Text style={estilos.explicacao}>
+            Passe este código <Text style={{ fontWeight: '700' }}>só pessoalmente</Text>, quando {primeiroNome} chegar.
+            É assim que o app sabe que o serviço começou de verdade. Não envie pelo chat.
+          </Text>
+        </View>
+      ) : null}
+
+      {/* PRESTADOR, pedido aceito: digita o código ao chegar */}
+      {souPrestador && pedido.status === 'aceito' ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>Chegou ao local?</Text>
+          <Text style={estilos.explicacao}>
+            Peça a {primeiroNome} o código de 4 números que aparece no celular dele(a) e digite aqui para iniciar.
+          </Text>
+          <TextInput
+            style={estilos.campoCodigo}
+            value={codigo}
+            onChangeText={(t) => setCodigo(t.replace(/\D/g, ''))} // só números
+            keyboardType="number-pad"
+            maxLength={4}
+            placeholder="0000"
+            placeholderTextColor={CORES.borda}
+            textContentType="oneTimeCode"
+            accessibilityLabel="Código de início"
+          />
+          <Pressable
+            style={({ pressed }) => [estilos.botao, (codigo.length < 4 || ocupado) && estilos.desligado, pressed && { opacity: 0.85 }]}
+            onPress={iniciar}
+            disabled={codigo.length < 4 || ocupado}
+            accessibilityRole="button"
+          >
+            {mudando === 'iniciar'
+              ? <ActivityIndicator color="#FFFFFF" />
+              : <Text style={estilos.textoBotao}>Cheguei, iniciar serviço</Text>}
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* AGUARDANDO CONFIRMAÇÃO: o prazo de 48h vale para os dois lados */}
+      {pedido.status === 'aguardando_confirmacao' && pedido.prazo_confirmacao ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>
+            {souPrestador ? 'Aguardando o cliente confirmar' : `${primeiroNome} disse que terminou`}
+          </Text>
+          <Text style={estilos.explicacao}>
+            {souPrestador
+              ? `Se ${primeiroNome} não responder até ${formatarDataHora(dataDaApi(pedido.prazo_confirmacao))}, `
+                + 'o pedido é concluído sozinho e o pagamento é liberado para você.'
+              : `Confira o serviço. Você tem até ${formatarDataHora(dataDaApi(pedido.prazo_confirmacao))} `
+                + 'para confirmar ou contar um problema. Sem resposta, o pedido é concluído sozinho.'}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* EM DISPUTA: os dois veem o motivo e o que podem fazer */}
+      {pedido.status === 'em_disputa' ? (
+        <View style={[estilos.cartao, estilos.cartaoAlerta]}>
+          <Text style={estilos.tituloCartao}>Serviço contestado pelo cliente</Text>
+          <Text style={estilos.motivo}>“{pedido.motivo_contestacao}”</Text>
+          <Text style={estilos.explicacao}>
+            O pagamento fica retido até resolver. Conversem pelo chat: se der certo, o cliente confirma a
+            conclusão; se não, o profissional pode devolver o pagamento. Sem acordo, nossa equipe analisa
+            os horários registrados, o motivo e a conversa.
+          </Text>
+        </View>
+      ) : null}
+
+      {/* ---------- Dados do pedido ---------- */}
       <View style={estilos.bloco}>
         <Linha rotulo="Quando" valor={formatarDataHora(pedido.data_desejada)} />
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
         <Linha rotulo="Valor combinado" valor={formatarPreco(pedido.preco_no_pedido)} destaque />
+        <View style={estilos.linha}>
+          <Text style={estilos.cinza}>Pagamento</Text>
+          <Text style={[estilos.valor, { color: pagamento.cor, fontWeight: '600' }]}>{pagamento.texto}</Text>
+        </View>
       </View>
+      <Text style={estilos.nota}>Pagamento pelo app ainda em construção: por enquanto, só informativo.</Text>
+
+      <Historico pedido={pedido} />
 
       <Text style={estilos.secao}>{souPrestador ? 'Cliente' : 'Prestador'}</Text>
       <View style={estilos.bloco}>
@@ -93,7 +226,7 @@ export default function TelaDetalhePedido() {
           accessibilityLabel={naoLidas > 0 ? `Conversar, ${naoLidas} mensagens não lidas` : 'Conversar'}
         >
           <Ionicons name="chatbubbles-outline" size={20} color={CORES.primaria} />
-          <Text style={estilos.textoConversar}>Conversar com {outraPessoa.nome.split(' ')[0]}</Text>
+          <Text style={estilos.textoConversar}>Conversar com {primeiroNome}</Text>
           {naoLidas > 0 ? (
             <View style={estilos.bolinha}>
               <Text style={estilos.textoBolinha}>{naoLidas}</Text>
@@ -150,7 +283,7 @@ export default function TelaDetalhePedido() {
             pressed && { opacity: 0.85 },
           ]}
           onPress={() => aoApertar(acao)}
-          disabled={mudando !== null}
+          disabled={ocupado}
           accessibilityRole="button"
         >
           {mudando === acao.novo ? (
@@ -160,7 +293,93 @@ export default function TelaDetalhePedido() {
           )}
         </Pressable>
       ))}
+
+      {/* CLIENTE, aguardando confirmação: contar um problema (com motivo obrigatório) */}
+      {!souPrestador && pedido.status === 'aguardando_confirmacao' ? (
+        contestando ? (
+          <View style={[estilos.cartao, estilos.cartaoAlerta]}>
+            <Text style={estilos.tituloCartao}>O que não ficou certo?</Text>
+            <Text style={estilos.explicacao}>
+              Explique com detalhes. O pagamento fica retido enquanto vocês resolvem.
+            </Text>
+            <TextInput
+              style={estilos.campoMotivo}
+              value={motivo}
+              onChangeText={setMotivo}
+              multiline
+              maxLength={1000}
+              placeholder="Ex.: a tomada da cozinha continua sem funcionar"
+              placeholderTextColor={CORES.textoSecundario}
+              accessibilityLabel="Motivo da contestação"
+            />
+            <Pressable
+              style={({ pressed }) => [estilos.botaoPerigoso, (motivo.trim().length < 10 || ocupado) && estilos.desligado, pressed && { opacity: 0.85 }]}
+              onPress={enviarContestacao}
+              disabled={motivo.trim().length < 10 || ocupado}
+              accessibilityRole="button"
+            >
+              {mudando === 'contestar'
+                ? <ActivityIndicator color={CORES.erro} />
+                : <Text style={estilos.textoPerigoso}>Enviar contestação</Text>}
+            </Pressable>
+            {motivo.trim().length < 10 ? (
+              <Text style={estilos.nota}>Escreva pelo menos 10 letras.</Text>
+            ) : null}
+            <Pressable onPress={() => setContestando(false)} accessibilityRole="button">
+              <Text style={[estilos.link, { textAlign: 'center' }]}>Voltar</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            style={({ pressed }) => [estilos.botaoPerigoso, pressed && { opacity: 0.85 }]}
+            onPress={() => setContestando(true)}
+            disabled={ocupado}
+            accessibilityRole="button"
+          >
+            <Text style={estilos.textoPerigoso}>Tenho um problema com o serviço</Text>
+          </Pressable>
+        )
+      ) : null}
+
+      {STATUS_FINAIS.includes(pedido.status) ? null : (
+        <Text style={[estilos.nota, { textAlign: 'center', marginTop: 20 }]}>
+          Esta tela se atualiza sozinha.
+        </Text>
+      )}
     </ScrollView>
+  );
+}
+
+// Linha do tempo com os horários registrados pela API. Serve de prova para os
+// dois lados: quando o serviço começou (código digitado), quando o prestador
+// disse que terminou, quando o cliente contestou e quando foi concluído.
+function Historico({ pedido }) {
+  const eventos = [
+    pedido.iniciado_em && { texto: 'Serviço iniciado com o código', quando: pedido.iniciado_em },
+    pedido.finalizado_em && { texto: 'Profissional avisou que terminou', quando: pedido.finalizado_em },
+    pedido.contestado_em && { texto: 'Cliente contestou', quando: pedido.contestado_em },
+    pedido.concluido_em && {
+      texto: pedido.concluido_automaticamente ? 'Concluído automaticamente (prazo de 48h)' : 'Concluído',
+      quando: pedido.concluido_em,
+    },
+  ].filter(Boolean);
+
+  if (eventos.length === 0) return null;
+  return (
+    <>
+      <Text style={estilos.secao}>Histórico</Text>
+      <View style={[estilos.bloco, { paddingVertical: 10 }]}>
+        {eventos.map((evento) => (
+          <View key={evento.texto} style={estilos.evento}>
+            <View style={estilos.pontinho} />
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.valorEvento}>{evento.texto}</Text>
+              <Text style={estilos.cinza}>{formatarDataHora(dataDaApi(evento.quando))}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </>
   );
 }
 
@@ -179,11 +398,37 @@ const estilos = StyleSheet.create({
   conteudo: { padding: 20, paddingBottom: 40 },
   titulo: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 12 },
   cinza: { fontSize: 14, color: CORES.textoSecundario },
+  nota: { fontSize: 12, color: CORES.textoSecundario, marginTop: 6 },
   secao: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 8 },
   bloco: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, marginTop: 16, gap: 4 },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 8 },
   valor: { fontSize: 15, color: CORES.texto, flexShrink: 1, textAlign: 'right' },
   valorDestaque: { fontWeight: '700' },
+  cartao: {
+    backgroundColor: CORES.primariaClara, borderRadius: 16, padding: 16, marginTop: 16, gap: 8,
+  },
+  cartaoAlerta: { backgroundColor: '#FCEBEB' },
+  tituloCartao: { fontSize: 17, fontWeight: '700', color: CORES.texto },
+  explicacao: { fontSize: 14, color: CORES.texto, lineHeight: 20 },
+  cartaoCodigo: {
+    borderWidth: 2, borderColor: CORES.primaria, borderRadius: 18, padding: 18, marginTop: 16,
+    alignItems: 'center', gap: 6,
+  },
+  rotuloCodigo: { fontSize: 14, fontWeight: '600', color: CORES.primaria, textTransform: 'uppercase', letterSpacing: 1 },
+  codigo: { fontSize: 48, fontWeight: '800', color: CORES.texto, letterSpacing: 12, fontVariant: ['tabular-nums'] },
+  campoCodigo: {
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    fontSize: 32, fontWeight: '700', textAlign: 'center', letterSpacing: 10, paddingVertical: 10,
+    color: CORES.texto,
+  },
+  campoMotivo: {
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    fontSize: 15, minHeight: 100, padding: 12, textAlignVertical: 'top', color: CORES.texto,
+  },
+  motivo: { fontSize: 15, color: CORES.texto, fontStyle: 'italic', lineHeight: 21 },
+  evento: { flexDirection: 'row', gap: 10, paddingVertical: 6 },
+  pontinho: { width: 8, height: 8, borderRadius: 4, backgroundColor: CORES.primaria, marginTop: 6 },
+  valorEvento: { fontSize: 15, color: CORES.texto },
   nome: { fontSize: 16, fontWeight: '600', color: CORES.texto, paddingTop: 8 },
   link: { fontSize: 15, color: CORES.primaria, paddingVertical: 8 },
   botaoConversar: {
@@ -203,6 +448,7 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16,
     alignItems: 'center', marginTop: 16,
   },
+  desligado: { opacity: 0.45 },
   textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
   botaoPerigoso: {
     borderWidth: 1, borderColor: CORES.erro, borderRadius: 12, paddingVertical: 15,
