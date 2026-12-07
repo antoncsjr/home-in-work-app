@@ -1,12 +1,13 @@
 // Termos de Uso e Política de Privacidade ("/termos").
-// Abre por cima do cadastro (e também de dentro do app). A parte "que dados
+// Abre por cima do cadastro, pelo "Ler mais". A parte "que dados
 // coletamos" vem da API (GET /privacidade): assim o app mostra exatamente o que
 // o servidor declara, e não um texto que pode ficar desatualizado.
 //
 // LGPD art. 9º: a pessoa tem direito a informação CLARA sobre o uso dos dados,
 // antes de consentir. Por isso esta tela abre ANTES de criar a conta.
+import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErroDaApi, verPrivacidade } from '../api';
 import { CORES } from '../config';
@@ -39,6 +40,15 @@ function nomeDoDado(chave) {
 export default function TelaTermos() {
   const [privacidade, setPrivacidade] = useState(null);
   const [erro, setErro] = useState('');
+  const router = useRouter();
+
+  // Botão "Fechar" sempre visível: uma tela nunca pode virar "beco sem saída".
+  // Se houver tela por baixo, volta para ela; se não (o app abriu direto aqui),
+  // vai para o começo do app, e os portões do _layout.js decidem qual tela é.
+  function fechar() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }
 
   useEffect(() => {
     verPrivacidade()
@@ -48,6 +58,15 @@ export default function TelaTermos() {
 
   return (
     <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable onPress={fechar} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar">
+              <Text style={estilos.fechar}>Fechar</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <Text style={estilos.titulo}>Termos de Uso</Text>
       {REGRAS.map((regra, i) => (
         <View key={regra} style={estilos.item}>
@@ -96,6 +115,7 @@ export default function TelaTermos() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
+  fechar: { color: CORES.primaria, fontSize: 16, fontWeight: '600' },
   conteudo: { padding: 22, paddingBottom: 48 },
   titulo: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginBottom: 12 },
   secao: { fontSize: 17, fontWeight: '700', color: CORES.texto, marginTop: 22, marginBottom: 8 },

@@ -72,11 +72,12 @@ function Navegacao() {
       <Stack.Protected guard={!logado}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro" options={{ title: '' }} />
+        {/* Termos: abre pelo "Ler mais" do cadastro. Fica DENTRO deste portão:
+            antes ficava fora, e o Expo Go, ao recarregar, podia reabrir o app
+            direto nesta tela, sozinha, sem nada por baixo para voltar.
+            "modal" = abre de baixo para cima, por cima do cadastro (padrão do iPhone) */}
+        <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', presentation: 'modal' }} />
       </Stack.Protected>
-
-      {/* Fora dos portões: dá para ler os termos logado OU antes de criar a conta.
-          "modal" = abre de baixo para cima, por cima da tela atual (padrão do iPhone) */}
-      <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', presentation: 'modal' }} />
     </Stack>
   );
 }
