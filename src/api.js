@@ -256,6 +256,25 @@ export function mudarStatusDoPedido(chamarLogado, id, novoStatus) {
   });
 }
 
+// O prestador chegou: digita o código que o CLIENTE vê no celular dele.
+// Código errado -> erro 400 com as tentativas restantes; 5 erros -> 429 e o código é trocado.
+export function iniciarPedido(chamarLogado, id, codigo) {
+  return chamarLogado(`/pedidos/${id}/iniciar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codigo }),
+  });
+}
+
+// O cliente diz que o serviço NÃO ficou pronto, explicando o motivo (mínimo 10 letras)
+export function contestarPedido(chamarLogado, id, motivo) {
+  return chamarLogado(`/pedidos/${id}/contestar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motivo }),
+  });
+}
+
 // Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo
 export function urlDaImagem(caminho) {
   return caminho ? `${API_URL}${caminho}` : null;
