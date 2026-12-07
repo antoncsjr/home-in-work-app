@@ -59,7 +59,7 @@ export default function TelaAvaliar() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
         <Text style={estilos.titulo}>Como foi o serviço?</Text>
 
         <View style={estilos.estrelas}>

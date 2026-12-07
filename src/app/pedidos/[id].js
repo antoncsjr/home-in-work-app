@@ -67,7 +67,7 @@ export default function TelaDetalhePedido() {
   const acoes = acoesPara(usuario.tipo, pedido.status);
 
   return (
-    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo}>
+    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
       <EtiquetaStatus status={pedido.status} />
       <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
       <Text style={estilos.cinza}>Pedido nº {pedido.id}</Text>
