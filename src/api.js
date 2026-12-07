@@ -120,8 +120,8 @@ export function buscarServicos(filtros = {}) {
 }
 
 // Trabalhos recentes para a tela de Início, de 20 em 20 (página 1 = mais recentes)
-export function carregarTimeline({ cidade, pagina = 1 }) {
-  return chamar(`/timeline${montarConsulta({ cidade, pagina, limite: 20 })}`);
+export function carregarTimeline({ cidade, uf, pagina = 1 }) {
+  return chamar(`/timeline${montarConsulta({ cidade, uf, pagina, limite: 20 })}`);
 }
 
 export function perfilDoPrestador(id) {
