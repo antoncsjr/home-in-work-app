@@ -1,4 +1,5 @@
 // Tela de login ("/login"). Só existe para quem NÃO está logado (veja _layout.js).
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
@@ -10,6 +11,7 @@ import { useSessao } from '../sessao';
 
 export default function TelaLogin() {
   const { entrar } = useSessao();
+  const router = useRouter();
   // useState = uma "variável que a tela observa". Quando ela muda, a tela se redesenha.
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -86,6 +88,16 @@ export default function TelaLogin() {
           <Text style={estilos.textoBotao}>Entrar</Text>
         )}
       </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [estilos.botaoCriar, pressed && { opacity: 0.7 }]}
+        onPress={() => router.push('/cadastro')}
+        accessibilityRole="button"
+      >
+        <Text style={estilos.textoCriar}>
+          Não tem conta? <Text style={{ fontWeight: '700' }}>Criar conta</Text>
+        </Text>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
@@ -121,4 +133,6 @@ const estilos = StyleSheet.create({
   },
   botaoPressionado: { opacity: 0.85 },
   textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  botaoCriar: { paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  textoCriar: { fontSize: 15, color: CORES.primaria },
 });
