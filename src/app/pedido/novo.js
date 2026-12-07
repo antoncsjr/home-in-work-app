@@ -103,7 +103,7 @@ export default function TelaNovoPedido() {
 
   if (etapa === 'confirmar') {
     return (
-      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo}>
+      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
         <Text style={estilos.titulo}>Confirme seu pedido</Text>
         {resumoServico}
 
@@ -152,7 +152,7 @@ export default function TelaNovoPedido() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
         {resumoServico}
 
         <Text style={estilos.secao}>Qual dia?</Text>

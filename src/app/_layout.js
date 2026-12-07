@@ -34,6 +34,12 @@ function Navegacao() {
         headerTintColor: CORES.primaria, // cor do botão "voltar"
         headerTitleStyle: { color: CORES.texto },
         headerBackButtonDisplayMode: 'minimal', // só a setinha, sem texto ao lado
+        // Cabeçalho "sólido": o conteúdo da tela começa ABAIXO dele, e não por
+        // baixo (no iPhone, o padrão novo é um cabeçalho transparente, "de vidro",
+        // que deixava o primeiro item da lista escondido atrás do título)
+        headerTransparent: false,
+        headerStyle: { backgroundColor: CORES.fundo },
+        contentStyle: { backgroundColor: CORES.fundo },
       }}
     >
       {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
