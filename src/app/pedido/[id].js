@@ -1,4 +1,4 @@
-// Detalhe de um pedido ("/pedidos/5"), com os botões que a pessoa pode usar
+// Detalhe de um pedido ("/pedido/5"), com os botões que a pessoa pode usar
 // no status atual (aceitar, recusar, iniciar, concluir, cancelar).
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
