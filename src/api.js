@@ -60,6 +60,22 @@ export function entrar(email, senha) {
   });
 }
 
+// POST /usuarios: cria a conta. Os dois aceites (LGPD) precisam ir como true,
+// senão a API recusa; ela também guarda a versão dos termos e a data do aceite.
+export function cadastrarNaApi(dados) {
+  return chamar('/usuarios', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+}
+
+// GET /privacidade: o que o app coleta, para quê, versão dos termos e contato
+// do encarregado de dados. Público: a pessoa lê ANTES de criar a conta.
+export function verPrivacidade() {
+  return chamar('/privacidade');
+}
+
 // POST /auth/refresh: troca o refresh token por um par NOVO (o antigo deixa de valer)
 export function renovarTokens(refreshToken) {
   return chamar('/auth/refresh', {

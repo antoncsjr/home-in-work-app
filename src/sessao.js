@@ -12,7 +12,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  chamar, entrar as entrarNaApi, ErroDaApi, renovarTokens, sairDaApi, trocarSenhaNaApi,
+  cadastrarNaApi, chamar, entrar as entrarNaApi, ErroDaApi, renovarTokens, sairDaApi, trocarSenhaNaApi,
 } from './api';
 
 // Nome da "gaveta" no cofre. Só pode ter letras, números, ".", "-" e "_".
@@ -104,6 +104,19 @@ export function ProvedorDeSessao({ children }) {
     setUsuario(await chamarLogado('/auth/me'));
   }, [chamarLogado]);
 
+  // Criar conta e já entrar: ninguém quer digitar e-mail e senha de novo
+  // logo depois de cadastrar
+  const cadastrar = useCallback(async (dados) => {
+    await cadastrarNaApi(dados);
+    try {
+      await entrar(dados.email, dados.senha);
+    } catch {
+      // A conta JÁ existe: tentar cadastrar de novo daria "e-mail já cadastrado".
+      // Então avisamos do jeito certo.
+      throw new ErroDaApi('Sua conta foi criada! Não deu para entrar agora: volte e entre com seu e-mail e senha.', 0);
+    }
+  }, [entrar]);
+
   const sair = useCallback(async () => {
     const refresh = tokens.current?.refresh_token;
     // Avisamos a API para cancelar a sessão. Se falhar (sem internet), saímos
@@ -128,9 +141,11 @@ export function ProvedorDeSessao({ children }) {
   // useMemo: só cria um objeto novo quando algo muda de verdade (evita redesenhos à toa)
   const valor = useMemo(
     () => ({
-      usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario, trocarSenha, esquecerDepoisDeExcluir,
+      usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
+      esquecerDepoisDeExcluir,
     }),
-    [usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario, trocarSenha, esquecerDepoisDeExcluir],
+    [usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
+      esquecerDepoisDeExcluir],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;
