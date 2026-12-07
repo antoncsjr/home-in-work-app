@@ -1,6 +1,15 @@
 // Funções pequenas para mostrar valores do jeito brasileiro.
 
 // "120.00" (como a API manda) -> "R$ 120,00"
+// Quanto o prestador recebe de um preço, com a taxa do app. Conta em CENTAVOS
+// inteiros (sem vírgula) para o JavaScript não errar no arredondamento.
+// É só uma prévia: o valor oficial é calculado pela API em cada pedido.
+export function calcularRecebimento(preco, percentual) {
+  const centavos = Math.round(Number(preco) * 100);
+  const taxa = Math.round((centavos * Number(percentual)) / 100);
+  return { taxa: taxa / 100, recebe: (centavos - taxa) / 100 };
+}
+
 export function formatarPreco(preco) {
   const [inteiro, centavos] = Number(preco).toFixed(2).split('.');
   // Coloca ponto a cada 3 dígitos: 1500 -> 1.500

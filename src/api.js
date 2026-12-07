@@ -84,6 +84,11 @@ export function listarCategorias() {
   return chamar('/categorias');
 }
 
+// Taxa do Home In Work (ex.: { percentual: "5" }), descontada do que o prestador recebe
+export function verTaxa() {
+  return chamar('/pagamentos/taxa');
+}
+
 // Monta "?categoria_id=1&ordenar=melhor_avaliados" ignorando os filtros vazios.
 // encodeURIComponent: "São Paulo" vira "S%C3%A3o%20Paulo" (endereço não aceita espaço e acento)
 function montarConsulta(filtros) {
@@ -264,6 +269,12 @@ export function iniciarPedido(chamarLogado, id, codigo) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo }),
   });
+}
+
+// O cliente quer pagar: a API cria a cobrança e devolve { link_pagamento, pedido }.
+// Repare: o app NÃO manda o valor. Quem sabe quanto custa é a API.
+export function pagarPedido(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/pagamento`, { method: 'POST' });
 }
 
 // O cliente diz que o serviço NÃO ficou pronto, explicando o motivo (mínimo 10 letras)
