@@ -84,13 +84,23 @@ export function listarCategorias() {
   return chamar('/categorias');
 }
 
-// Monta "?categoria_id=1&ordenar=melhor_avaliados" ignorando os filtros vazios
-export function buscarServicos(filtros = {}) {
+// Monta "?categoria_id=1&ordenar=melhor_avaliados" ignorando os filtros vazios.
+// encodeURIComponent: "São Paulo" vira "S%C3%A3o%20Paulo" (endereço não aceita espaço e acento)
+function montarConsulta(filtros) {
   const partes = Object.entries(filtros)
     .filter(([, valor]) => valor !== undefined && valor !== null && valor !== '')
     .map(([chave, valor]) => `${chave}=${encodeURIComponent(valor)}`);
-  const consulta = partes.length ? `?${partes.join('&')}` : '';
-  return chamar(`/servicos${consulta}`);
+  return partes.length ? `?${partes.join('&')}` : '';
+}
+
+// filtros: { q: 'pintura', cidade: 'Recife', categoria_id: 2, ordenar: 'melhor_avaliados' }
+export function buscarServicos(filtros = {}) {
+  return chamar(`/servicos${montarConsulta(filtros)}`);
+}
+
+// Trabalhos recentes para a tela de Início, de 20 em 20 (página 1 = mais recentes)
+export function carregarTimeline({ cidade, pagina = 1 }) {
+  return chamar(`/timeline${montarConsulta({ cidade, pagina, limite: 20 })}`);
 }
 
 export function perfilDoPrestador(id) {
@@ -118,6 +128,31 @@ export function listarMeusPedidos(chamarLogado) {
 
 export function verPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}`);
+}
+
+// ---------- Minha conta (precisam de login) ----------
+
+// Devolve um par de tokens NOVO: a API encerra as sessões dos outros aparelhos
+export function trocarSenhaNaApi(chamarLogado, senhaAtual, novaSenha) {
+  return chamarLogado('/auth/trocar-senha', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ senha_atual: senhaAtual, nova_senha: novaSenha }),
+  });
+}
+
+// LGPD art. 18: direito de acesso e portabilidade (uma cópia de todos os seus dados)
+export function exportarMeusDados(chamarLogado) {
+  return chamarLogado('/me/exportar');
+}
+
+// LGPD art. 18, VI: direito de eliminação. Pede a senha para confirmar.
+export function excluirMinhaConta(chamarLogado, senha) {
+  return chamarLogado('/me/excluir-conta', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ senha }),
+  });
 }
 
 // ---------- Área do prestador (precisam de login) ----------

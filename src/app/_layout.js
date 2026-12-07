@@ -2,7 +2,7 @@
 //
 // No Expo Router, cada arquivo dentro de src/app/ vira uma tela:
 //   src/app/login.js            -> tela "/login"
-//   src/app/index.js            -> tela "/" (Início)
+//   src/app/(abas)/index.js     -> tela "/" (Início, dentro da barra de abas)
 //   src/app/prestador/[id].js   -> tela "/prestador/7" ([id] = parte que muda)
 //
 // Stack = telas empilhadas: abrir um perfil "empilha" por cima do Início,
@@ -45,18 +45,20 @@ function Navegacao() {
       {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
           Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
       <Stack.Protected guard={logado}>
-        <Stack.Screen name="index" options={{ title: 'Início', headerShown: false }} />
+        {/* As 4 abas (Início, Busca, Pedidos, Perfil) ficam num grupo só.
+            As outras telas abrem POR CIMA das abas, com o botão voltar. */}
+        <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
         <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
         <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
-        <Stack.Screen name="pedidos/index" options={{ title: 'Meus pedidos' }} />
-        <Stack.Screen name="pedidos/[id]" options={{ title: 'Pedido' }} />
+        <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
         <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
-        {/* Área do prestador: um portão DENTRO do outro. Além de logado,
-            precisa ser prestador; um cliente nem consegue abrir essas telas. */}
+        <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
+        <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
+        <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
+        {/* Anunciar serviço: um portão DENTRO do outro. Além de logado,
+            precisa ser prestador; um cliente nem consegue abrir esta tela. */}
         <Stack.Protected guard={usuario?.tipo === 'prestador'}>
-          <Stack.Screen name="minha-area/index" options={{ title: 'Minha área' }} />
-          <Stack.Screen name="minha-area/perfil" options={{ title: 'Editar perfil' }} />
-          <Stack.Screen name="minha-area/servico" options={{ title: 'Serviço' }} />
+          <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
         </Stack.Protected>
       </Stack.Protected>
 
