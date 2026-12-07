@@ -1,5 +1,6 @@
 // Detalhe de um pedido ("/pedido/5"), com os botões que a pessoa pode usar
 // no status atual (aceitar, recusar, iniciar, concluir, cancelar).
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -10,12 +11,14 @@ import { ErroDaApi, mudarStatusDoPedido, verPedido } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
 import { formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
+import { useNaoLidas } from '../../naoLidas';
 import { acoesPara } from '../../pedidos';
 import { useSessao } from '../../sessao';
 
 export default function TelaDetalhePedido() {
   const { id } = useLocalSearchParams();
   const { usuario, chamarLogado } = useSessao();
+  const { doPedido } = useNaoLidas();
   const router = useRouter();
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState('');
@@ -65,6 +68,7 @@ export default function TelaDetalhePedido() {
   // pedido entre vocês (LGPD: fora disso, telefone nunca é público)
   const outraPessoa = souPrestador ? pedido.cliente : pedido.prestador;
   const acoes = acoesPara(usuario.tipo, pedido.status);
+  const naoLidas = doPedido(pedido.id);
 
   return (
     <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
@@ -82,6 +86,20 @@ export default function TelaDetalhePedido() {
       <Text style={estilos.secao}>{souPrestador ? 'Cliente' : 'Prestador'}</Text>
       <View style={estilos.bloco}>
         <Text style={estilos.nome}>{outraPessoa.nome}</Text>
+        <Pressable
+          style={({ pressed }) => [estilos.botaoConversar, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push(`/chat/${pedido.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={naoLidas > 0 ? `Conversar, ${naoLidas} mensagens não lidas` : 'Conversar'}
+        >
+          <Ionicons name="chatbubbles-outline" size={20} color={CORES.primaria} />
+          <Text style={estilos.textoConversar}>Conversar com {outraPessoa.nome.split(' ')[0]}</Text>
+          {naoLidas > 0 ? (
+            <View style={estilos.bolinha}>
+              <Text style={estilos.textoBolinha}>{naoLidas}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         {outraPessoa.telefone ? (
           // tel: abre o discador do celular com o número já digitado
           <Pressable onPress={() => Linking.openURL(`tel:${outraPessoa.telefone}`)} accessibilityRole="link">
@@ -168,6 +186,16 @@ const estilos = StyleSheet.create({
   valorDestaque: { fontWeight: '700' },
   nome: { fontSize: 16, fontWeight: '600', color: CORES.texto, paddingTop: 8 },
   link: { fontSize: 15, color: CORES.primaria, paddingVertical: 8 },
+  botaoConversar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6,
+    backgroundColor: CORES.primariaClara, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11,
+  },
+  textoConversar: { flex: 1, fontSize: 15, fontWeight: '600', color: CORES.primaria },
+  bolinha: {
+    minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6,
+    backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center',
+  },
+  textoBolinha: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   estrelas: { fontSize: 20, color: '#EF9F27' },
   comentario: { fontSize: 15, color: CORES.texto, lineHeight: 21, marginTop: 4 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },

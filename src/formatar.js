@@ -76,6 +76,15 @@ export function tempoAtras(data) {
   return `${data.getDate()} de ${MESES[data.getMonth()]}`;
 }
 
+// Horário da mensagem do chat: hoje -> "14:05"; outro dia -> "15/01 14:05"
+export function horaDaMensagem(data) {
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  const hora = `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+  const hoje = new Date();
+  const ehHoje = data.toDateString() === hoje.toDateString();
+  return ehHoje ? hora : `${doisDigitos(data.getDate())}/${doisDigitos(data.getMonth() + 1)} ${hora}`;
+}
+
 // "João Silva" -> "JS" (aparece no círculo quando não tem foto)
 export function iniciais(nome) {
   return nome
