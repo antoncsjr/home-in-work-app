@@ -25,7 +25,7 @@ export function problemaNoLocal({ uf, cidade, telefone }) {
   if (!uf) return 'Escolha seu estado.';
   if (cidade.trim().length < 2) return 'Escreva sua cidade.';
   const digitos = soDigitosDoTelefone(telefone);
-  if (digitos.length < 10) return 'Confira o telefone: DDD + número. Ex.: (81) 99999-0000';
+  if (digitos.length < 10) return 'Confira o telefone: DDD + número. Ex.: (11) 99999-0000';
   return null;
 }
 
@@ -57,7 +57,7 @@ export default function CamposDeLocal({ uf, setUf, cidade, setCidade, telefone, 
         valor={cidade}
         aoMudar={setCidade}
         autoCapitalize="words"
-        placeholder="Ex.: Recife"
+        placeholder="Ex.: São Paulo"
         textContentType="addressCity"
       />
       <Text style={estilos.dica}>
@@ -70,7 +70,7 @@ export default function CamposDeLocal({ uf, setUf, cidade, setCidade, telefone, 
         valor={formatarTelefone(telefone)}
         aoMudar={(texto) => setTelefone(soDigitosDoTelefone(texto))}
         keyboardType="phone-pad"
-        placeholder="(81) 99999-9999"
+        placeholder="Informe seu DDD + número de telefone"
         textContentType="telephoneNumber"
         autoComplete="tel"
       />
