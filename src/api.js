@@ -119,6 +119,12 @@ export function buscarServicos(filtros = {}) {
   return chamar(`/servicos${montarConsulta(filtros)}`);
 }
 
+// Cidades de um estado, da lista oficial do IBGE: [{ id, nome, uf }, ...]
+// Pública: o cadastro precisa dela antes de a conta existir.
+export function listarCidades(uf) {
+  return chamar(`/cidades${montarConsulta({ uf })}`);
+}
+
 // Trabalhos recentes para a tela de Início, de 20 em 20 (página 1 = mais recentes)
 export function carregarTimeline({ cidade, uf, pagina = 1 }) {
   return chamar(`/timeline${montarConsulta({ cidade, uf, pagina, limite: 20 })}`);

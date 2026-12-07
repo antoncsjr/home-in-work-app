@@ -34,9 +34,12 @@ export function nomeDoEstado(uf) {
   return ESTADOS.find(([sigla]) => sigla === uf)?.[1] ?? uf;
 }
 
-// "São Paulo" e "sao paulo " contam como a mesma cidade (tira acento, espaço e maiúscula)
-function simplificar(texto) {
-  return String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+// "São Paulo" e "sao paulo " contam como a mesma cidade (tira acento, espaço e
+// maiúscula; apóstrofo e hífen viram espaço). Igual à função da API.
+export function simplificar(texto) {
+  return String(texto ?? '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
 // As duas pessoas estão na mesma cidade E no mesmo estado?
