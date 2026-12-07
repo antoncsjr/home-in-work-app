@@ -181,19 +181,25 @@ export default function TelaServico() {
   }
 
   async function adicionarFoto() {
+    if (enviandoFoto) return; // já tem uma foto sendo preparada/enviada
     try {
-      const arquivo = await escolherFoto();
+      // O "carregando" aparece assim que a pessoa escolhe a foto (e não só no envio),
+      // para ela saber que o app está trabalhando e não tocar de novo
+      const arquivo = await escolherFoto({ aoPreparar: () => setEnviandoFoto(true) });
       if (!arquivo) return;
       if (!editando) {
         // Serviço ainda não existe: guarda no celular e sobe quando tocar em "Criar"
         setFotos((atuais) => [...atuais, { local: true, chave: `${Date.now()}`, arquivo }]);
         return;
       }
-      setEnviandoFoto(true);
       const salva = await enviarFotoServico(chamarLogado, id, formularioComFoto(arquivo));
       setFotos((atuais) => [...atuais, salva]);
     } catch (e) {
-      Alert.alert('Não deu para usar a foto', e instanceof ErroDaApi ? e.message : 'Tente outra imagem.');
+      console.error('Erro ao adicionar foto do serviço:', e);
+      Alert.alert(
+        'Não deu para usar a foto',
+        e instanceof ErroDaApi ? e.message : `Tente outra imagem. (${e?.message ?? 'erro desconhecido'})`,
+      );
     } finally {
       setEnviandoFoto(false);
     }
