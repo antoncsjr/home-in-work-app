@@ -1,8 +1,8 @@
 // Aba "Perfil" ("/perfil"): o perfil de quem está logado.
 //
-// Igual para cliente e prestador: foto, dados pessoais, senha, privacidade e sair.
-// Só o PRESTADOR vê a parte "Meus serviços", onde anuncia o que faz.
-// (A API também barra: cliente que tentar criar serviço recebe 403.)
+// A conta é uma só: qualquer pessoa contrata E pode oferecer serviços.
+// Quem ainda não oferece nada vê o convite "Oferecer meus serviços"; depois do
+// primeiro serviço, vê "Meus serviços" e ganha a vitrine pública.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -22,8 +22,14 @@ import { useSessao } from '../../sessao';
 export default function TelaPerfil() {
   const { usuario, chamarLogado, atualizarUsuario, sair } = useSessao();
   const router = useRouter();
-  const souPrestador = usuario.tipo === 'prestador';
+  const ofereceServicos = usuario.oferece_servicos;
   const [enviandoFoto, setEnviandoFoto] = useState(false);
+
+  // Ao voltar para a aba, pega os dados frescos da conta (ex.: acabou de
+  // publicar o 1º serviço -> "oferece_servicos" virou true; nota nova etc.)
+  useFocusEffect(useCallback(() => {
+    chamarLogado('/auth/me').then(atualizarUsuario).catch(() => {});
+  }, [chamarLogado, atualizarUsuario]));
 
   async function trocarFoto() {
     if (enviandoFoto) return;
@@ -91,10 +97,10 @@ export default function TelaPerfil() {
         </Pressable>
         <Text style={estilos.nome}>{usuario.nome}</Text>
         <Text style={estilos.tipo}>
-          {souPrestador ? 'Prestador de serviço' : 'Cliente'}
+          {ofereceServicos ? 'Profissional no Home In Work' : 'Membro do Home In Work'}
           {usuario.cidade ? ` · ${usuario.cidade}` : ''}
         </Text>
-        {souPrestador ? (
+        {ofereceServicos ? (
           <Text style={estilos.nota}>
             ★ {formatarNota(usuario.media_avaliacoes)}
             {usuario.total_avaliacoes > 0 ? ` · ${usuario.total_avaliacoes} avaliações` : ''}
@@ -102,14 +108,30 @@ export default function TelaPerfil() {
         ) : null}
       </View>
 
-      {/* ---------- Só prestador: anunciar serviços ---------- */}
-      {souPrestador ? <MeusServicos /> : null}
+      {/* ---------- Serviços: quem já oferece vê os seus; quem não, o convite ---------- */}
+      {ofereceServicos ? <MeusServicos /> : (
+        <View style={estilos.convite}>
+          <Ionicons name="briefcase-outline" size={28} color={CORES.primaria} />
+          <Text style={estilos.tituloConvite}>Você também trabalha com algum serviço?</Text>
+          <Text style={estilos.textoConvite}>
+            Com a mesma conta, você pode anunciar o que faz e receber pedidos de clientes da sua cidade.
+          </Text>
+          <Pressable
+            style={({ pressed }) => [estilos.botaoAnunciar, { alignSelf: 'stretch', marginTop: 8, marginBottom: 0 }, pressed && { opacity: 0.8 }]}
+            onPress={() => router.push('/servico/editar')}
+            accessibilityRole="button"
+          >
+            <Ionicons name="add-circle" size={22} color="#FFFFFF" />
+            <Text style={estilos.textoAnunciar}>Oferecer meus serviços</Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* ---------- Conta (todos) ---------- */}
       <Text style={estilos.secao}>Minha conta</Text>
       <View style={estilos.grupo}>
         <ItemMenu icone="person-outline" texto="Dados pessoais" detalhe="Nome, telefone, cidade" onPress={() => router.push('/conta/editar')} />
-        {souPrestador ? (
+        {ofereceServicos ? (
           <ItemMenu icone="eye-outline" texto="Ver meu perfil público" detalhe="Como os clientes te veem" onPress={() => router.push(`/prestador/${usuario.id}`)} />
         ) : null}
         <ItemMenu icone="lock-closed-outline" texto="Trocar senha" onPress={() => router.push('/conta/senha')} />
@@ -245,6 +267,12 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 13, marginBottom: 12,
   },
   textoAnunciar: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  convite: {
+    marginTop: 20, padding: 18, borderRadius: 16, backgroundColor: CORES.primariaClara,
+    alignItems: 'center', gap: 6,
+  },
+  tituloConvite: { fontSize: 17, fontWeight: '700', color: CORES.texto, textAlign: 'center' },
+  textoConvite: { fontSize: 14, color: CORES.texto, textAlign: 'center', lineHeight: 20 },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { color: CORES.textoSecundario, lineHeight: 20 },
   cartao: {

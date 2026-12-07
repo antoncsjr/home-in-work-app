@@ -1,6 +1,7 @@
 // Aba "Pedidos" ("/pedidos").
-// Cliente: os pedidos que FEZ. Prestador: os pedidos que RECEBEU.
-// Quem decide isso é a API (GET /pedidos já devolve só os da pessoa logada).
+// A conta é uma só: a mesma pessoa pode ter pedidos que FEZ e pedidos que RECEBEU.
+// A API devolve todos juntos; aqui separamos em "Contratei" e "Recebi" olhando
+// quem é o cliente de cada pedido. ("Recebi" só aparece para quem oferece serviços.)
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -21,6 +22,7 @@ export default function TelaMeusPedidos() {
   const [pedidos, setPedidos] = useState(null); // null = ainda carregando
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState('');
+  const [lado, setLado] = useState('contratei'); // 'contratei' | 'recebi'
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -49,7 +51,17 @@ export default function TelaMeusPedidos() {
     return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
 
-  const souPrestador = usuario.tipo === 'prestador';
+  // Separa pelo PAPEL em cada pedido (o mesmo que a API usa para as permissões)
+  const contratei = pedidos.filter((p) => p.cliente.id === usuario.id);
+  const recebi = pedidos.filter((p) => p.prestador.id === usuario.id);
+  // A divisória aparece para quem oferece serviços (ou já recebeu algum pedido)
+  const mostrarAbas = usuario.oferece_servicos || recebi.length > 0;
+  const ladoAtual = mostrarAbas ? lado : 'contratei';
+  const souPrestador = ladoAtual === 'recebi';
+  const lista = souPrestador ? recebi : contratei;
+  // Avisos em cada lado: pedidos novos esperando resposta e mensagens não lidas
+  const novosRecebidos = recebi.filter((p) => p.status === 'pendente').length;
+  const naoLidasDe = (grupo) => grupo.reduce((soma, p) => soma + doPedido(p.id), 0);
 
   return (
     <FlatList
@@ -58,20 +70,40 @@ export default function TelaMeusPedidos() {
       // "automatic" empurra a lista para começar logo abaixo do cabeçalho.
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={estilos.lista}
-      data={pedidos}
+      data={lista}
       keyExtractor={(pedido) => String(pedido.id)}
       refreshing={atualizando}
       onRefresh={atualizar}
-      ListHeaderComponent={erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+      ListHeaderComponent={
+        <>
+          {mostrarAbas ? (
+            <View style={estilos.divisoria} accessibilityRole="tablist">
+              <BotaoLado
+                texto="Contratei"
+                ativo={ladoAtual === 'contratei'}
+                aviso={naoLidasDe(contratei)}
+                onPress={() => setLado('contratei')}
+              />
+              <BotaoLado
+                texto="Recebi"
+                ativo={ladoAtual === 'recebi'}
+                aviso={novosRecebidos + naoLidasDe(recebi)}
+                onPress={() => setLado('recebi')}
+              />
+            </View>
+          ) : null}
+          {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+        </>
+      }
       ListEmptyComponent={
         !erro ? (
           <View style={estilos.vazio}>
             <Text style={estilos.vazioTitulo}>
-              {souPrestador ? 'Nenhum pedido recebido ainda' : 'Você ainda não fez pedidos'}
+              {souPrestador ? 'Nenhum pedido recebido ainda' : 'Você ainda não contratou nada'}
             </Text>
             <Text style={estilos.cinza}>
               {souPrestador
-                ? 'Quando um cliente pedir um serviço seu, ele aparece aqui.'
+                ? 'Quando alguém pedir um serviço seu, ele aparece aqui.'
                 : 'Encontre um profissional no Início ou na Busca e peça um serviço.'}
             </Text>
           </View>
@@ -111,8 +143,46 @@ export default function TelaMeusPedidos() {
   );
 }
 
+// Um dos dois botões da divisória, com uma bolinha quando tem novidade daquele lado
+function BotaoLado({ texto, ativo, aviso, onPress }) {
+  return (
+    <Pressable
+      style={[estilos.botaoLado, ativo && estilos.botaoLadoAtivo]}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: ativo }}
+      accessibilityLabel={aviso > 0 ? `${texto}, ${aviso} novidades` : texto}
+    >
+      <Text style={[estilos.textoLado, ativo && estilos.textoLadoAtivo]}>{texto}</Text>
+      {aviso > 0 ? (
+        <View style={estilos.bolinha}>
+          <Text style={estilos.textoBolinha}>{aviso}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
+  divisoria: {
+    flexDirection: 'row', backgroundColor: '#F1EFE8', borderRadius: 12, padding: 4, marginBottom: 14,
+  },
+  botaoLado: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingVertical: 9, borderRadius: 9,
+  },
+  botaoLadoAtivo: {
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+  },
+  textoLado: { fontSize: 15, fontWeight: '600', color: CORES.textoSecundario },
+  textoLadoAtivo: { color: CORES.texto },
+  bolinha: {
+    minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
+    backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center',
+  },
+  textoBolinha: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   lista: { padding: 20, paddingBottom: 40, flexGrow: 1 },
   cartao: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10, gap: 2 },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
