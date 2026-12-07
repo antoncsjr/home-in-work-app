@@ -153,6 +153,16 @@ export function criarServico(chamarLogado, dados) {
   });
 }
 
+// Se já existir uma categoria parecida ("pintura" x "Pintura"), a API devolve
+// a que existe em vez de criar outra: o app não precisa se preocupar com isso.
+export function criarCategoria(chamarLogado, nome) {
+  return chamarLogado('/categorias', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome }),
+  });
+}
+
 export function editarServico(chamarLogado, id, alteracoes) {
   return chamarLogado(`/servicos/${id}`, {
     method: 'PATCH',
