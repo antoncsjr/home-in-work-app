@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import {
-  apagarFotoServico, criarServico, editarServico, enviarFotoServico, ErroDaApi,
+  apagarFotoServico, criarCategoria, criarServico, editarServico, enviarFotoServico, ErroDaApi,
   listarCategorias, listarMeusServicos, urlDaImagem,
 } from '../../api';
 import Campo from '../../componentes/Campo';
@@ -55,6 +55,35 @@ export default function TelaServico() {
   const [salvando, setSalvando] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erro, setErro] = useState('');
+  const [criandoCategoria, setCriandoCategoria] = useState(false);
+  const [nomeNovaCategoria, setNomeNovaCategoria] = useState('');
+  const [salvandoCategoria, setSalvandoCategoria] = useState(false);
+
+  async function adicionarCategoria() {
+    const nome = nomeNovaCategoria.trim();
+    if (nome.length < 2) {
+      Alert.alert('Nome curto demais', 'Escreva o nome da categoria (pelo menos 2 letras).');
+      return;
+    }
+    setSalvandoCategoria(true);
+    try {
+      const categoria = await criarCategoria(chamarLogado, nome);
+      // Se a API devolveu uma que já existia, ela já está na lista: não repetimos.
+      // Se é nova, entra na lista em ordem alfabética (localeCompare entende acento).
+      setCategorias((atuais) => (
+        atuais.some((c) => c.id === categoria.id)
+          ? atuais
+          : [...atuais, categoria].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+      ));
+      setCategoriaId(categoria.id); // já deixa escolhida
+      setCriandoCategoria(false);
+      setNomeNovaCategoria('');
+    } catch (e) {
+      Alert.alert('Não deu para criar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+    } finally {
+      setSalvandoCategoria(false);
+    }
+  }
 
   useEffect(() => {
     async function carregar() {
@@ -251,7 +280,40 @@ export default function TelaServico() {
             {categorias.map((c) => (
               <Chip key={c.id} texto={c.nome} ativo={c.id === categoriaId} onPress={() => setCategoriaId(c.id)} />
             ))}
+            {!criandoCategoria ? (
+              <Chip texto="+ Outra" ativo={false} onPress={() => setCriandoCategoria(true)} />
+            ) : null}
           </View>
+
+          {/* Não achou a sua? O prestador cria na hora, sem sair da tela */}
+          {criandoCategoria ? (
+            <View style={estilos.novaCategoria}>
+              <View style={{ flex: 1 }}>
+                <Campo
+                  rotulo="Nova categoria"
+                  valor={nomeNovaCategoria}
+                  aoMudar={setNomeNovaCategoria}
+                  placeholder="Ex.: Instalação de som automotivo"
+                  maxLength={80}
+                  autoFocus
+                  returnKeyType="done"
+                  onSubmitEditing={adicionarCategoria}
+                />
+              </View>
+              <Pressable
+                style={({ pressed }) => [estilos.botaoPequeno, pressed && { opacity: 0.7 }]}
+                onPress={adicionarCategoria}
+                disabled={salvandoCategoria}
+                accessibilityRole="button"
+              >
+                {salvandoCategoria ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={estilos.textoBotaoPequeno}>Adicionar</Text>
+                )}
+              </Pressable>
+            </View>
+          ) : null}
 
           <Campo
             rotulo="Descrição (opcional)"
@@ -337,6 +399,13 @@ const estilos = StyleSheet.create({
   chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoChip: { fontSize: 14, color: CORES.texto },
   textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
+  // alignItems flex-end: o botão fica alinhado com a caixa de texto, não com o rótulo
+  novaCategoria: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  botaoPequeno: {
+    backgroundColor: CORES.primaria, borderRadius: 12, height: 48,
+    paddingHorizontal: 16, justifyContent: 'center', marginBottom: 16,
+  },
+  textoBotaoPequeno: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   linhaAtivo: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, padding: 14, marginBottom: 16,
