@@ -16,7 +16,8 @@ const LIMITE_BIO = 500;
 export default function TelaEditarPerfil() {
   const { usuario, chamarLogado, atualizarUsuario } = useSessao();
   const router = useRouter();
-  const souPrestador = usuario.tipo === 'prestador';
+  // "Sobre você" aparece na vitrine pública: só faz sentido para quem oferece serviços
+  const ofereceServicos = usuario.oferece_servicos;
 
   // Os campos já começam preenchidos com o que está salvo
   const [nome, setNome] = useState(usuario.nome);
@@ -41,8 +42,8 @@ export default function TelaEditarPerfil() {
         // Campo apagado vira null: a informação sai do perfil de verdade
         telefone: telefone.trim() || null,
         cidade: cidade.trim() || null,
-        // "Sobre você" só existe para prestador; para cliente nem mandamos o campo
-        ...(souPrestador ? { bio: bio.trim() || null } : {}),
+        // Quem não oferece serviços não vê o campo, então nem mandamos
+        ...(ofereceServicos ? { bio: bio.trim() || null } : {}),
       });
       atualizarUsuario(atualizado);
       router.back();
@@ -73,7 +74,7 @@ export default function TelaEditarPerfil() {
         <Text style={[estilos.dica, { marginTop: -8 }]}>
           A cidade decide o que aparece no seu Início: os trabalhos feitos perto de você.
         </Text>
-        {souPrestador ? (
+        {ofereceServicos ? (
           <Campo
             rotulo={`Sobre você (${bio.length}/${LIMITE_BIO})`}
             valor={bio}

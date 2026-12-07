@@ -121,12 +121,14 @@ export default function TelaDetalhePedido() {
       : <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
 
-  const souPrestador = usuario.tipo === 'prestador';
+  // O papel é DESTE pedido (a mesma pessoa pode ser cliente em outro)
+  const souPrestador = pedido.prestador.id === usuario.id;
+  const papel = souPrestador ? 'prestador' : 'cliente';
   // "A outra pessoa" do pedido: o contato dela aparece aqui porque existe um
   // pedido entre vocês (LGPD: fora disso, telefone nunca é público)
   const outraPessoa = souPrestador ? pedido.cliente : pedido.prestador;
   const primeiroNome = outraPessoa.nome.split(' ')[0];
-  const acoes = acoesPara(usuario.tipo, pedido.status);
+  const acoes = acoesPara(papel, pedido.status);
   const naoLidas = doPedido(pedido.id);
   const pagamento = situacaoPagamento(pedido);
   const pago = estaPago(pedido);
