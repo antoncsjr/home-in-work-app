@@ -78,7 +78,7 @@ export default function TelaNovoPedido() {
       });
       // replace (e não push): ao apertar "voltar" no pedido criado, a pessoa
       // não deve cair de novo no formulário e criar um pedido repetido
-      router.replace(`/pedidos/${pedido.id}`);
+      router.replace(`/pedido/${pedido.id}`);
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível enviar o pedido.');
       setEnviando(false);

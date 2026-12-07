@@ -11,7 +11,9 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { chamar, entrar as entrarNaApi, ErroDaApi, renovarTokens, sairDaApi } from './api';
+import {
+  chamar, entrar as entrarNaApi, ErroDaApi, renovarTokens, sairDaApi, trocarSenhaNaApi,
+} from './api';
 
 // Nome da "gaveta" no cofre. Só pode ter letras, números, ".", "-" e "_".
 const CHAVE_REFRESH = 'homeinwork.refresh_token';
@@ -114,10 +116,21 @@ export function ProvedorDeSessao({ children }) {
   // Guardamos aqui para TODAS as telas verem a mudança (ex.: o "Olá, nome" do Início).
   const atualizarUsuario = useCallback((novo) => setUsuario(novo), []);
 
+  // Trocar a senha: a API derruba as sessões dos OUTROS aparelhos e devolve
+  // tokens novos para ESTE. Guardamos os novos, senão este aparelho cairia também.
+  const trocarSenha = useCallback(async (senhaAtual, novaSenha) => {
+    await guardarTokens(await trocarSenhaNaApi(chamarLogado, senhaAtual, novaSenha));
+  }, [chamarLogado]);
+
+  // Depois de excluir a conta, a sessão some só daqui (na API ela já não existe)
+  const esquecerDepoisDeExcluir = useCallback(() => esquecerSessao(), []);
+
   // useMemo: só cria um objeto novo quando algo muda de verdade (evita redesenhos à toa)
   const valor = useMemo(
-    () => ({ usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario }),
-    [usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario],
+    () => ({
+      usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario, trocarSenha, esquecerDepoisDeExcluir,
+    }),
+    [usuario, carregando, entrar, sair, chamarLogado, atualizarUsuario, trocarSenha, esquecerDepoisDeExcluir],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;

@@ -1,4 +1,4 @@
-// Criar ou editar um serviço ("/minha-area/servico" ou "/minha-area/servico?id=3").
+// Criar ou editar um serviço ("/servico/editar" ou "/servico/editar?id=3").
 // Uma tela só para as duas coisas: sem id = novo; com id = editar.
 //
 // A ordem do formulário é a MESMA ordem em que o cliente vê o serviço no perfil:

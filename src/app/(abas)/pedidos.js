@@ -1,4 +1,4 @@
-// Meus pedidos ("/pedidos").
+// Aba "Pedidos" ("/pedidos").
 // Cliente: os pedidos que FEZ. Prestador: os pedidos que RECEBEU.
 // Quem decide isso é a API (GET /pedidos já devolve só os da pessoa logada).
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -69,7 +69,7 @@ export default function TelaMeusPedidos() {
             <Text style={estilos.cinza}>
               {souPrestador
                 ? 'Quando um cliente pedir um serviço seu, ele aparece aqui.'
-                : 'Escolha um profissional no Início e peça um serviço.'}
+                : 'Encontre um profissional no Início ou na Busca e peça um serviço.'}
             </Text>
           </View>
         ) : null
@@ -77,7 +77,7 @@ export default function TelaMeusPedidos() {
       renderItem={({ item: pedido }) => (
         <Pressable
           style={({ pressed }) => [estilos.cartao, pressed && { opacity: 0.7 }]}
-          onPress={() => router.push(`/pedidos/${pedido.id}`)}
+          onPress={() => router.push(`/pedido/${pedido.id}`)}
           accessibilityRole="button"
         >
           <View style={estilos.linha}>
