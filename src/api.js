@@ -130,6 +130,31 @@ export function verPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}`);
 }
 
+// ---------- Chat do pedido (precisam de login) ----------
+
+// depoisDe: id da última mensagem que o app já tem -> vem só o que é novo
+export function listarMensagens(chamarLogado, pedidoId, depoisDe) {
+  const consulta = depoisDe ? `?depois_de=${depoisDe}` : '';
+  return chamarLogado(`/pedidos/${pedidoId}/mensagens${consulta}`);
+}
+
+export function enviarMensagem(chamarLogado, pedidoId, texto) {
+  return chamarLogado(`/pedidos/${pedidoId}/mensagens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto }),
+  });
+}
+
+export function marcarMensagensComoLidas(chamarLogado, pedidoId) {
+  return chamarLogado(`/pedidos/${pedidoId}/mensagens/lidas`, { method: 'POST' });
+}
+
+// { total: 3, por_pedido: [{ pedido_id: 5, quantidade: 3 }] }
+export function contarNaoLidas(chamarLogado) {
+  return chamarLogado('/me/mensagens-nao-lidas');
+}
+
 // ---------- Minha conta (precisam de login) ----------
 
 // Devolve um par de tokens NOVO: a API encerra as sessões dos outros aparelhos

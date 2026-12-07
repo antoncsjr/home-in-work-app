@@ -11,10 +11,12 @@ import { ErroDaApi, listarMeusPedidos } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
 import { formatarDataHora, formatarPreco } from '../../formatar';
+import { useNaoLidas } from '../../naoLidas';
 import { useSessao } from '../../sessao';
 
 export default function TelaMeusPedidos() {
   const { usuario, chamarLogado } = useSessao();
+  const { doPedido, atualizar: atualizarNaoLidas } = useNaoLidas();
   const router = useRouter();
   const [pedidos, setPedidos] = useState(null); // null = ainda carregando
   const [atualizando, setAtualizando] = useState(false);
@@ -34,7 +36,8 @@ export default function TelaMeusPedidos() {
   // Assim, ao voltar do detalhe depois de aceitar um pedido, a lista já vem atualizada.
   useFocusEffect(useCallback(() => {
     carregar();
-  }, [carregar]));
+    atualizarNaoLidas(); // as bolinhas de mensagem nova também
+  }, [carregar, atualizarNaoLidas]));
 
   async function atualizar() {
     setAtualizando(true);
@@ -84,6 +87,11 @@ export default function TelaMeusPedidos() {
             <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
             <Text style={estilos.preco}>{formatarPreco(pedido.preco_no_pedido)}</Text>
           </View>
+          {doPedido(pedido.id) > 0 ? (
+            <Text style={estilos.mensagemNova}>
+              💬 {doPedido(pedido.id)} mensage{doPedido(pedido.id) === 1 ? 'm nova' : 'ns novas'}
+            </Text>
+          ) : null}
           <Text style={estilos.cinza}>
             {/* Mostra "a outra pessoa" do pedido */}
             {souPrestador ? `Cliente: ${pedido.cliente.nome}` : `Com ${pedido.prestador.nome}`}
@@ -113,6 +121,7 @@ const estilos = StyleSheet.create({
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   rodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   lembrete: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
+  mensagemNova: { fontSize: 14, fontWeight: '700', color: CORES.erro },
   nota: { fontSize: 14, color: '#EF9F27' },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { alignItems: 'center', marginTop: 60, gap: 6, paddingHorizontal: 20 },

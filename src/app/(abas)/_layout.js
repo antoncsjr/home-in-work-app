@@ -13,6 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
 import { CORES } from '../../config';
+import { useNaoLidas } from '../../naoLidas';
 
 // Ícone "cheio" na aba escolhida e "contorno" nas outras: fica fácil ver onde você está
 function icone(nome) {
@@ -22,6 +23,7 @@ function icone(nome) {
 }
 
 export default function LayoutAbas() {
+  const { total } = useNaoLidas();
   return (
     <Tabs
       screenOptions={{
@@ -38,7 +40,12 @@ export default function LayoutAbas() {
       {/* O Início desenha o próprio topo ("Olá, nome"), por isso sem cabeçalho */}
       <Tabs.Screen name="index" options={{ title: 'Início', headerShown: false, tabBarIcon: icone('home') }} />
       <Tabs.Screen name="busca" options={{ title: 'Busca', tabBarIcon: icone('search') }} />
-      <Tabs.Screen name="pedidos" options={{ title: 'Pedidos', tabBarIcon: icone('receipt') }} />
+      {/* tabBarBadge: a bolinha vermelha com o número de mensagens não lidas.
+          undefined = sem bolinha (zero não aparece). */}
+      <Tabs.Screen
+        name="pedidos"
+        options={{ title: 'Pedidos', tabBarIcon: icone('receipt'), tabBarBadge: total > 0 ? total : undefined }}
+      />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person') }} />
     </Tabs>
   );
