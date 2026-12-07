@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { buscarServicos, ErroDaApi, listarCategorias } from '../../api';
 import CartaoServico from '../../componentes/CartaoServico';
+import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
 import { CORES } from '../../config';
 import { useSessao } from '../../sessao';
 
@@ -26,6 +27,8 @@ export default function TelaBusca() {
   const [palavras, setPalavras] = useState(''); // o texto "assentado", que vai para a API
   // Região: 'minha' = só na minha cidade | 'todas' | 'outra' = cidade digitada
   const [regiao, setRegiao] = useState(minhaCidade ? 'minha' : 'todas');
+  // "Outra cidade": estado e cidade escolhidos nas listas (o estado começa com o da pessoa)
+  const [outroUf, setOutroUf] = useState(usuario.uf || '');
   const [outraCidade, setOutraCidade] = useState('');
   const [categorias, setCategorias] = useState([]);
   const [categoriaId, setCategoriaId] = useState(null);
@@ -44,15 +47,10 @@ export default function TelaBusca() {
     return () => clearTimeout(relogio);
   }, [texto]);
 
-  const [cidadeAssentada, setCidadeAssentada] = useState('');
-  useEffect(() => {
-    const relogio = setTimeout(() => setCidadeAssentada(outraCidade.trim()), ESPERA_AO_DIGITAR_MS);
-    return () => clearTimeout(relogio);
-  }, [outraCidade]);
-
-  const cidadeDaBusca = regiao === 'minha' ? minhaCidade : regiao === 'outra' ? cidadeAssentada : '';
-  // "Na minha cidade" leva o estado junto (há cidades com o mesmo nome em estados diferentes)
-  const ufDaBusca = regiao === 'minha' ? usuario.uf || '' : '';
+  // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes).
+  // "Outra cidade" só com o estado escolhido = todo o estado.
+  const cidadeDaBusca = regiao === 'minha' ? minhaCidade : regiao === 'outra' ? outraCidade : '';
+  const ufDaBusca = regiao === 'minha' ? usuario.uf || '' : regiao === 'outra' ? outroUf : '';
 
   // Numeramos cada busca. Se a resposta de uma busca ANTIGA chegar depois da
   // nova (a internet às vezes troca a ordem), ela é ignorada. Sem isso, a tela
@@ -113,15 +111,24 @@ export default function TelaBusca() {
         <Chip texto="Outra cidade" ativo={regiao === 'outra'} onPress={() => setRegiao('outra')} />
       </View>
       {regiao === 'outra' ? (
-        <TextInput
-          style={estilos.entradaCidade}
-          value={outraCidade}
-          onChangeText={setOutraCidade}
-          placeholder="Digite a cidade. Ex.: Olinda"
-          placeholderTextColor="#9A9A9A"
-          autoFocus
-          accessibilityLabel="Cidade"
-        />
+        <View style={estilos.linhaLocal}>
+          <SeletorEstado
+            uf={outroUf}
+            aoEscolher={(novo) => {
+              if (novo !== outroUf) setOutraCidade(''); // a cidade era do estado anterior
+              setOutroUf(novo);
+            }}
+            vazio="Estado"
+            semRotulo
+          />
+          <SeletorCidade
+            uf={outroUf}
+            cidade={outraCidade}
+            aoEscolher={setOutraCidade}
+            vazio="Todas do estado"
+            semRotulo
+          />
+        </View>
       ) : null}
 
       <Text style={estilos.rotulo}>Categoria</Text>
@@ -193,10 +200,7 @@ const estilos = StyleSheet.create({
   chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoChip: { fontSize: 14, color: CORES.texto },
   textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
-  entradaCidade: {
-    borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, marginTop: 10,
-    paddingHorizontal: 14, paddingVertical: 11, fontSize: 16, color: CORES.texto,
-  },
+  linhaLocal: { flexDirection: 'row', gap: 8, marginTop: 10 },
   contagem: { fontSize: 13, color: CORES.textoSecundario, marginTop: 18, marginBottom: 10 },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { color: CORES.textoSecundario, textAlign: 'center', marginTop: 24, lineHeight: 20 },
