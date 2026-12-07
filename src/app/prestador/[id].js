@@ -1,0 +1,140 @@
+// Perfil do prestador ("/prestador/7"). O [id] no nome do arquivo vira um
+// parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
+// Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator, Image, ScrollView, StyleSheet, Text, View,
+} from 'react-native';
+
+import { ErroDaApi, perfilDoPrestador, urlDaImagem } from '../../api';
+import Avatar from '../../componentes/Avatar';
+import { CORES } from '../../config';
+import {
+  formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
+} from '../../formatar';
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function desdeQuando(data) {
+  const d = new Date(data);
+  return `${MESES[d.getMonth()]}/${d.getFullYear()}`;
+}
+
+export default function TelaPerfilPrestador() {
+  const { id } = useLocalSearchParams();
+  const [perfil, setPerfil] = useState(null);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    perfilDoPrestador(id)
+      .then(setPerfil)
+      .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o perfil.'));
+  }, [id]);
+
+  if (erro) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
+  if (!perfil) return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+
+  return (
+    <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo}>
+      {/* Cabeçalho: foto, nome e números que geram confiança */}
+      <View style={estilos.cabecalho}>
+        <Avatar nome={perfil.nome} foto={perfil.foto_perfil} tamanho={88} />
+        <Text style={estilos.nome}>{perfil.nome}</Text>
+        {perfil.cidade ? <Text style={estilos.cinzaCentro}>{perfil.cidade}</Text> : null}
+        <Text style={estilos.notaLinha}>
+          <Text style={estilos.estrela}>★ {formatarNota(perfil.media_avaliacoes)}</Text>
+          <Text style={estilos.cinza}> ({perfil.total_avaliacoes} avaliações)</Text>
+        </Text>
+        <Text style={estilos.cinzaCentro}>
+          {perfil.servicos_concluidos} serviços concluídos · No Home In Work desde {desdeQuando(perfil.criado_em)}
+        </Text>
+      </View>
+
+      {perfil.pontos_fortes.length > 0 ? (
+        <View style={estilos.chips}>
+          {perfil.pontos_fortes.map((p) => (
+            <View key={p.ponto_forte} style={estilos.chip}>
+              <Text style={estilos.textoChip}>{formatarPontoForte(p.ponto_forte)} · {p.quantidade}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {perfil.bio ? (
+        <>
+          <Text style={estilos.secao}>Sobre</Text>
+          <Text style={estilos.texto}>{perfil.bio}</Text>
+        </>
+      ) : null}
+
+      <Text style={estilos.secao}>Serviços</Text>
+      {perfil.servicos.length === 0 ? (
+        <Text style={estilos.cinza}>Nenhum serviço disponível no momento.</Text>
+      ) : null}
+      {perfil.servicos.map((servico) => (
+        <View key={servico.id} style={estilos.cartao}>
+          <View style={estilos.linhaServico}>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.tituloServico}>{servico.titulo}</Text>
+              <Text style={estilos.cinza}>{servico.categoria.nome}</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={estilos.preco}>{formatarPreco(servico.preco)}</Text>
+              <Text style={estilos.cinzaPequeno}>{formatarUnidade(servico.unidade_preco)}</Text>
+            </View>
+          </View>
+          {servico.descricao ? <Text style={[estilos.texto, { marginTop: 8 }]}>{servico.descricao}</Text> : null}
+          {servico.fotos.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 10 }}>
+              {servico.fotos.map((foto) => (
+                <Image
+                  key={foto.id}
+                  source={{ uri: urlDaImagem(foto.caminho) }}
+                  style={estilos.foto}
+                  accessibilityLabel={foto.legenda ?? `Foto de ${servico.titulo}`}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
+      ))}
+
+      <Text style={estilos.secao}>Avaliações recentes</Text>
+      {perfil.ultimas_avaliacoes.length === 0 ? (
+        <Text style={estilos.cinza}>Ainda sem avaliações.</Text>
+      ) : null}
+      {perfil.ultimas_avaliacoes.map((avaliacao) => (
+        <View key={avaliacao.id} style={estilos.avaliacao}>
+          <Text style={estilos.estrela}>{'★'.repeat(avaliacao.nota)}{'☆'.repeat(5 - avaliacao.nota)}</Text>
+          {avaliacao.comentario ? <Text style={estilos.texto}>“{avaliacao.comentario}”</Text> : null}
+          <Text style={estilos.cinzaPequeno}>{avaliacao.autor.nome}</Text>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: CORES.fundo },
+  conteudo: { padding: 20, paddingBottom: 40 },
+  cabecalho: { alignItems: 'center', gap: 4, marginBottom: 16 },
+  nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
+  notaLinha: { fontSize: 15, marginTop: 4 },
+  estrela: { color: '#BA7517', fontWeight: '600' },
+  cinza: { fontSize: 14, color: CORES.textoSecundario },
+  cinzaCentro: { fontSize: 14, color: CORES.textoSecundario, textAlign: 'center' },
+  cinzaPequeno: { fontSize: 12, color: CORES.textoSecundario, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  chip: { backgroundColor: CORES.primariaClara, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  textoChip: { color: CORES.primaria, fontSize: 13, fontWeight: '600' },
+  secao: { fontSize: 17, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 10 },
+  texto: { fontSize: 15, color: CORES.texto, lineHeight: 21 },
+  cartao: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10 },
+  linhaServico: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  tituloServico: { fontSize: 15, fontWeight: '600', color: CORES.texto },
+  preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
+  foto: { width: 96, height: 96, borderRadius: 10, backgroundColor: CORES.primariaClara },
+  avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
+  erro: { color: CORES.erro, fontSize: 15 },
+});

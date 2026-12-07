@@ -3,8 +3,14 @@
 // Se a API mudar um endereço, corrigimos só aqui.
 import { API_URL } from './config';
 
-// Erro com uma mensagem pronta para mostrar na tela
-export class ErroDaApi extends Error {}
+// Erro com uma mensagem pronta para mostrar na tela.
+// "status" guarda o código HTTP (401, 404...), para quem precisar decidir algo por ele.
+export class ErroDaApi extends Error {
+  constructor(mensagem, status) {
+    super(mensagem);
+    this.status = status;
+  }
+}
 
 async function lerErro(resposta) {
   // A API (FastAPI) devolve os erros assim: {"detail": "mensagem"}
@@ -17,19 +23,23 @@ async function lerErro(resposta) {
   return `Algo deu errado (código ${resposta.status}). Tente de novo.`;
 }
 
-async function chamar(caminho, opcoes = {}) {
+export async function chamar(caminho, opcoes = {}) {
   let resposta;
   try {
     resposta = await fetch(`${API_URL}${caminho}`, opcoes);
   } catch {
     // fetch só "explode" quando nem chegou na API: Wi-Fi, IP errado, API desligada...
-    throw new ErroDaApi('Não foi possível conectar ao servidor. Confira sua internet.');
+    throw new ErroDaApi('Não foi possível conectar ao servidor. Confira sua internet.', 0);
   }
   if (!resposta.ok) {
-    throw new ErroDaApi(await lerErro(resposta));
+    throw new ErroDaApi(await lerErro(resposta), resposta.status);
   }
+  // 204 = "deu certo, mas não tenho nada para devolver" (ex.: logout)
+  if (resposta.status === 204) return null;
   return resposta.json();
 }
+
+// ---------- Login e sessão ----------
 
 // POST /auth/login
 // O login segue o padrão OAuth2, que pede os dados como FORMULÁRIO
@@ -44,9 +54,44 @@ export function entrar(email, senha) {
   });
 }
 
-// GET /auth/me: quem está logado. O token vai no cabeçalho Authorization.
-export function meusDados(tokenDeAcesso) {
-  return chamar('/auth/me', {
-    headers: { Authorization: `Bearer ${tokenDeAcesso}` },
+// POST /auth/refresh: troca o refresh token por um par NOVO (o antigo deixa de valer)
+export function renovarTokens(refreshToken) {
+  return chamar('/auth/refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
   });
+}
+
+// POST /auth/logout: cancela a sessão deste aparelho na API
+export function sairDaApi(refreshToken) {
+  return chamar('/auth/logout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+}
+
+// ---------- Rotas públicas (não precisam de login) ----------
+
+export function listarCategorias() {
+  return chamar('/categorias');
+}
+
+// Monta "?categoria_id=1&ordenar=melhor_avaliados" ignorando os filtros vazios
+export function buscarServicos(filtros = {}) {
+  const partes = Object.entries(filtros)
+    .filter(([, valor]) => valor !== undefined && valor !== null && valor !== '')
+    .map(([chave, valor]) => `${chave}=${encodeURIComponent(valor)}`);
+  const consulta = partes.length ? `?${partes.join('&')}` : '';
+  return chamar(`/servicos${consulta}`);
+}
+
+export function perfilDoPrestador(id) {
+  return chamar(`/prestadores/${id}`);
+}
+
+// Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo
+export function urlDaImagem(caminho) {
+  return caminho ? `${API_URL}${caminho}` : null;
 }
