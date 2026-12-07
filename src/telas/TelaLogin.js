@@ -1,0 +1,122 @@
+// Tela de login. Recebe "aoEntrar" do App.js e chama quando o login dá certo.
+import { useState } from 'react';
+import {
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+} from 'react-native';
+
+import { entrar, ErroDaApi, meusDados } from '../api';
+import { CORES } from '../config';
+
+export default function TelaLogin({ aoEntrar }) {
+  // useState = uma "variável que a tela observa". Quando ela muda, a tela se redesenha.
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function fazerLogin() {
+    // Validação simples antes de gastar internet com a API
+    if (!email.trim() || !senha) {
+      setErro('Preencha e-mail e senha.');
+      return;
+    }
+    setErro('');
+    setCarregando(true);
+    try {
+      const tokens = await entrar(email.trim(), senha);
+      const usuario = await meusDados(tokens.access_token);
+      aoEntrar({ usuario, tokens });
+    } catch (e) {
+      // ErroDaApi já vem com uma mensagem amigável; qualquer outro erro é inesperado
+      setErro(e instanceof ErroDaApi ? e.message : 'Erro inesperado. Tente de novo.');
+    } finally {
+      setCarregando(false); // roda dando certo ou errado
+    }
+  }
+
+  return (
+    // KeyboardAvoidingView: no iPhone, empurra o formulário para cima quando o teclado abre
+    <KeyboardAvoidingView
+      style={estilos.tela}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={estilos.cabecalho}>
+        <Text style={estilos.marca}>Home In Work</Text>
+        <Text style={estilos.slogan}>Profissionais de confiança para a sua casa</Text>
+      </View>
+
+      <Text style={estilos.rotulo}>E-mail</Text>
+      <TextInput
+        style={estilos.campo}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="voce@email.com"
+        keyboardType="email-address" // teclado com @ à mão
+        autoCapitalize="none" // não colocar a 1ª letra maiúscula no e-mail
+        autoComplete="email"
+        textContentType="emailAddress"
+      />
+
+      <Text style={estilos.rotulo}>Senha</Text>
+      <TextInput
+        style={estilos.campo}
+        value={senha}
+        onChangeText={setSenha}
+        placeholder="Sua senha"
+        secureTextEntry // mostra bolinhas no lugar das letras
+        autoComplete="password"
+        textContentType="password"
+        onSubmitEditing={fazerLogin} // "Enter" do teclado também faz login
+      />
+
+      {/* Só aparece quando existe mensagem de erro */}
+      {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+
+      <Pressable
+        style={({ pressed }) => [estilos.botao, pressed && estilos.botaoPressionado]}
+        onPress={fazerLogin}
+        disabled={carregando}
+        accessibilityRole="button" // leitores de tela (acessibilidade) anunciam como botão
+      >
+        {carregando ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={estilos.textoBotao}>Entrar</Text>
+        )}
+      </Pressable>
+    </KeyboardAvoidingView>
+  );
+}
+
+// StyleSheet parece CSS, mas os nomes são em camelCase (fontSize em vez de font-size)
+const estilos = StyleSheet.create({
+  tela: {
+    flex: 1,
+    backgroundColor: CORES.fundo,
+    paddingHorizontal: 24,
+    justifyContent: 'center',
+  },
+  cabecalho: { marginBottom: 40 },
+  marca: { fontSize: 32, fontWeight: '700', color: CORES.primaria },
+  slogan: { fontSize: 16, color: CORES.textoSecundario, marginTop: 6 },
+  rotulo: { fontSize: 14, color: CORES.texto, marginBottom: 6 },
+  campo: {
+    borderWidth: 1,
+    borderColor: CORES.borda,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    marginBottom: 16,
+  },
+  erro: { color: CORES.erro, marginBottom: 12, fontSize: 14 },
+  botao: {
+    backgroundColor: CORES.primaria,
+    borderRadius: 12,
+    paddingVertical: 16, // botão alto: fácil de acertar com o dedo
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  botaoPressionado: { opacity: 0.85 },
+  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+});
