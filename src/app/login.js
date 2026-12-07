@@ -1,13 +1,15 @@
-// Tela de login. Recebe "aoEntrar" do App.js e chama quando o login dá certo.
+// Tela de login ("/login"). Só existe para quem NÃO está logado (veja _layout.js).
 import { useState } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { entrar, ErroDaApi, meusDados } from '../api';
+import { ErroDaApi } from '../api';
 import { CORES } from '../config';
+import { useSessao } from '../sessao';
 
-export default function TelaLogin({ aoEntrar }) {
+export default function TelaLogin() {
+  const { entrar } = useSessao();
   // useState = uma "variável que a tela observa". Quando ela muda, a tela se redesenha.
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -23,9 +25,9 @@ export default function TelaLogin({ aoEntrar }) {
     setErro('');
     setCarregando(true);
     try {
-      const tokens = await entrar(email.trim(), senha);
-      const usuario = await meusDados(tokens.access_token);
-      aoEntrar({ usuario, tokens });
+      // Deu certo? A sessão muda, o "portão" do _layout.js abre e o app
+      // vai para o Início sozinho. Não precisamos navegar à mão.
+      await entrar(email.trim(), senha);
     } catch (e) {
       // ErroDaApi já vem com uma mensagem amigável; qualquer outro erro é inesperado
       setErro(e instanceof ErroDaApi ? e.message : 'Erro inesperado. Tente de novo.');
