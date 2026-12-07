@@ -16,11 +16,11 @@ import {
 
 import {
   apagarFotoServico, criarCategoria, criarServico, editarServico, enviarFotoServico, ErroDaApi,
-  listarCategorias, listarMeusServicos, urlDaImagem,
+  listarCategorias, listarMeusServicos, urlDaImagem, verTaxa,
 } from '../../api';
 import Campo from '../../componentes/Campo';
 import { CORES } from '../../config';
-import { formatarUnidade } from '../../formatar';
+import { calcularRecebimento, formatarPreco, formatarUnidade } from '../../formatar';
 import { escolherFoto, formularioComFoto } from '../../imagens';
 import { useSessao } from '../../sessao';
 
@@ -69,6 +69,12 @@ export default function TelaServico() {
   const [salvando, setSalvando] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erro, setErro] = useState('');
+  const [taxa, setTaxa] = useState(null); // percentual da taxa do app (ex.: "5")
+
+  // A taxa vem da API (e não escrita aqui no app): se ela mudar, o app mostra certo sem atualizar
+  useEffect(() => {
+    verTaxa().then((t) => setTaxa(t.percentual)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     async function carregar() {
@@ -347,6 +353,13 @@ export default function TelaServico() {
             keyboardType="decimal-pad"
             placeholder="150,00"
           />
+          {/* Transparência: o prestador vê ANTES quanto vai receber de verdade */}
+          {taxa !== null && lerPreco(preco) ? (
+            <Text style={estilos.dica}>
+              Você recebe {formatarPreco(calcularRecebimento(lerPreco(preco), taxa).recebe)}{' '}
+              (taxa do Home In Work de {Number(taxa)}%: {formatarPreco(calcularRecebimento(lerPreco(preco), taxa).taxa)})
+            </Text>
+          ) : null}
           <Text style={estilos.rotulo}>Cobrado</Text>
           <View style={estilos.chips}>
             {UNIDADES.map((u) => {

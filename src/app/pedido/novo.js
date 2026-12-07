@@ -131,6 +131,8 @@ export default function TelaNovoPedido() {
         <Text style={estilos.aviso}>
           O valor fica registrado no pedido: se o prestador mudar o preço depois, o seu não muda.
           Você pode cancelar sem custo enquanto o pedido não estiver em andamento.
+          {'\n\n'}Você só paga depois que o profissional aceitar, e o dinheiro fica guardado pelo app até
+          você confirmar que o serviço ficou pronto.
         </Text>
 
         {erro ? <Text style={estilos.erro}>{erro}</Text> : null}

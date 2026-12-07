@@ -3,19 +3,20 @@
 // confirmar, contestar e cancelar.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
 import {
-  contestarPedido, ErroDaApi, iniciarPedido, mudarStatusDoPedido, verPedido,
+  contestarPedido, ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, verPedido,
 } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
 import { dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
-import { acoesPara, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
+import { acoesPara, estaPago, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
 import { useSessao } from '../../sessao';
 
 // De quanto em quanto tempo a tela pergunta à API se algo mudou.
@@ -88,6 +89,23 @@ export default function TelaDetalhePedido() {
     return deuCerto;
   }
 
+  // Pagar: a API cria a cobrança e devolve o link da página do intermediador.
+  // Abrimos essa página DENTRO do app (navegador embutido). Quando a pessoa
+  // fecha, recarregamos o pedido para ver se o pagamento foi confirmado.
+  async function pagar() {
+    setMudando('pagar');
+    setErro('');
+    try {
+      const { link_pagamento: link } = await pagarPedido(chamarLogado, pedido.id);
+      await WebBrowser.openBrowserAsync(link);
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o pagamento.');
+    } finally {
+      setMudando(null);
+      carregar();
+    }
+  }
+
   async function enviarContestacao() {
     const deuCerto = await rodar('contestar', () => contestarPedido(chamarLogado, pedido.id, motivo.trim()),
       'Não foi possível enviar a contestação.');
@@ -111,6 +129,7 @@ export default function TelaDetalhePedido() {
   const acoes = acoesPara(usuario.tipo, pedido.status);
   const naoLidas = doPedido(pedido.id);
   const pagamento = situacaoPagamento(pedido);
+  const pago = estaPago(pedido);
   const ocupado = mudando !== null;
 
   return (
@@ -127,7 +146,40 @@ export default function TelaDetalhePedido() {
 
       {/* ---------- Cartões de cada etapa do fluxo ---------- */}
 
-      {/* CLIENTE, pedido aceito: o código que só ele vê */}
+      {/* CLIENTE, pedido aceito e ainda não pago: pagar */}
+      {!souPrestador && pedido.status === 'aceito' && !pago ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>{primeiroNome} aceitou! Falta o pagamento</Text>
+          <Text style={estilos.explicacao}>
+            O valor fica guardado com segurança pelo Home In Work e só é liberado para {primeiroNome} quando
+            você confirmar que o serviço ficou pronto. Se o pedido for cancelado, você recebe de volta.
+          </Text>
+          <Pressable
+            style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
+            onPress={pagar}
+            disabled={ocupado}
+            accessibilityRole="button"
+          >
+            {mudando === 'pagar'
+              ? <ActivityIndicator color="#FFFFFF" />
+              : <Text style={estilos.textoBotao}>Pagar {formatarPreco(pedido.preco_no_pedido)}</Text>}
+          </Pressable>
+          <Text style={estilos.nota}>Pague só pelo app: fora dele você perde essa proteção.</Text>
+        </View>
+      ) : null}
+
+      {/* PRESTADOR, pedido aceito e ainda não pago: esperar */}
+      {souPrestador && pedido.status === 'aceito' && !pago ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>Aguardando o pagamento de {primeiroNome}</Text>
+          <Text style={estilos.explicacao}>
+            Não vá até o local antes da confirmação. Assim que {primeiroNome} pagar, esta tela muda sozinha e
+            você poderá iniciar o serviço com o código.
+          </Text>
+        </View>
+      ) : null}
+
+      {/* CLIENTE, pedido aceito: o código que só ele vê (a API só manda depois do pagamento) */}
       {!souPrestador && pedido.status === 'aceito' && pedido.codigo_inicio ? (
         <View style={estilos.cartaoCodigo}>
           <Text style={estilos.rotuloCodigo}>Código de início</Text>
@@ -141,8 +193,8 @@ export default function TelaDetalhePedido() {
         </View>
       ) : null}
 
-      {/* PRESTADOR, pedido aceito: digita o código ao chegar */}
-      {souPrestador && pedido.status === 'aceito' ? (
+      {/* PRESTADOR, pedido aceito e pago: digita o código ao chegar */}
+      {souPrestador && pedido.status === 'aceito' && pago ? (
         <View style={estilos.cartao}>
           <Text style={estilos.tituloCartao}>Chegou ao local?</Text>
           <Text style={estilos.explicacao}>
@@ -206,13 +258,23 @@ export default function TelaDetalhePedido() {
         <Linha rotulo="Quando" valor={formatarDataHora(pedido.data_desejada)} />
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
-        <Linha rotulo="Valor combinado" valor={formatarPreco(pedido.preco_no_pedido)} destaque />
+        <Linha rotulo="Valor combinado" valor={formatarPreco(pedido.preco_no_pedido)} destaque={!souPrestador} />
+        {/* Só o prestador vê a conta da taxa: é dele que ela sai */}
+        {souPrestador ? (
+          <>
+            <Linha
+              rotulo={`Taxa Home In Work (${Number(pedido.taxa_percentual)}%)`}
+              valor={`- ${formatarPreco(pedido.valor_taxa)}`}
+            />
+            <Linha rotulo="Você recebe" valor={formatarPreco(pedido.valor_prestador)} destaque />
+          </>
+        ) : null}
         <View style={estilos.linha}>
           <Text style={estilos.cinza}>Pagamento</Text>
           <Text style={[estilos.valor, { color: pagamento.cor, fontWeight: '600' }]}>{pagamento.texto}</Text>
         </View>
       </View>
-      <Text style={estilos.nota}>Pagamento pelo app ainda em construção: por enquanto, só informativo.</Text>
+      <Text style={estilos.nota}>Pagamento em modo de teste (simulado): nenhum dinheiro de verdade é cobrado.</Text>
 
       <Historico pedido={pedido} />
 

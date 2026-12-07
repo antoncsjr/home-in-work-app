@@ -60,26 +60,32 @@ export function acoesPara(tipoUsuario, status) {
 // Status em que nada muda mais: não precisa ficar perguntando à API
 export const STATUS_FINAIS = ['concluido', 'recusado', 'cancelado'];
 
-// Situação do pagamento, só INFORMATIVA por enquanto (o pagamento de verdade
-// ainda não está integrado). Mostra para os dois lados onde o dinheiro está.
+// Onde está o dinheiro do pedido, mostrado para os dois lados.
+// Quem decide é a API (pedido.pagamento.status); aqui é só o texto e a cor.
 export function situacaoPagamento(pedido) {
-  switch (pedido.status) {
-    case 'pendente':
-      return { texto: 'Ainda não cobrado', cor: '#5F5E5A' };
-    case 'recusado':
-      return { texto: 'Nenhuma cobrança', cor: '#5F5E5A' };
-    case 'cancelado':
-      // Cancelado depois de uma contestação = o prestador devolveu
-      return pedido.contestado_em
-        ? { texto: 'Devolvido ao cliente', cor: '#791F1F' }
-        : { texto: 'Nenhuma cobrança', cor: '#5F5E5A' };
-    case 'concluido':
-      return { texto: 'Liberado ao profissional', cor: '#085041' };
-    case 'em_disputa':
-      return { texto: 'Retido até resolver', cor: '#791F1F' };
-    default:
-      // aceito, em_andamento, aguardando_confirmacao: o dinheiro fica guardado
-      // pelo app, nem com o cliente nem com o prestador
-      return { texto: 'Retido com segurança pelo app', cor: '#0C447C' };
+  const pagamento = pedido.pagamento;
+  if (!pagamento) {
+    if (pedido.status === 'aceito') return { texto: 'Aguardando pagamento do cliente', cor: '#854F0B' };
+    return { texto: 'Nenhuma cobrança', cor: '#5F5E5A' };
   }
+  switch (pagamento.status) {
+    case 'aguardando':
+      return { texto: 'Aguardando pagamento do cliente', cor: '#854F0B' };
+    case 'retido':
+      return pedido.status === 'em_disputa'
+        ? { texto: 'Retido até resolver', cor: '#791F1F' }
+        // Guardado pelo app: nem com o cliente, nem com o prestador
+        : { texto: 'Pago, retido com segurança', cor: '#0C447C' };
+    case 'liberado':
+      return { texto: 'Liberado ao profissional', cor: '#085041' };
+    case 'devolvido':
+      return { texto: 'Devolvido ao cliente', cor: '#791F1F' };
+    default:
+      return { texto: 'Cobrança cancelada', cor: '#5F5E5A' };
+  }
+}
+
+// O cliente já pagou? (dinheiro retido ou já liberado)
+export function estaPago(pedido) {
+  return ['retido', 'liberado'].includes(pedido.pagamento?.status);
 }
