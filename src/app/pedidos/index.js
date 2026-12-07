@@ -1,0 +1,109 @@
+// Meus pedidos ("/pedidos").
+// Cliente: os pedidos que FEZ. Prestador: os pedidos que RECEBEU.
+// Quem decide isso é a API (GET /pedidos já devolve só os da pessoa logada).
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View,
+} from 'react-native';
+
+import { ErroDaApi, listarMeusPedidos } from '../../api';
+import EtiquetaStatus from '../../componentes/EtiquetaStatus';
+import { CORES } from '../../config';
+import { formatarDataHora, formatarPreco } from '../../formatar';
+import { useSessao } from '../../sessao';
+
+export default function TelaMeusPedidos() {
+  const { usuario, chamarLogado } = useSessao();
+  const router = useRouter();
+  const [pedidos, setPedidos] = useState(null); // null = ainda carregando
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const carregar = useCallback(async () => {
+    setErro('');
+    try {
+      setPedidos(await listarMeusPedidos(chamarLogado));
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar seus pedidos.');
+      setPedidos((atuais) => atuais ?? []);
+    }
+  }, [chamarLogado]);
+
+  // useFocusEffect: roda toda vez que a tela VOLTA a aparecer (não só na 1ª vez).
+  // Assim, ao voltar do detalhe depois de aceitar um pedido, a lista já vem atualizada.
+  useFocusEffect(useCallback(() => {
+    carregar();
+  }, [carregar]));
+
+  async function atualizar() {
+    setAtualizando(true);
+    await carregar();
+    setAtualizando(false);
+  }
+
+  if (pedidos === null) {
+    return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+  }
+
+  const souPrestador = usuario.tipo === 'prestador';
+
+  return (
+    <FlatList
+      style={estilos.tela}
+      contentContainerStyle={estilos.lista}
+      data={pedidos}
+      keyExtractor={(pedido) => String(pedido.id)}
+      refreshing={atualizando}
+      onRefresh={atualizar}
+      ListHeaderComponent={erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+      ListEmptyComponent={
+        !erro ? (
+          <View style={estilos.vazio}>
+            <Text style={estilos.vazioTitulo}>
+              {souPrestador ? 'Nenhum pedido recebido ainda' : 'Você ainda não fez pedidos'}
+            </Text>
+            <Text style={estilos.cinza}>
+              {souPrestador
+                ? 'Quando um cliente pedir um serviço seu, ele aparece aqui.'
+                : 'Escolha um profissional no Início e peça um serviço.'}
+            </Text>
+          </View>
+        ) : null
+      }
+      renderItem={({ item: pedido }) => (
+        <Pressable
+          style={({ pressed }) => [estilos.cartao, pressed && { opacity: 0.7 }]}
+          onPress={() => router.push(`/pedidos/${pedido.id}`)}
+          accessibilityRole="button"
+        >
+          <View style={estilos.linha}>
+            <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
+            <Text style={estilos.preco}>{formatarPreco(pedido.preco_no_pedido)}</Text>
+          </View>
+          <Text style={estilos.cinza}>
+            {/* Mostra "a outra pessoa" do pedido */}
+            {souPrestador ? `Cliente: ${pedido.cliente.nome}` : `Com ${pedido.prestador.nome}`}
+          </Text>
+          <Text style={estilos.cinza}>{formatarDataHora(pedido.data_desejada)}</Text>
+          <View style={{ marginTop: 8 }}>
+            <EtiquetaStatus status={pedido.status} />
+          </View>
+        </Pressable>
+      )}
+    />
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: CORES.fundo },
+  lista: { padding: 20, paddingBottom: 40, flexGrow: 1 },
+  cartao: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10, gap: 2 },
+  linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  titulo: { fontSize: 15, fontWeight: '600', color: CORES.texto, flexShrink: 1 },
+  preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
+  cinza: { fontSize: 14, color: CORES.textoSecundario },
+  erro: { color: CORES.erro, marginBottom: 12 },
+  vazio: { alignItems: 'center', marginTop: 60, gap: 6, paddingHorizontal: 20 },
+  vazioTitulo: { fontSize: 17, fontWeight: '600', color: CORES.texto, textAlign: 'center' },
+});

@@ -38,6 +38,24 @@ export function formatarNota(nota) {
   return nota == null ? 'Novo' : nota.toFixed(1).replace('.', ',');
 }
 
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+// Date -> "seg, 15 de jan às 14h"
+export function formatarDataHora(data) {
+  const d = data instanceof Date ? data : new Date(data);
+  const minutos = d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : '';
+  return `${DIAS_SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} às ${d.getHours()}h${minutos}`;
+}
+
+// Date -> "2027-01-15T14:00:00", o formato que a API espera (hora local, sem fuso).
+// Montamos à mão porque toISOString() converteria para o horário de Londres (UTC).
+export function paraFormatoDaApi(data) {
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  return `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(data.getDate())}`
+    + `T${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}:00`;
+}
+
 // "João Silva" -> "JS" (aparece no círculo quando não tem foto)
 export function iniciais(nome) {
   return nome

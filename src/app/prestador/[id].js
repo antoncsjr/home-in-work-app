@@ -1,10 +1,10 @@
 // Perfil do prestador ("/prestador/7"). O [id] no nome do arquivo vira um
 // parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
 // Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Image, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 
 import { ErroDaApi, perfilDoPrestador, urlDaImagem } from '../../api';
@@ -13,6 +13,7 @@ import { CORES } from '../../config';
 import {
   formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
 } from '../../formatar';
+import { useSessao } from '../../sessao';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -23,6 +24,8 @@ function desdeQuando(data) {
 
 export default function TelaPerfilPrestador() {
   const { id } = useLocalSearchParams();
+  const { usuario } = useSessao();
+  const router = useRouter();
   const [perfil, setPerfil] = useState(null);
   const [erro, setErro] = useState('');
 
@@ -97,6 +100,16 @@ export default function TelaPerfilPrestador() {
               ))}
             </ScrollView>
           ) : null}
+          {/* Só clientes fazem pedidos (a API também barra prestadores: 403) */}
+          {usuario.tipo === 'cliente' ? (
+            <Pressable
+              style={({ pressed }) => [estilos.botaoPedir, pressed && { opacity: 0.85 }]}
+              onPress={() => router.push(`/pedido/novo?servico=${servico.id}`)}
+              accessibilityRole="button"
+            >
+              <Text style={estilos.textoBotaoPedir}>Pedir este serviço</Text>
+            </Pressable>
+          ) : null}
         </View>
       ))}
 
@@ -135,6 +148,11 @@ const estilos = StyleSheet.create({
   tituloServico: { fontSize: 15, fontWeight: '600', color: CORES.texto },
   preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
   foto: { width: 96, height: 96, borderRadius: 10, backgroundColor: CORES.primariaClara },
+  botaoPedir: {
+    backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 13,
+    alignItems: 'center', marginTop: 12,
+  },
+  textoBotaoPedir: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
   erro: { color: CORES.erro, fontSize: 15 },
 });
