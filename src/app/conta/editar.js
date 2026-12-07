@@ -1,4 +1,4 @@
-// "Editar perfil" ("/minha-area/perfil"): nome, telefone, cidade e "sobre você".
+// "Dados pessoais" ("/conta/editar"): nome, telefone, cidade e, para prestador, "sobre você".
 // Usa PATCH /me, a mesma rota do direito de CORREÇÃO de dados da LGPD (art. 18, III).
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +16,7 @@ const LIMITE_BIO = 500;
 export default function TelaEditarPerfil() {
   const { usuario, chamarLogado, atualizarUsuario } = useSessao();
   const router = useRouter();
+  const souPrestador = usuario.tipo === 'prestador';
 
   // Os campos já começam preenchidos com o que está salvo
   const [nome, setNome] = useState(usuario.nome);
@@ -40,7 +41,8 @@ export default function TelaEditarPerfil() {
         // Campo apagado vira null: a informação sai do perfil de verdade
         telefone: telefone.trim() || null,
         cidade: cidade.trim() || null,
-        bio: bio.trim() || null,
+        // "Sobre você" só existe para prestador; para cliente nem mandamos o campo
+        ...(souPrestador ? { bio: bio.trim() || null } : {}),
       });
       atualizarUsuario(atualizado);
       router.back();
@@ -68,16 +70,21 @@ export default function TelaEditarPerfil() {
           placeholder="(11) 99999-9999"
         />
         <Campo rotulo="Cidade" valor={cidade} aoMudar={setCidade} autoCapitalize="words" placeholder="Ex.: São Paulo" />
-        <Campo
-          rotulo={`Sobre você (${bio.length}/${LIMITE_BIO})`}
-          valor={bio}
-          aoMudar={setBio}
-          multiline
-          maxLength={LIMITE_BIO}
-          placeholder="Conte há quanto tempo trabalha, o que faz de melhor, região que atende..."
-        />
+        <Text style={[estilos.dica, { marginTop: -8 }]}>
+          A cidade decide o que aparece no seu Início: os trabalhos feitos perto de você.
+        </Text>
+        {souPrestador ? (
+          <Campo
+            rotulo={`Sobre você (${bio.length}/${LIMITE_BIO})`}
+            valor={bio}
+            aoMudar={setBio}
+            multiline
+            maxLength={LIMITE_BIO}
+            placeholder="Conte há quanto tempo trabalha, o que faz de melhor, região que atende..."
+          />
+        ) : null}
         <Text style={estilos.dica}>
-          Seu telefone só aparece para clientes que fizerem um pedido com você.
+          Seu telefone só aparece para quem tiver um pedido com você.
         </Text>
 
         {erro ? <Text style={estilos.erro}>{erro}</Text> : null}

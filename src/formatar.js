@@ -56,6 +56,26 @@ export function paraFormatoDaApi(data) {
     + `T${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}:00`;
 }
 
+// Datas que o BANCO gera sozinho (ex.: quando a foto foi enviada) vêm em UTC,
+// mas sem o "Z" no fim. Sem o Z, o celular acharia que é horário local e erraria
+// em 3 horas (no horário de Brasília). Então colocamos o Z quando ele falta.
+export function dataDaApi(texto) {
+  const temFuso = /[zZ]|[+-]\d\d:?\d\d$/.test(texto);
+  return new Date(temFuso ? texto : `${texto}Z`);
+}
+
+// Date -> "agora", "há 5 min", "há 3 h", "há 2 dias", "15 de jan"
+export function tempoAtras(data) {
+  const minutos = Math.floor((Date.now() - data.getTime()) / 60000);
+  if (minutos < 1) return 'agora';
+  if (minutos < 60) return `há ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `há ${horas} h`;
+  const dias = Math.floor(horas / 24);
+  if (dias < 7) return dias === 1 ? 'ontem' : `há ${dias} dias`;
+  return `${data.getDate()} de ${MESES[data.getMonth()]}`;
+}
+
 // "João Silva" -> "JS" (aparece no círculo quando não tem foto)
 export function iniciais(nome) {
   return nome
