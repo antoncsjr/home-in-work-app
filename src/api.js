@@ -17,6 +17,12 @@ async function lerErro(resposta) {
   try {
     const corpo = await resposta.json();
     if (typeof corpo.detail === 'string') return corpo.detail;
+    // Erro de validação (422): o FastAPI manda uma LISTA, ex.:
+    // [{"msg": "Value error, A data desejada precisa ser no futuro", ...}]
+    // Mostramos a primeira mensagem, sem o "Value error, " do começo.
+    if (Array.isArray(corpo.detail) && corpo.detail[0]?.msg) {
+      return corpo.detail[0].msg.replace(/^Value error, /, '');
+    }
   } catch {
     // corpo vazio ou que não é JSON: usamos a mensagem genérica abaixo
   }
@@ -89,6 +95,37 @@ export function buscarServicos(filtros = {}) {
 
 export function perfilDoPrestador(id) {
   return chamar(`/prestadores/${id}`);
+}
+
+export function buscarServico(id) {
+  return chamar(`/servicos/${id}`);
+}
+
+// ---------- Pedidos (precisam de login) ----------
+// Estas recebem o "chamarLogado" da sessão, que coloca o token e renova se precisar.
+
+export function criarPedido(chamarLogado, dados) {
+  return chamarLogado('/pedidos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+}
+
+export function listarMeusPedidos(chamarLogado) {
+  return chamarLogado('/pedidos');
+}
+
+export function verPedido(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}`);
+}
+
+export function mudarStatusDoPedido(chamarLogado, id, novoStatus) {
+  return chamarLogado(`/pedidos/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: novoStatus }),
+  });
 }
 
 // Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo

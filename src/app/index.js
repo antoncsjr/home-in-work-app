@@ -71,6 +71,17 @@ export default function TelaInicio() {
         </Pressable>
       </View>
 
+      <Pressable
+        style={({ pressed }) => [estilos.meusPedidos, pressed && { opacity: 0.7 }]}
+        onPress={() => router.push('/pedidos')}
+        accessibilityRole="button"
+      >
+        <Text style={estilos.textoMeusPedidos}>
+          {usuario.tipo === 'prestador' ? 'Pedidos recebidos' : 'Meus pedidos'}
+        </Text>
+        <Text style={estilos.textoMeusPedidos}>›</Text>
+      </Pressable>
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -151,6 +162,12 @@ const estilos = StyleSheet.create({
   ola: { fontSize: 15, color: CORES.textoSecundario },
   pergunta: { fontSize: 24, fontWeight: '700', color: CORES.texto, marginTop: 4 },
   sair: { fontSize: 15, color: CORES.primaria, paddingTop: 2 },
+  meusPedidos: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: CORES.primariaClara, borderRadius: 12,
+    paddingHorizontal: 16, paddingVertical: 14, marginTop: 16,
+  },
+  textoMeusPedidos: { fontSize: 15, fontWeight: '600', color: CORES.primaria },
   categorias: { gap: 8, paddingVertical: 20 },
   chip: {
     paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999,
