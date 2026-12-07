@@ -114,8 +114,8 @@ export default function TelaChat() {
     return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
 
-  const souPrestador = usuario.tipo === 'prestador';
-  const outraPessoa = pedido ? (souPrestador ? pedido.cliente : pedido.prestador) : null;
+  // "A outra pessoa" depende do papel NESTE pedido, não do tipo de conta
+  const outraPessoa = pedido ? (pedido.prestador.id === usuario.id ? pedido.cliente : pedido.prestador) : null;
   const fechada = pedido && STATUS_FECHADOS.includes(pedido.status);
 
   return (

@@ -109,8 +109,8 @@ export default function TelaPerfilPrestador() {
             <Text style={estilos.preco}>{formatarPreco(servico.preco)}</Text>
             <Text style={estilos.cinza}> {formatarUnidade(servico.unidade_preco)}</Text>
           </Text>
-          {/* Só clientes fazem pedidos (a API também barra prestadores: 403) */}
-          {usuario.tipo === 'cliente' ? (
+          {/* Qualquer pessoa pede, menos o próprio dono do serviço (a API também barra) */}
+          {usuario.id !== perfil.id ? (
             <Pressable
               style={({ pressed }) => [estilos.botaoPedir, pressed && { opacity: 0.85 }]}
               onPress={() => router.push(`/pedido/novo?servico=${servico.id}`)}
