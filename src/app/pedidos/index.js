@@ -86,8 +86,13 @@ export default function TelaMeusPedidos() {
             {souPrestador ? `Cliente: ${pedido.cliente.nome}` : `Com ${pedido.prestador.nome}`}
           </Text>
           <Text style={estilos.cinza}>{formatarDataHora(pedido.data_desejada)}</Text>
-          <View style={{ marginTop: 8 }}>
+          <View style={estilos.rodape}>
             <EtiquetaStatus status={pedido.status} />
+            {/* Lembrete para o cliente: pedido concluído que ainda não foi avaliado */}
+            {!souPrestador && pedido.status === 'concluido' && !pedido.avaliacao ? (
+              <Text style={estilos.lembrete}>Avaliar ›</Text>
+            ) : null}
+            {pedido.avaliacao ? <Text style={estilos.nota}>{'★'.repeat(pedido.avaliacao.nota)}</Text> : null}
           </View>
         </Pressable>
       )}
@@ -103,6 +108,9 @@ const estilos = StyleSheet.create({
   titulo: { fontSize: 15, fontWeight: '600', color: CORES.texto, flexShrink: 1 },
   preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
   cinza: { fontSize: 14, color: CORES.textoSecundario },
+  rodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  lembrete: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
+  nota: { fontSize: 14, color: '#EF9F27' },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { alignItems: 'center', marginTop: 60, gap: 6, paddingHorizontal: 20 },
   vazioTitulo: { fontSize: 17, fontWeight: '600', color: CORES.texto, textAlign: 'center' },

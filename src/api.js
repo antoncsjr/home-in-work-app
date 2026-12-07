@@ -120,6 +120,15 @@ export function verPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}`);
 }
 
+// POST /pedidos/{id}/avaliacao: { nota, comentario, pontos_fortes }
+export function avaliarPedido(chamarLogado, id, dados) {
+  return chamarLogado(`/pedidos/${id}/avaliacao`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+}
+
 export function mudarStatusDoPedido(chamarLogado, id, novoStatus) {
   return chamarLogado(`/pedidos/${id}/status`, {
     method: 'PATCH',

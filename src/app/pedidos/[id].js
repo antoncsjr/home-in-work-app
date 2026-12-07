@@ -1,7 +1,7 @@
 // Detalhe de um pedido ("/pedidos/5"), com os botões que a pessoa pode usar
 // no status atual (aceitar, recusar, iniciar, concluir, cancelar).
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
@@ -9,13 +9,14 @@ import {
 import { ErroDaApi, mudarStatusDoPedido, verPedido } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
-import { formatarDataHora, formatarPreco } from '../../formatar';
+import { formatarDataHora, formatarPontoForte, formatarPreco } from '../../formatar';
 import { acoesPara } from '../../pedidos';
 import { useSessao } from '../../sessao';
 
 export default function TelaDetalhePedido() {
   const { id } = useLocalSearchParams();
   const { usuario, chamarLogado } = useSessao();
+  const router = useRouter();
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState('');
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
@@ -26,7 +27,9 @@ export default function TelaDetalhePedido() {
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o pedido.'));
   }, [chamarLogado, id]);
 
-  useEffect(carregar, [carregar]);
+  // Recarrega sempre que a tela volta a aparecer: ao voltar da tela de
+  // avaliação, o pedido já aparece com a avaliação feita
+  useFocusEffect(carregar);
 
   async function executar(acao) {
     setMudando(acao.novo);
@@ -89,7 +92,37 @@ export default function TelaDetalhePedido() {
         )}
       </View>
 
+      {pedido.avaliacao ? (
+        <>
+          <Text style={estilos.secao}>Avaliação</Text>
+          <View style={[estilos.bloco, { paddingVertical: 12 }]}>
+            <Text style={estilos.estrelas}>
+              {'★'.repeat(pedido.avaliacao.nota)}{'☆'.repeat(5 - pedido.avaliacao.nota)}
+            </Text>
+            {pedido.avaliacao.pontos_fortes.length > 0 ? (
+              <Text style={estilos.cinza}>
+                {pedido.avaliacao.pontos_fortes.map(formatarPontoForte).join(' · ')}
+              </Text>
+            ) : null}
+            {pedido.avaliacao.comentario ? (
+              <Text style={estilos.comentario}>“{pedido.avaliacao.comentario}”</Text>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+
+      {/* Pedido concluído e ainda sem avaliação: o cliente é convidado a avaliar */}
+      {!souPrestador && pedido.status === 'concluido' && !pedido.avaliacao ? (
+        <Pressable
+          style={({ pressed }) => [estilos.botao, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push(`/avaliar/${pedido.id}`)}
+          accessibilityRole="button"
+        >
+          <Text style={estilos.textoBotao}>Avaliar serviço</Text>
+        </Pressable>
+      ) : null}
 
       {acoes.map((acao) => (
         <Pressable
@@ -135,6 +168,8 @@ const estilos = StyleSheet.create({
   valorDestaque: { fontWeight: '700' },
   nome: { fontSize: 16, fontWeight: '600', color: CORES.texto, paddingTop: 8 },
   link: { fontSize: 15, color: CORES.primaria, paddingVertical: 8 },
+  estrelas: { fontSize: 20, color: '#EF9F27' },
+  comentario: { fontSize: 15, color: CORES.texto, lineHeight: 21, marginTop: 4 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },
   botao: {
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16,
