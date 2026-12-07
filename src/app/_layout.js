@@ -44,6 +44,7 @@ function Navegacao() {
         <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
         <Stack.Screen name="pedidos/index" options={{ title: 'Meus pedidos' }} />
         <Stack.Screen name="pedidos/[id]" options={{ title: 'Pedido' }} />
+        <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!logado}>
