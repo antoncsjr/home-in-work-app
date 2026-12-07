@@ -63,7 +63,12 @@ function Navegacao() {
 
       <Stack.Protected guard={!logado}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="cadastro" options={{ title: '' }} />
       </Stack.Protected>
+
+      {/* Fora dos portões: dá para ler os termos logado OU antes de criar a conta.
+          "modal" = abre de baixo para cima, por cima da tela atual (padrão do iPhone) */}
+      <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', presentation: 'modal' }} />
     </Stack>
   );
 }
