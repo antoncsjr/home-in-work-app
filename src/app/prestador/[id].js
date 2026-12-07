@@ -4,7 +4,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 
 import { ErroDaApi, perfilDoPrestador, urlDaImagem } from '../../api';
@@ -26,6 +26,9 @@ export default function TelaPerfilPrestador() {
   const { id } = useLocalSearchParams();
   const { usuario } = useSessao();
   const router = useRouter();
+  // Cada foto do álbum ocupa a largura do cartão:
+  // tela - margens da tela (20+20) - espaço interno do cartão (14+14) - borda (1+1)
+  const larguraAlbum = useWindowDimensions().width - 70;
   const [perfil, setPerfil] = useState(null);
   const [erro, setErro] = useState('');
 
@@ -76,30 +79,36 @@ export default function TelaPerfilPrestador() {
         <Text style={estilos.cinza}>Nenhum serviço disponível no momento.</Text>
       ) : null}
       {perfil.servicos.map((servico) => (
+        // Mesma ordem do formulário do prestador: categoria, foto, título grande, descrição, preço
         <View key={servico.id} style={estilos.cartao}>
-          <View style={estilos.linhaServico}>
-            <View style={{ flex: 1 }}>
-              <Text style={estilos.tituloServico}>{servico.titulo}</Text>
-              <Text style={estilos.cinza}>{servico.categoria.nome}</Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={estilos.preco}>{formatarPreco(servico.preco)}</Text>
-              <Text style={estilos.cinzaPequeno}>{formatarUnidade(servico.unidade_preco)}</Text>
-            </View>
-          </View>
-          {servico.descricao ? <Text style={[estilos.texto, { marginTop: 8 }]}>{servico.descricao}</Text> : null}
+          <Text style={estilos.categoria}>{servico.categoria.nome}</Text>
           {servico.fotos.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 10 }}>
+            // pagingEnabled: arrasta para o lado e "encaixa" de foto em foto, como um álbum
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              style={estilos.album}
+            >
               {servico.fotos.map((foto) => (
                 <Image
                   key={foto.id}
                   source={{ uri: urlDaImagem(foto.caminho) }}
-                  style={estilos.foto}
+                  style={[estilos.foto, { width: larguraAlbum }]}
                   accessibilityLabel={foto.legenda ?? `Foto de ${servico.titulo}`}
                 />
               ))}
             </ScrollView>
           ) : null}
+          {servico.fotos.length > 1 ? (
+            <Text style={estilos.cinzaPequeno}>{servico.fotos.length} fotos · arraste para o lado</Text>
+          ) : null}
+          <Text style={estilos.tituloServico}>{servico.titulo}</Text>
+          {servico.descricao ? <Text style={[estilos.texto, { marginTop: 6 }]}>{servico.descricao}</Text> : null}
+          <Text style={estilos.linhaPreco}>
+            <Text style={estilos.preco}>{formatarPreco(servico.preco)}</Text>
+            <Text style={estilos.cinza}> {formatarUnidade(servico.unidade_preco)}</Text>
+          </Text>
           {/* Só clientes fazem pedidos (a API também barra prestadores: 403) */}
           {usuario.tipo === 'cliente' ? (
             <Pressable
@@ -144,10 +153,15 @@ const estilos = StyleSheet.create({
   secao: { fontSize: 17, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 10 },
   texto: { fontSize: 15, color: CORES.texto, lineHeight: 21 },
   cartao: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10 },
-  linhaServico: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  tituloServico: { fontSize: 15, fontWeight: '600', color: CORES.texto },
-  preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
-  foto: { width: 96, height: 96, borderRadius: 10, backgroundColor: CORES.primariaClara },
+  categoria: {
+    fontSize: 12, fontWeight: '700', color: CORES.primaria,
+    textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8,
+  },
+  album: { borderRadius: 10, marginBottom: 4 },
+  foto: { aspectRatio: 4 / 3, backgroundColor: CORES.primariaClara },
+  tituloServico: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 8 },
+  linhaPreco: { marginTop: 10 },
+  preco: { fontSize: 18, fontWeight: '700', color: CORES.texto },
   botaoPedir: {
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 13,
     alignItems: 'center', marginTop: 12,

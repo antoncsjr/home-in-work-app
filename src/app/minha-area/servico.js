@@ -1,11 +1,17 @@
 // Criar ou editar um serviço ("/minha-area/servico" ou "/minha-area/servico?id=3").
 // Uma tela só para as duas coisas: sem id = novo; com id = editar.
-// No modo editar aparecem também as FOTOS DOS TRABALHOS e o botão de pausar.
+//
+// A ordem do formulário é a MESMA ordem em que o cliente vê o serviço no perfil:
+//   1. Categoria (o próprio prestador escreve o que faz)
+//   2. Fotos do serviço (a primeira vira a capa)
+//   3. Título, em letra grande
+//   4. Descrição
+//   5. Preço e forma de cobrança
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, KeyboardAvoidingView, Pressable, ScrollView,
-  StyleSheet, Switch, Text, View,
+  StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 
 import {
@@ -36,54 +42,33 @@ function precoParaTexto(preco) {
   return Number(preco).toFixed(2).replace('.', ',');
 }
 
+// "Elétrica " -> "eletrica": para comparar sem ligar para acento e maiúscula
+// (a mesma regra que a API usa para não criar categoria repetida)
+function simplificar(texto) {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
 export default function TelaServico() {
-  // id = qual serviço editar; novo = "acabou de ser criado" (mostra a dica das fotos)
-  const { id, novo } = useLocalSearchParams();
+  const { id } = useLocalSearchParams();
   const editando = Boolean(id);
   const { chamarLogado } = useSessao();
   const router = useRouter();
 
-  const [categorias, setCategorias] = useState([]);
+  const [categorias, setCategorias] = useState([]); // as que já existem, para sugerir
   const [carregando, setCarregando] = useState(true);
+  const [categoria, setCategoria] = useState(''); // texto livre digitado pelo prestador
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [preco, setPreco] = useState('');
   const [unidade, setUnidade] = useState('por_servico');
-  const [categoriaId, setCategoriaId] = useState(null);
   const [ativo, setAtivo] = useState(true);
+  // Cada foto é de um destes tipos:
+  //   já salva na API:          { id, caminho }
+  //   escolhida, ainda no celular: { local: true, chave, arquivo }  (serviço novo: sobe ao criar)
   const [fotos, setFotos] = useState([]);
   const [salvando, setSalvando] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erro, setErro] = useState('');
-  const [criandoCategoria, setCriandoCategoria] = useState(false);
-  const [nomeNovaCategoria, setNomeNovaCategoria] = useState('');
-  const [salvandoCategoria, setSalvandoCategoria] = useState(false);
-
-  async function adicionarCategoria() {
-    const nome = nomeNovaCategoria.trim();
-    if (nome.length < 2) {
-      Alert.alert('Nome curto demais', 'Escreva o nome da categoria (pelo menos 2 letras).');
-      return;
-    }
-    setSalvandoCategoria(true);
-    try {
-      const categoria = await criarCategoria(chamarLogado, nome);
-      // Se a API devolveu uma que já existia, ela já está na lista: não repetimos.
-      // Se é nova, entra na lista em ordem alfabética (localeCompare entende acento).
-      setCategorias((atuais) => (
-        atuais.some((c) => c.id === categoria.id)
-          ? atuais
-          : [...atuais, categoria].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-      ));
-      setCategoriaId(categoria.id); // já deixa escolhida
-      setCriandoCategoria(false);
-      setNomeNovaCategoria('');
-    } catch (e) {
-      Alert.alert('Não deu para criar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
-    } finally {
-      setSalvandoCategoria(false);
-    }
-  }
 
   useEffect(() => {
     async function carregar() {
@@ -102,11 +87,11 @@ export default function TelaServico() {
             setErro('Serviço não encontrado.');
             return;
           }
+          setCategoria(servico.categoria.nome);
           setTitulo(servico.titulo);
           setDescricao(servico.descricao ?? '');
           setPreco(precoParaTexto(servico.preco));
           setUnidade(servico.unidade_preco);
-          setCategoriaId(servico.categoria.id);
           setAtivo(servico.ativo);
           setFotos(servico.fotos);
         }
@@ -119,30 +104,64 @@ export default function TelaServico() {
     carregar();
   }, [editando, id, chamarLogado]);
 
+  // Sugestões enquanto digita: "pin" -> "Pintura". Ajuda a escolher uma que já
+  // existe (assim o cliente acha todos os pintores juntos na mesma categoria).
+  const digitado = simplificar(categoria);
+  const sugestoes = digitado
+    ? categorias
+      .filter((c) => simplificar(c.nome).includes(digitado) && simplificar(c.nome) !== digitado)
+      .slice(0, 6)
+    : [];
+
+  // Transforma o texto da categoria em um id. Se já existe, usa a existente;
+  // se não, a API cria (e, se for parecida com outra, devolve a outra).
+  async function idDaCategoria() {
+    const existente = categorias.find((c) => simplificar(c.nome) === digitado);
+    if (existente) return existente.id;
+    const nova = await criarCategoria(chamarLogado, categoria.trim());
+    return nova.id;
+  }
+
   async function salvar() {
     setErro('');
     const precoApi = lerPreco(preco);
-    if (titulo.trim().length < 3) return setErro('Dê um nome ao serviço (pelo menos 3 letras).');
+    if (digitado.length < 2) return setErro('Escreva a categoria do serviço. Ex.: Pintura');
+    if (titulo.trim().length < 3) return setErro('Escreva o título do serviço (pelo menos 3 letras).');
     if (!precoApi) return setErro('Preço inválido. Exemplo: 150,00');
-    if (!categoriaId) return setErro('Escolha uma categoria.');
 
-    const dados = {
-      titulo: titulo.trim(),
-      descricao: descricao.trim() || null,
-      preco: precoApi,
-      unidade_preco: unidade,
-      categoria_id: categoriaId,
-    };
     setSalvando(true);
     try {
+      const dados = {
+        titulo: titulo.trim(),
+        descricao: descricao.trim() || null,
+        preco: precoApi,
+        unidade_preco: unidade,
+        categoria_id: await idDaCategoria(),
+      };
+
       if (editando) {
         await editarServico(chamarLogado, id, dados);
         router.back();
-      } else {
-        const novo = await criarServico(chamarLogado, dados);
-        // replace (e não push): troca esta tela pela de edição, para o "voltar"
-        // não cair num formulário de "novo serviço" já usado
-        router.replace(`/minha-area/servico?id=${novo.id}&novo=1`);
+        return;
+      }
+
+      // Serviço novo: primeiro cria, porque a foto precisa do id do serviço.
+      // Depois sobe as fotos escolhidas, uma de cada vez.
+      const novo = await criarServico(chamarLogado, dados);
+      let falharam = 0;
+      for (const foto of fotos) {
+        try {
+          await enviarFotoServico(chamarLogado, novo.id, formularioComFoto(foto.arquivo));
+        } catch {
+          falharam += 1; // não desistimos das outras por causa de uma
+        }
+      }
+      router.back();
+      if (falharam > 0) {
+        Alert.alert(
+          'Serviço criado',
+          `${falharam} foto(s) não subiram. Toque no serviço na sua área para adicionar de novo.`,
+        );
       }
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível salvar.');
@@ -163,19 +182,29 @@ export default function TelaServico() {
 
   async function adicionarFoto() {
     try {
-      const foto = await escolherFoto();
-      if (!foto) return;
+      const arquivo = await escolherFoto();
+      if (!arquivo) return;
+      if (!editando) {
+        // Serviço ainda não existe: guarda no celular e sobe quando tocar em "Criar"
+        setFotos((atuais) => [...atuais, { local: true, chave: `${Date.now()}`, arquivo }]);
+        return;
+      }
       setEnviandoFoto(true);
-      const salva = await enviarFotoServico(chamarLogado, id, formularioComFoto(foto));
+      const salva = await enviarFotoServico(chamarLogado, id, formularioComFoto(arquivo));
       setFotos((atuais) => [...atuais, salva]);
     } catch (e) {
-      Alert.alert('Não deu para enviar a foto', e instanceof ErroDaApi ? e.message : 'Tente outra imagem.');
+      Alert.alert('Não deu para usar a foto', e instanceof ErroDaApi ? e.message : 'Tente outra imagem.');
     } finally {
       setEnviandoFoto(false);
     }
   }
 
-  function perguntarApagarFoto(foto) {
+  function tirarFoto(foto) {
+    if (foto.local) {
+      // Ainda não foi para a API: só tira da lista, sem perguntar
+      setFotos((atuais) => atuais.filter((f) => f.chave !== foto.chave));
+      return;
+    }
     Alert.alert('Apagar esta foto?', 'Ela sai do seu perfil e não dá para desfazer.', [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -193,6 +222,9 @@ export default function TelaServico() {
     ]);
   }
 
+  const capa = fotos[0];
+  const enderecoDaFoto = (foto) => (foto.local ? foto.arquivo.uri : urlDaImagem(foto.caminho));
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {/* Muda o título lá em cima conforme o modo */}
@@ -206,60 +238,102 @@ export default function TelaServico() {
           contentContainerStyle={estilos.conteudo}
           keyboardShouldPersistTaps="handled"
         >
-          {novo ? (
-            <View style={estilos.aviso}>
-              <Text style={estilos.textoAviso}>
-                Serviço criado! Agora adicione fotos dos seus trabalhos: perfis com fotos passam mais confiança.
-              </Text>
-            </View>
-          ) : null}
-
-          {/* ---------- Fotos (só depois que o serviço existe) ---------- */}
-          {editando ? (
-            <View style={{ marginBottom: 24 }}>
-              <Text style={estilos.rotulo}>Fotos dos trabalhos ({fotos.length}/{LIMITE_FOTOS})</Text>
-              <View style={estilos.grade}>
-                {fotos.map((foto) => (
-                  <View key={foto.id}>
-                    <Image source={{ uri: urlDaImagem(foto.caminho) }} style={estilos.foto} />
-                    <Pressable
-                      style={estilos.apagarFoto}
-                      onPress={() => perguntarApagarFoto(foto)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Apagar foto"
-                    >
-                      <Text style={estilos.xApagar}>×</Text>
-                    </Pressable>
-                  </View>
-                ))}
-                {fotos.length < LIMITE_FOTOS ? (
-                  <Pressable
-                    style={[estilos.foto, estilos.adicionarFoto]}
-                    onPress={adicionarFoto}
-                    disabled={enviandoFoto}
-                    accessibilityRole="button"
-                    accessibilityLabel="Adicionar foto"
-                  >
-                    {enviandoFoto ? (
-                      <ActivityIndicator color={CORES.primaria} />
-                    ) : (
-                      <Text style={estilos.mais}>+</Text>
-                    )}
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          ) : null}
-
-          {/* ---------- Dados do serviço ---------- */}
+          {/* ---------- 1. Categoria: em branco, o prestador escreve ---------- */}
           <Campo
-            rotulo="Nome do serviço"
-            valor={titulo}
-            aoMudar={setTitulo}
-            maxLength={120}
-            placeholder="Ex.: Instalação de chuveiro"
+            rotulo="Categoria"
+            valor={categoria}
+            aoMudar={setCategoria}
+            placeholder="Qual tipo de serviço você faz? Ex.: Pintura"
+            maxLength={80}
+            autoCapitalize="sentences"
           />
+          {sugestoes.length > 0 ? (
+            <View style={estilos.sugestoes}>
+              <Text style={estilos.dica}>Já existe:</Text>
+              {sugestoes.map((c) => (
+                <Pressable
+                  key={c.id}
+                  onPress={() => setCategoria(c.nome)}
+                  style={estilos.chip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Usar categoria ${c.nome}`}
+                >
+                  <Text style={estilos.textoChip}>{c.nome}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
+          {/* ---------- 2. Fotos: a primeira é a capa, grande ---------- */}
+          <Text style={estilos.rotulo}>Foto do serviço</Text>
+          {capa ? (
+            <View style={{ marginBottom: 8 }}>
+              <Image source={{ uri: enderecoDaFoto(capa) }} style={estilos.capa} />
+              <BotaoTirar onPress={() => tirarFoto(capa)} />
+            </View>
+          ) : (
+            <Pressable
+              style={[estilos.capa, estilos.capaVazia]}
+              onPress={adicionarFoto}
+              disabled={enviandoFoto}
+              accessibilityRole="button"
+              accessibilityLabel="Adicionar foto do serviço"
+            >
+              {enviandoFoto ? (
+                <ActivityIndicator color={CORES.primaria} />
+              ) : (
+                <>
+                  <Text style={estilos.mais}>+</Text>
+                  <Text style={estilos.textoCapaVazia}>Adicionar foto de um trabalho seu</Text>
+                </>
+              )}
+            </Pressable>
+          )}
+          {capa ? (
+            <View style={estilos.grade}>
+              {fotos.slice(1).map((foto) => (
+                <View key={foto.id ?? foto.chave}>
+                  <Image source={{ uri: enderecoDaFoto(foto) }} style={estilos.miniatura} />
+                  <BotaoTirar onPress={() => tirarFoto(foto)} />
+                </View>
+              ))}
+              {fotos.length < LIMITE_FOTOS ? (
+                <Pressable
+                  style={[estilos.miniatura, estilos.adicionarMais]}
+                  onPress={adicionarFoto}
+                  disabled={enviandoFoto}
+                  accessibilityRole="button"
+                  accessibilityLabel="Adicionar mais uma foto"
+                >
+                  {enviandoFoto ? <ActivityIndicator color={CORES.primaria} /> : <Text style={estilos.mais}>+</Text>}
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* ---------- 3. Título, grande ---------- */}
+          <Text style={[estilos.rotulo, { marginTop: 16 }]}>Título</Text>
+          <TextInput
+            style={estilos.titulo}
+            value={titulo}
+            onChangeText={setTitulo}
+            placeholder="Ex.: Pintura de apartamento"
+            placeholderTextColor="#9A9A9A"
+            maxLength={120}
+            multiline // título comprido quebra a linha em vez de sumir pela lateral
+            accessibilityLabel="Título"
+          />
+
+          {/* ---------- 4. Descrição ---------- */}
+          <Campo
+            rotulo="Descrição"
+            valor={descricao}
+            aoMudar={setDescricao}
+            multiline
+            placeholder="O que está incluso, materiais, tempo médio, região que atende..."
+          />
+
+          {/* ---------- 5. Preço ---------- */}
           <Campo
             rotulo="Preço (R$)"
             valor={preco}
@@ -267,61 +341,23 @@ export default function TelaServico() {
             keyboardType="decimal-pad"
             placeholder="150,00"
           />
-
           <Text style={estilos.rotulo}>Cobrado</Text>
           <View style={estilos.chips}>
-            {UNIDADES.map((u) => (
-              <Chip key={u} texto={formatarUnidade(u)} ativo={u === unidade} onPress={() => setUnidade(u)} />
-            ))}
+            {UNIDADES.map((u) => {
+              const escolhida = u === unidade;
+              return (
+                <Pressable
+                  key={u}
+                  onPress={() => setUnidade(u)}
+                  style={[estilos.chip, escolhida && estilos.chipAtivo]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: escolhida }}
+                >
+                  <Text style={[estilos.textoChip, escolhida && estilos.textoChipAtivo]}>{formatarUnidade(u)}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-
-          <Text style={estilos.rotulo}>Categoria</Text>
-          <View style={estilos.chips}>
-            {categorias.map((c) => (
-              <Chip key={c.id} texto={c.nome} ativo={c.id === categoriaId} onPress={() => setCategoriaId(c.id)} />
-            ))}
-            {!criandoCategoria ? (
-              <Chip texto="+ Outra" ativo={false} onPress={() => setCriandoCategoria(true)} />
-            ) : null}
-          </View>
-
-          {/* Não achou a sua? O prestador cria na hora, sem sair da tela */}
-          {criandoCategoria ? (
-            <View style={estilos.novaCategoria}>
-              <View style={{ flex: 1 }}>
-                <Campo
-                  rotulo="Nova categoria"
-                  valor={nomeNovaCategoria}
-                  aoMudar={setNomeNovaCategoria}
-                  placeholder="Ex.: Instalação de som automotivo"
-                  maxLength={80}
-                  autoFocus
-                  returnKeyType="done"
-                  onSubmitEditing={adicionarCategoria}
-                />
-              </View>
-              <Pressable
-                style={({ pressed }) => [estilos.botaoPequeno, pressed && { opacity: 0.7 }]}
-                onPress={adicionarCategoria}
-                disabled={salvandoCategoria}
-                accessibilityRole="button"
-              >
-                {salvandoCategoria ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={estilos.textoBotaoPequeno}>Adicionar</Text>
-                )}
-              </Pressable>
-            </View>
-          ) : null}
-
-          <Campo
-            rotulo="Descrição (opcional)"
-            valor={descricao}
-            aoMudar={setDescricao}
-            multiline
-            placeholder="O que está incluso, materiais, tempo médio..."
-          />
 
           {editando ? (
             <View style={estilos.linhaAtivo}>
@@ -360,37 +396,54 @@ export default function TelaServico() {
   );
 }
 
-function Chip({ texto, ativo, onPress }) {
+// O "×" no canto da foto
+function BotaoTirar({ onPress }) {
   return (
     <Pressable
+      style={estilos.apagarFoto}
       onPress={onPress}
-      style={[estilos.chip, ativo && estilos.chipAtivo]}
+      hitSlop={8}
       accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
+      accessibilityLabel="Tirar foto"
     >
-      <Text style={[estilos.textoChip, ativo && estilos.textoChipAtivo]}>{texto}</Text>
+      <Text style={estilos.xApagar}>×</Text>
     </Pressable>
   );
 }
 
 const estilos = StyleSheet.create({
   conteudo: { padding: 20, paddingBottom: 40 },
-  aviso: { backgroundColor: CORES.primariaClara, borderRadius: 12, padding: 14, marginBottom: 20 },
-  textoAviso: { color: CORES.primaria, fontSize: 14, lineHeight: 20 },
   rotulo: { fontSize: 13, fontWeight: '600', color: CORES.texto, marginBottom: 8 },
   dica: { fontSize: 13, color: CORES.textoSecundario },
+  sugestoes: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8,
+    marginTop: -6, marginBottom: 16,
+  },
+  // Capa: ocupa a largura toda, proporção 4:3 (a mesma de uma foto de celular deitada)
+  capa: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14 },
+  capaVazia: {
+    borderWidth: 1.5, borderStyle: 'dashed', borderColor: CORES.primaria,
+    backgroundColor: CORES.primariaClara, alignItems: 'center', justifyContent: 'center', marginBottom: 8,
+  },
+  textoCapaVazia: { color: CORES.primaria, fontSize: 15, fontWeight: '600' },
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  foto: { width: 100, height: 100, borderRadius: 10 },
-  adicionarFoto: {
+  miniatura: { width: 76, height: 76, borderRadius: 10 },
+  adicionarMais: {
     borderWidth: 1.5, borderStyle: 'dashed', borderColor: CORES.primaria,
     alignItems: 'center', justifyContent: 'center',
   },
   mais: { fontSize: 32, color: CORES.primaria },
   apagarFoto: {
-    position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12,
+    position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13,
     backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center',
   },
-  xApagar: { color: '#FFFFFF', fontSize: 16, lineHeight: 18, fontWeight: '700' },
+  xApagar: { color: '#FFFFFF', fontSize: 17, lineHeight: 19, fontWeight: '700' },
+  // Título em letra grande, do mesmo tamanho que o cliente vai ver no perfil
+  titulo: {
+    fontSize: 22, fontWeight: '700', color: CORES.texto,
+    borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, marginBottom: 16,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
@@ -399,13 +452,6 @@ const estilos = StyleSheet.create({
   chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoChip: { fontSize: 14, color: CORES.texto },
   textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
-  // alignItems flex-end: o botão fica alinhado com a caixa de texto, não com o rótulo
-  novaCategoria: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  botaoPequeno: {
-    backgroundColor: CORES.primaria, borderRadius: 12, height: 48,
-    paddingHorizontal: 16, justifyContent: 'center', marginBottom: 16,
-  },
-  textoBotaoPequeno: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   linhaAtivo: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, padding: 14, marginBottom: 16,
