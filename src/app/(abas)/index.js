@@ -21,8 +21,10 @@ import { useSessao } from '../../sessao';
 
 export default function TelaInicio() {
   const { usuario } = useSessao();
-  const router = useRouter();
-  const cidade = usuario.cidade?.trim() || null; // sem cidade: mostra de todas
+  // Cidade e estado são obrigatórios, então todo mundo logado aqui tem os dois.
+  // O estado vai junto porque existe cidade com o mesmo nome em estados diferentes.
+  const cidade = usuario.cidade?.trim() || null;
+  const uf = usuario.uf || null;
 
   const [itens, setItens] = useState([]);
   const [pagina, setPagina] = useState(1);
@@ -36,14 +38,14 @@ export default function TelaInicio() {
   const buscarPagina = useCallback(async (numero) => {
     setErro('');
     try {
-      const novos = await carregarTimeline({ cidade, pagina: numero });
+      const novos = await carregarTimeline({ cidade, uf, pagina: numero });
       setItens((atuais) => (numero === 1 ? novos : [...atuais, ...novos]));
       setPagina(numero);
       setTemMais(novos.length === 20); // veio menos de 20: acabou
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar os trabalhos.');
     }
-  }, [cidade]);
+  }, [cidade, uf]);
 
   useEffect(() => {
     setCarregando(true);
@@ -70,13 +72,6 @@ export default function TelaInicio() {
       <Text style={estilos.titulo}>
         {cidade ? `Trabalhos recentes em ${cidade}` : 'Trabalhos recentes'}
       </Text>
-      {!cidade ? (
-        <Pressable onPress={() => router.push('/conta/editar')} style={estilos.aviso} accessibilityRole="button">
-          <Text style={estilos.textoAviso}>
-            Informe sua cidade no perfil para ver só os trabalhos perto de você ›
-          </Text>
-        </Pressable>
-      ) : null}
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
     </View>
   );

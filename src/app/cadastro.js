@@ -15,6 +15,7 @@ import {
 
 import { ErroDaApi } from '../api';
 import Campo from '../componentes/Campo';
+import CamposDeLocal, { dadosDoLocal, problemaNoLocal } from '../componentes/CamposDeLocal';
 import { CORES } from '../config';
 import { useSessao } from '../sessao';
 
@@ -29,6 +30,7 @@ export default function TelaCadastro() {
   const [verSenha, setVerSenha] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [cidade, setCidade] = useState('');
+  const [uf, setUf] = useState('');
   const [aceitaTermos, setAceitaTermos] = useState(false);
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -40,9 +42,9 @@ export default function TelaCadastro() {
   // Confere no app para responder na hora (a API confere tudo DE NOVO)
   function problemaNoFormulario() {
     if (nome.trim().length < 2) return 'Escreva seu nome (pelo menos 2 letras).';
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Confira o e-mail. Exemplo: voce@email.com';
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Confira o e-mail. Exemplo: maria@gmail.com';
     if (senha.length < SENHA_MINIMA) return `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`;
-    return null;
+    return problemaNoLocal({ uf, cidade, telefone });
   }
 
   async function criarConta() {
@@ -60,8 +62,7 @@ export default function TelaCadastro() {
         nome: nome.trim(),
         email: email.trim().toLowerCase(),
         senha,
-        telefone: telefone.trim() || null,
-        cidade: cidade.trim() || null,
+        ...dadosDoLocal({ uf, cidade, telefone }),
         aceite_termos_e_privacidade: aceitaTermos,
         declara_maior_de_18: maiorDeIdade,
       });
@@ -91,7 +92,7 @@ export default function TelaCadastro() {
           rotulo="E-mail"
           valor={email}
           aoMudar={setEmail}
-          placeholder="voce@email.com"
+          placeholder="Seu e-mail"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -130,26 +131,12 @@ export default function TelaCadastro() {
             : 'Use letras e números. Não use a mesma senha de outros sites.'}
         </Text>
 
-        <Campo
-          rotulo="Cidade (opcional)"
-          valor={cidade}
-          aoMudar={setCidade}
-          autoCapitalize="words"
-          placeholder="Ex.: Recife"
-          textContentType="addressCity"
+        {/* Estado, cidade e telefone: obrigatórios (veja o porquê em CamposDeLocal.js) */}
+        <CamposDeLocal
+          uf={uf} setUf={setUf}
+          cidade={cidade} setCidade={setCidade}
+          telefone={telefone} setTelefone={setTelefone}
         />
-        <Text style={[estilos.dica, { marginTop: -10 }]}>Mostra no seu Início os trabalhos feitos perto de você.</Text>
-
-        <Campo
-          rotulo="Telefone / WhatsApp (opcional)"
-          valor={telefone}
-          aoMudar={setTelefone}
-          keyboardType="phone-pad"
-          placeholder="(81) 99999-9999"
-          textContentType="telephoneNumber"
-          autoComplete="tel"
-        />
-        <Text style={[estilos.dica, { marginTop: -10 }]}>Só aparece para quem tiver um pedido com você.</Text>
 
         {/* ---------- Aceites (LGPD): a pessoa marca, nunca vem marcado ---------- */}
         <View style={estilos.aceites}>

@@ -10,6 +10,7 @@ import {
 import { ErroDaApi, perfilDoPrestador, urlDaImagem } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import { CORES } from '../../config';
+import { cidadeEEstado } from '../../estados';
 import {
   formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
 } from '../../formatar';
@@ -47,7 +48,7 @@ export default function TelaPerfilPrestador() {
       <View style={estilos.cabecalho}>
         <Avatar nome={perfil.nome} foto={perfil.foto_perfil} tamanho={88} />
         <Text style={estilos.nome}>{perfil.nome}</Text>
-        {perfil.cidade ? <Text style={estilos.cinzaCentro}>{perfil.cidade}</Text> : null}
+        {perfil.cidade ? <Text style={estilos.cinzaCentro}>{cidadeEEstado(perfil)}</Text> : null}
         <Text style={estilos.notaLinha}>
           <Text style={estilos.estrela}>★ {formatarNota(perfil.media_avaliacoes)}</Text>
           <Text style={estilos.cinza}> ({perfil.total_avaliacoes} avaliações)</Text>
