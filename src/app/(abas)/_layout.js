@@ -16,6 +16,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
+import { SetaDasAbas, TituloComMarca } from '../../componentes/Marca';
 import { CORES } from '../../config';
 import { useNaoLidas } from '../../naoLidas';
 
@@ -30,7 +31,10 @@ export default function LayoutAbas() {
   const { total } = useNaoLidas();
   return (
     <Tabs
-      screenOptions={{
+      // "history": o voltar (seta do topo e botão do Android) leva para a aba
+      // em que a pessoa ESTAVA antes, e não sempre para o Início
+      backBehavior="history"
+      screenOptions={({ navigation }) => ({
         tabBarActiveTintColor: CORES.primaria,
         tabBarInactiveTintColor: CORES.textoSecundario,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
@@ -39,7 +43,12 @@ export default function LayoutAbas() {
         headerTitleStyle: { color: CORES.texto, fontSize: 18, fontWeight: '700' },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: CORES.fundo },
-      }}
+        // Logo pequena ao lado do título, igual às outras telas
+        headerTitle: (props) => <TituloComMarca {...props} />,
+        // Seta de voltar: leva à aba anterior (ou ao Início). O Início não tem
+        // cabeçalho nem seta: ele é a "casa" do app, de onde tudo parte.
+        headerLeft: () => <SetaDasAbas navigation={navigation} />,
+      })}
     >
       {/* O Início desenha o próprio topo ("Olá, nome"), por isso sem cabeçalho */}
       <Tabs.Screen name="index" options={{ title: 'Início', headerShown: false, tabBarIcon: icone('home') }} />
