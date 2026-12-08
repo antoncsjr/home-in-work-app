@@ -152,8 +152,14 @@ export function carregarTimeline({ cidade, uf, pagina = 1 }) {
   return chamar(`/timeline${montarConsulta({ cidade, uf, pagina, limite: 20 })}`);
 }
 
-export function perfilDoPrestador(id) {
-  return chamar(`/prestadores/${id}`);
+// contar=false quando o próprio profissional se vê: não infla as visitas do painel
+export function perfilDoPrestador(id, { contar = true } = {}) {
+  return chamar(`/prestadores/${id}${contar ? '' : '?contar=false'}`);
+}
+
+// TODAS as avaliações do profissional (o perfil mostra só as 5 últimas)
+export function avaliacoesDoPrestador(id) {
+  return chamar(`/prestadores/${id}/avaliacoes`);
 }
 
 export function buscarServico(id) {
@@ -193,6 +199,14 @@ export function enviarMensagem(chamarLogado, pedidoId, texto) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ texto }),
   });
+}
+
+// Foto no chat (com legenda opcional). Fica PRIVADA: só os dois do pedido veem.
+export function enviarFotoNoChat(chamarLogado, pedidoId, foto, texto = '') {
+  const formulario = new FormData();
+  formulario.append('foto', foto);
+  formulario.append('texto', texto);
+  return chamarLogado(`/pedidos/${pedidoId}/mensagens/foto`, { method: 'POST', body: formulario });
 }
 
 export function marcarMensagensComoLidas(chamarLogado, pedidoId) {
@@ -371,8 +385,6 @@ export function contestarPedido(chamarLogado, id, motivo, fotos) {
   return chamarLogado(`/pedidos/${id}/contestar`, { method: 'POST', body: formulario });
 }
 
-// O prestador responde à contestação (uma vez só): a versão dele, com o mesmo
-// mínimo de 30 caracteres, e de 0 a 5 fotos (ex.: o serviço pronto).
 // ---------- Orçamento (pedido pendente) ----------
 // O profissional propõe um valor e explica o que inclui. Mandar de novo substitui.
 export function enviarOrcamento(chamarLogado, pedidoId, valor, descricao) {
@@ -392,6 +404,8 @@ export function responderOrcamento(chamarLogado, pedidoId, aceitar) {
   });
 }
 
+// O prestador responde à contestação (uma vez só): a versão dele, com o mesmo
+// mínimo de 30 caracteres, e de 0 a 5 fotos (ex.: o serviço pronto).
 export function responderContestacao(chamarLogado, id, resposta, fotos) {
   const formulario = new FormData();
   formulario.append('resposta', resposta);
@@ -425,6 +439,21 @@ export function salvarAreaDeAtendimento(chamarLogado, area) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(area),
+  });
+}
+
+// ---------- Painel do profissional ----------
+// Ganhos dos últimos 6 meses, a receber, pedidos esperando, nota e visitas
+export function verPainel(chamarLogado) {
+  return chamarLogado('/me/painel');
+}
+
+// Resposta PÚBLICA a uma avaliação recebida (uma vez só)
+export function responderAvaliacao(chamarLogado, avaliacaoId, texto) {
+  return chamarLogado(`/avaliacoes/${avaliacaoId}/resposta`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto }),
   });
 }
 
