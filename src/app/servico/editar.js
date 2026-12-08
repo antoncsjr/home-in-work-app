@@ -15,11 +15,12 @@ import {
 } from 'react-native';
 
 import {
-  apagarFotoServico, criarCategoria, criarServico, editarServico, enviarFotoServico, ErroDaApi,
+  apagarFotoServico, criarCategoria, criarServico, editarServico, enviarFotoServico, ErroDaApi, excluirServico,
   listarCategorias, listarMeusServicos, urlDaImagem, verTaxa,
 } from '../../api';
 import Campo from '../../componentes/Campo';
 import { CORES } from '../../config';
+import { confirmar } from '../../confirmar';
 import {
   calcularRecebimento, formatarPreco, formatarUnidade, lerPreco,
 } from '../../formatar';
@@ -59,6 +60,7 @@ export default function TelaServico() {
   //   escolhida, ainda no celular: { local: true, chave, arquivo }  (serviço novo: sobe ao criar)
   const [fotos, setFotos] = useState([]);
   const [salvando, setSalvando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erro, setErro] = useState('');
   const [taxa, setTaxa] = useState(null); // percentual da taxa do app (ex.: "5")
@@ -175,6 +177,29 @@ export default function TelaServico() {
     } catch (e) {
       setAtivo(!valor); // ...e desfaz se a API recusar
       Alert.alert('Não deu para mudar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+    }
+  }
+
+  // Excluir: diferente de pausar, NÃO tem volta. Por isso pergunta antes.
+  async function excluir() {
+    const ok = await confirmar({
+      titulo: 'Excluir este anúncio?',
+      mensagem: 'Ele some da busca, do seu perfil e de "Meus anúncios", junto com as fotos. '
+        + 'Não dá para desfazer. Se for só uma pausa, use "Pausado" acima.',
+      textoSim: 'Excluir',
+      perigoso: true,
+    });
+    if (!ok) return;
+    setExcluindo(true);
+    setErro('');
+    try {
+      await excluirServico(chamarLogado, id);
+      // Volta para onde veio (normalmente "Meus anúncios"); sem tela anterior, vai para lá
+      if (router.canGoBack()) router.back();
+      else router.replace('/conta/servicos');
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : 'Não deu para excluir. Tente de novo.');
+      setExcluindo(false);
     }
   }
 
@@ -407,6 +432,21 @@ export default function TelaServico() {
               <Text style={estilos.textoBotao}>{editando ? 'Salvar alterações' : 'Criar serviço'}</Text>
             )}
           </Pressable>
+
+          {editando ? (
+            <Pressable
+              style={({ pressed }) => [estilos.botaoExcluir, (pressed || excluindo) && { opacity: 0.6 }]}
+              onPress={excluir}
+              disabled={excluindo}
+              accessibilityRole="button"
+            >
+              {excluindo ? (
+                <ActivityIndicator color={CORES.erro} />
+              ) : (
+                <Text style={estilos.textoExcluir}>Excluir anúncio</Text>
+              )}
+            </Pressable>
+          ) : null}
         </ScrollView>
       )}
     </KeyboardAvoidingView>
@@ -476,4 +516,9 @@ const estilos = StyleSheet.create({
   erro: { color: CORES.erro, marginBottom: 12 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
   textoBotao: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
+  botaoExcluir: {
+    marginTop: 12, paddingVertical: 14, borderRadius: 12, alignItems: 'center',
+    borderWidth: 1, borderColor: CORES.borda,
+  },
+  textoExcluir: { color: CORES.erro, fontSize: 16, fontWeight: '600' },
 });
