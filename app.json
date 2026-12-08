@@ -34,6 +34,12 @@
         }
       ],
       "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Home In Work usa sua localização aproximada (cerca de 1 km, nunca o endereço) para mostrar profissionais perto de você e, se você quiser, para clientes perto acharem você."
+        }
+      ],
       "expo-notifications",
       [
         "expo-splash-screen",
