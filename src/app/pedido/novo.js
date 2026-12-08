@@ -3,8 +3,9 @@
 //   2. "confirmar":  resumo com o preço, e o botão que envia para a API
 // Ficam na mesma tela para não perder o que a pessoa já preencheu ao voltar.
 //
-// Se o profissional montou a AGENDA, só aparecem os dias e horários livres dela.
-// Se não montou, aparecem os próximos 14 dias com os horários de sempre.
+// O dia é escolhido num CALENDÁRIO. Se o profissional montou a AGENDA, só os dias
+// livres dela podem ser tocados (com contorno). Se não montou, qualquer dia dos
+// próximos 2 meses, com os horários de sempre.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -15,24 +16,23 @@ import {
   buscarServico, criarPedido, ErroDaApi, horariosLivres,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import Calendario, { deTexto, paraTexto } from '../../componentes/Calendario';
 import { CORES } from '../../config';
 import {
   formatarDataHora, formatarPreco, formatarUnidade, paraFormatoDaApi,
 } from '../../formatar';
 import { useSessao } from '../../sessao';
 
-const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 // Horários "redondos" em vez de um relógio para girar: mais rápido de escolher
 const HORARIOS = [8, 9, 10, 11, 13, 14, 15, 16, 17, 18];
-const QUANTOS_DIAS = 14;
+const QUANTOS_DIAS = 60; // o mesmo período que a API mostra da agenda
 
-// Os próximos 14 dias, a partir de amanhã (o prestador precisa de um tempo para responder)
-function proximosDias() {
+// De amanhã (o prestador precisa de um tempo para responder) até daqui a 60 dias
+function periodo() {
   const hoje = new Date();
-  return Array.from({ length: QUANTOS_DIAS }, (_, i) => {
-    const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i + 1);
-    return dia;
-  });
+  const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+  const ultimo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + QUANTOS_DIAS);
+  return { amanha, ultimo, de: paraTexto(amanha), ate: paraTexto(ultimo) };
 }
 
 export default function TelaNovoPedido() {
@@ -51,8 +51,8 @@ export default function TelaNovoPedido() {
   // Horários livres da agenda do profissional (null = ainda carregando)
   const [livres, setLivres] = useState(null);
 
-  // useMemo: calcula a lista de dias uma vez só, e não a cada redesenho
-  const diasPadrao = useMemo(() => proximosDias(), []);
+  // useMemo: calcula o período uma vez só, e não a cada redesenho
+  const { amanha, ultimo, de, ate } = useMemo(() => periodo(), []);
 
   useEffect(() => {
     buscarServico(servicoId)
@@ -71,14 +71,17 @@ export default function TelaNovoPedido() {
   useEffect(carregarLivres, [carregarLivres]);
 
   const comAgenda = Boolean(livres?.tem_agenda);
-  // "2027-01-15" -> Date local (new Date("2027-01-15") seria meia-noite em UTC: o dia errado no Brasil!)
-  const dias = comAgenda
-    ? livres.dias.map((d) => { const [a, m, di] = d.data.split('-').map(Number); return new Date(a, m - 1, di); })
-    : diasPadrao;
-  const horasDoDia = !comAgenda
-    ? HORARIOS
-    : (livres.dias.find((d, i) => dia && dias[i].getTime() === dia.getTime())?.horas ?? []);
-  const amanha = diasPadrao[0];
+  // Com agenda: os dias livres dela, cada um com as suas horas livres
+  const horasPorDia = useMemo(
+    () => new Map((livres?.dias ?? []).map((d) => [d.data, d.horas])),
+    [livres],
+  );
+  const diasLivres = useMemo(() => new Set(horasPorDia.keys()), [horasPorDia]);
+  const diaTexto = dia ? paraTexto(dia) : null;
+  const podeTocar = (texto) => (comAgenda ? diasLivres.has(texto) : texto >= de && texto <= ate);
+  const horasDoDia = !comAgenda ? HORARIOS : (horasPorDia.get(diaTexto) ?? []);
+  // O calendário abre no mês do primeiro dia livre (pode ser o mês que vem)
+  const primeiroLivre = comAgenda && diasLivres.size > 0 ? deTexto([...diasLivres][0]) : amanha;
 
   // Junta o dia e a hora escolhidos numa data só (ou null se faltar algum)
   const dataEscolhida = dia && hora !== null
@@ -197,36 +200,30 @@ export default function TelaNovoPedido() {
         {resumoServico}
 
         <Text style={estilos.secao}>Qual dia?</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {dias.map((d, i) => {
-            const ativo = dia?.getTime() === d.getTime();
-            return (
-              <Pressable
-                key={d.toDateString()}
-                onPress={() => {
-                  setDia(d);
-                  setHora(null); // as horas livres mudam de um dia para o outro
-                }}
-                style={[estilos.dia, ativo && estilos.ativo]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: ativo }}
-              >
-                <Text style={[estilos.diaSemana, ativo && estilos.textoAtivo]}>
-                  {d.getTime() === amanha.getTime() ? 'Amanhã' : DIAS_SEMANA[d.getDay()]}
-                </Text>
-                <Text style={[estilos.diaNumero, ativo && estilos.textoAtivo]}>{d.getDate()}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <Text style={estilos.secao}>Qual horário?</Text>
-        {comAgenda && dias.length === 0 ? (
-          <Text style={estilos.cinza}>
-            O profissional não tem horário livre nas próximas 2 semanas. Volte em alguns dias.
+        {comAgenda && diasLivres.size > 0 ? (
+          <Text style={[estilos.cinza, { marginBottom: 10 }]}>
+            Os dias com contorno são os que o profissional tem horário livre.
           </Text>
         ) : null}
-        {comAgenda && dias.length > 0 && !dia ? (
+        <Calendario
+          marcados={diaTexto ? new Set([diaTexto]) : new Set()}
+          disponiveis={comAgenda ? diasLivres : undefined}
+          podeTocar={podeTocar}
+          aoTocar={(texto) => {
+            setDia(deTexto(texto));
+            setHora(null); // as horas livres mudam de um dia para o outro
+          }}
+          primeiroMes={primeiroLivre}
+          ultimoMes={ultimo}
+        />
+
+        <Text style={estilos.secao}>Qual horário?</Text>
+        {comAgenda && diasLivres.size === 0 ? (
+          <Text style={estilos.cinza}>
+            O profissional não tem horário livre nos próximos 2 meses. Volte em alguns dias.
+          </Text>
+        ) : null}
+        {comAgenda && diasLivres.size > 0 && !dia ? (
           <Text style={estilos.cinza}>Escolha o dia para ver os horários livres.</Text>
         ) : null}
         <View style={estilos.horarios}>
@@ -296,12 +293,6 @@ const estilos = StyleSheet.create({
   tituloServico: { fontSize: 15, fontWeight: '600', color: CORES.texto },
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   secao: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginTop: 22, marginBottom: 10 },
-  dia: {
-    width: 64, paddingVertical: 10, borderRadius: 12, alignItems: 'center',
-    borderWidth: 1, borderColor: CORES.borda,
-  },
-  diaSemana: { fontSize: 12, color: CORES.textoSecundario },
-  diaNumero: { fontSize: 18, fontWeight: '700', color: CORES.texto, marginTop: 2 },
   horarios: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   horario: {
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999,
