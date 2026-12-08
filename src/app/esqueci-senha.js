@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { ErroDaApi, pedirCodigoDeSenha } from '../api';
+import EntradaSenha from '../componentes/EntradaSenha';
 import { CORES } from '../config';
 import { useSessao } from '../sessao';
 
@@ -101,25 +102,21 @@ export default function TelaEsqueciSenha() {
               maxLength={6}
             />
             <Text style={estilos.rotulo}>Senha nova</Text>
-            <TextInput
-              style={estilos.campo}
-              placeholderTextColor={CORES.textoSecundario}
+            <EntradaSenha
+              estilo={estilos.campo}
               value={nova}
               onChangeText={setNova}
               placeholder={`Pelo menos ${MINIMO} caracteres`}
               accessibilityLabel="Senha nova"
-              secureTextEntry
               textContentType="newPassword"
               autoComplete="new-password"
             />
             <Text style={estilos.rotulo}>Repita a senha nova</Text>
-            <TextInput
+            <EntradaSenha
               accessibilityLabel="Repita a senha nova"
-              style={estilos.campo}
-              placeholderTextColor={CORES.textoSecundario}
+              estilo={estilos.campo}
               value={repetida}
               onChangeText={setRepetida}
-              secureTextEntry
               textContentType="newPassword"
               onSubmitEditing={salvar}
             />

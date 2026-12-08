@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 
 import { ErroDaApi } from '../api';
+import EntradaSenha from '../componentes/EntradaSenha';
 import { CORES, MODO_ESCURO } from '../config';
 import { useSessao } from '../sessao';
 
@@ -75,14 +76,13 @@ export default function TelaLogin() {
       />
 
       <Text style={estilos.rotulo}>Senha</Text>
-      <TextInput
-        style={estilos.campo}
+      {/* Bolinhas no lugar das letras, com o "olho" para conferir o que digitou */}
+      <EntradaSenha
+        estilo={estilos.campo}
         value={senha}
         onChangeText={setSenha}
         placeholder="Sua senha"
-        placeholderTextColor={CORES.textoSecundario}
         accessibilityLabel="Senha"
-        secureTextEntry // mostra bolinhas no lugar das letras
         autoComplete="password"
         textContentType="password"
         onSubmitEditing={fazerLogin} // "Enter" do teclado também faz login
