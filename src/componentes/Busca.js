@@ -1,7 +1,9 @@
-// Aba "Busca" ("/busca"): procura pelo NOME do profissional ou pelo SERVIÇO
-// (ex.: "João", "pintura").
+// Busca do app: procura pelo NOME do profissional ou pelo SERVIÇO (ex.: "João", "pintura").
+// Não é uma aba própria: ela abre DENTRO do Início quando a pessoa toca na barra
+// de busca (ou numa categoria). Assim os Filtros só aparecem para quem está
+// buscando, e o Início continua limpo para quem só quer olhar.
 //
-// Tela limpa: só a barra de busca e dois botões, "Filtros" e "Ordenar".
+// Tela limpa: a barra de busca (com "Cancelar" para voltar ao Início) e dois botões, "Filtros" e "Ordenar".
 // Cada um abre um painel por cima da tela:
 //  - Filtros: onde procurar (minha cidade, perto de mim até X km, estado e cidade,
 //    região do Brasil ou todo o Brasil), preço, avaliação e perfis verificados. As escolhas só valem
@@ -12,22 +14,21 @@
 // Os resultados vêm de 20 em 20: rolou até o fim, carrega mais. E aparecem
 // enquanto a pessoa digita; a cidade já vem marcada com a dela (o mais comum é
 // querer alguém perto).
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { buscarServicos, ErroDaApi } from '../../api';
-import CartaoServico from '../../componentes/CartaoServico';
-import Chip from '../../componentes/Chip';
-import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
-import Esqueleto from '../../componentes/Esqueleto';
-import { CORES } from '../../config';
-import { nomeDoEstado } from '../../estados';
-import { ErroLocalizacao, pegarPosicaoAproximada } from '../../localizacao';
-import { useSessao } from '../../sessao';
+import { buscarServicos, ErroDaApi } from '../api';
+import CartaoServico from './CartaoServico';
+import Chip from './Chip';
+import { SeletorCidade, SeletorEstado } from './Seletores';
+import Esqueleto from './Esqueleto';
+import { CORES } from '../config';
+import { nomeDoEstado } from '../estados';
+import { ErroLocalizacao, pegarPosicaoAproximada } from '../localizacao';
+import { useSessao } from '../sessao';
 
 // Esperar a pessoa parar de digitar antes de buscar ("debounce").
 // Sem isso, digitar "pintura" faria 7 buscas, uma por letra.
@@ -95,13 +96,22 @@ function descreverOnde(f, usuario) {
   return 'Todo o Brasil';
 }
 
-export default function TelaBusca() {
+// categoria: { id, nome } quando a busca foi aberta tocando numa categoria do Início
+//   (o "x" do chip chama aoTirarCategoria). aoSair: volta para o Início.
+export default function Busca({ categoria, aoTirarCategoria, aoSair }) {
   const { usuario } = useSessao();
-  const router = useRouter();
   const minhaCidade = usuario.cidade?.trim() || '';
-  // Tocou numa categoria no Início: a busca já abre filtrada por ela
-  // (ex.: "/busca?categoria_id=3&categoria=Pintura"). O "x" do chip tira o filtro.
-  const { categoria_id: categoriaId, categoria: nomeCategoria } = useLocalSearchParams();
+  const categoriaId = categoria?.id ?? null;
+  const nomeCategoria = categoria?.nome;
+
+  // Botão "voltar" do Android: sai da busca e volta ao Início (em vez de fechar o app)
+  useEffect(() => {
+    const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
+      aoSair();
+      return true; // "já tratei": o Android não faz mais nada
+    });
+    return () => assinatura.remove();
+  }, [aoSair]);
 
   const [texto, setTexto] = useState('');
   const [palavras, setPalavras] = useState(''); // o texto "assentado", que vai para a API
@@ -134,7 +144,7 @@ export default function TelaBusca() {
     const perto = onde === 'perto' && escolhas.posicao;
     return {
       q: palavras,
-      categoria_id: categoriaId || null,
+      categoria_id: categoriaId,
       // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes)
       cidade: onde === 'minha' ? minhaCidade : onde === 'outra' ? escolhas.cidade : '',
       uf: onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? escolhas.uf : '',
@@ -208,20 +218,28 @@ export default function TelaBusca() {
 
   const cabecalho = (
     <View>
-      <View style={estilos.caixaBusca}>
-        <Ionicons name="search" size={20} color={CORES.textoSecundario} />
-        <TextInput
-          style={estilos.entradaBusca}
-          value={texto}
-          onChangeText={setTexto}
-          placeholder="Nome do profissional ou serviço"
-          placeholderTextColor={CORES.textoSecundario}
-          returnKeyType="search"
-          onSubmitEditing={() => setPalavras(texto.trim())} // "Buscar" do teclado: busca na hora
-          autoCorrect={false}
-          clearButtonMode="while-editing" // o "x" para apagar (iPhone)
-          accessibilityLabel="Buscar pelo nome do profissional ou pelo serviço"
-        />
+      <View style={estilos.linhaBusca}>
+        <View style={estilos.caixaBusca}>
+          <Ionicons name="search" size={20} color={CORES.textoSecundario} />
+          <TextInput
+            // Tocou na barra do Início: o teclado já abre. Veio de uma categoria: não
+            // (a pessoa quer ver os resultados, não digitar)
+            autoFocus={!categoria}
+            style={estilos.entradaBusca}
+            value={texto}
+            onChangeText={setTexto}
+            placeholder="Nome do profissional ou serviço"
+            placeholderTextColor={CORES.textoSecundario}
+            returnKeyType="search"
+            onSubmitEditing={() => setPalavras(texto.trim())} // "Buscar" do teclado: busca na hora
+            autoCorrect={false}
+            clearButtonMode="while-editing" // o "x" para apagar (iPhone)
+            accessibilityLabel="Buscar pelo nome do profissional ou pelo serviço"
+          />
+        </View>
+        <Pressable onPress={aoSair} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancelar a busca e voltar ao Início">
+          <Text style={estilos.cancelar}>Cancelar</Text>
+        </Pressable>
       </View>
 
       <View style={estilos.linhaBotoes}>
@@ -243,7 +261,7 @@ export default function TelaBusca() {
       {categoriaId ? (
         <Pressable
           style={({ pressed }) => [estilos.chipCategoria, pressed && { opacity: 0.7 }]}
-          onPress={() => router.setParams({ categoria_id: undefined, categoria: undefined })}
+          onPress={aoTirarCategoria}
           accessibilityRole="button"
           accessibilityLabel={`Tirar o filtro de categoria ${nomeCategoria ?? ''}`}
         >
@@ -565,8 +583,10 @@ const estilos = StyleSheet.create({
   textoChipCategoria: { color: CORES.sobreCor, fontSize: 14, fontWeight: '600' },
   tela: { flex: 1, backgroundColor: CORES.fundo },
   lista: { padding: 16, paddingBottom: 32 },
+  linhaBusca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cancelar: { fontSize: 16, fontWeight: '600', color: CORES.primaria },
   caixaBusca: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: CORES.campo, borderRadius: 12, paddingHorizontal: 12,
   },
   entradaBusca: { flex: 1, fontSize: 16, paddingVertical: 12, color: CORES.texto },

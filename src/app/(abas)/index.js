@@ -1,6 +1,8 @@
-// Aba "Início" ("/"): a vitrine do app, pensada para a pessoa achar rápido o que precisa.
-// De cima para baixo:
-//  1. Barra de busca (leva para a aba Busca)
+// Aba "Início" ("/"): a vitrine do app E a busca, numa tela só.
+// Ao tocar na barra de busca (ou numa categoria), o Início vira a Busca, com
+// Filtros e Ordenar; "Cancelar" (ou tocar de novo na aba Início) volta para a vitrine.
+// A vitrine, de cima para baixo:
+//  1. Barra de busca
 //  2. "Seus pedidos em andamento": até 3 pedidos que ainda pedem atenção
 //  3. Categorias com ícone: tocar abre a Busca já filtrada
 //  4. "Bem avaliados na sua cidade": os profissionais com as melhores notas
@@ -9,7 +11,7 @@
 //     (a antiga timeline, agora como uma seção; some quando não há nada)
 // Cada seção carrega sozinha: se uma falhar, as outras continuam aparecendo.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text,
@@ -21,6 +23,7 @@ import {
   buscarServicos, carregarTimeline, listarCategorias, listarFavoritos, listarMeusPedidos, urlDaImagem,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import Busca from '../../componentes/Busca';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { MarcaCompleta } from '../../componentes/Marca';
 import Sininho from '../../componentes/Sininho';
@@ -68,6 +71,15 @@ export default function TelaInicio() {
   const [todasCategorias, setTodasCategorias] = useState(false);
   const [bemAvaliados, setBemAvaliados] = useState([]);
   const [favoritos, setFavoritos] = useState([]);
+  // null = mostrando a vitrine; { categoria } = buscando (categoria: { id, nome } ou null)
+  const [busca, setBusca] = useState(null);
+  const navigation = useNavigation();
+
+  // Tocar na aba Início estando nela (e buscando) volta para a vitrine,
+  // como os outros apps fazem ao tocar de novo na aba em que você está
+  useEffect(() => navigation.addListener('tabPress', () => {
+    if (navigation.isFocused()) setBusca(null);
+  }), [navigation]);
 
   // Trabalhos recentes (a timeline), com rolagem infinita como antes
   const [itens, setItens] = useState([]);
@@ -136,9 +148,8 @@ export default function TelaInicio() {
   }
 
   const categoriasVisiveis = todasCategorias ? categorias : categorias.slice(0, CATEGORIAS_FECHADO);
-  const abrirCategoria = (c) => router.navigate({
-    pathname: '/busca', params: { categoria_id: String(c.id), categoria: c.nome },
-  });
+  const abrirCategoria = (c) => setBusca({ categoria: { id: c.id, nome: c.nome } });
+  const sairDaBusca = useCallback(() => setBusca(null), []);
 
   const cabecalho = (
     <View style={estilos.topo}>
@@ -152,11 +163,11 @@ export default function TelaInicio() {
       <Text style={estilos.ola}>Olá, {usuario.nome.split(' ')[0]}</Text>
       <Text style={estilos.titulo}>Do que você precisa hoje?</Text>
 
-      {/* Parece uma caixa de texto, mas é um botão: a busca de verdade (com
-          filtros e ordem) mora na aba Busca, e assim não existem duas buscas diferentes */}
+      {/* Parece uma caixa de texto, mas é um botão: ao tocar, a tela vira a Busca
+          (com o teclado já aberto). Os Filtros só aparecem lá, para quem está buscando */}
       <Pressable
         style={({ pressed }) => [estilos.caixaBusca, pressed && { opacity: 0.7 }]}
-        onPress={() => router.navigate('/busca')}
+        onPress={() => setBusca({ categoria: null })}
         accessibilityRole="search"
         accessibilityLabel="Buscar profissional ou serviço"
       >
@@ -282,6 +293,18 @@ export default function TelaInicio() {
       ) : null}
     </View>
   );
+
+  if (busca) {
+    return (
+      <SafeAreaView style={estilos.tela} edges={['top']}>
+        <Busca
+          categoria={busca.categoria}
+          aoTirarCategoria={() => setBusca({ categoria: null })}
+          aoSair={sairDaBusca}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={estilos.tela} edges={['top']}>
