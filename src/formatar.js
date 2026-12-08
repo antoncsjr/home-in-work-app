@@ -22,7 +22,19 @@ const UNIDADES = {
   por_dia: 'por dia',
   por_servico: 'por serviço',
   por_m2: 'por m²',
+  // O valor do anúncio é só uma referência: o preço sai do orçamento de cada pedido
+  sob_orcamento: 'sob orçamento',
 };
+
+// "1.500,50" ou "1500.5" -> "1500.50". Devolve null se não for um preço válido.
+// Por que texto e não número? Dinheiro em número "quebrado" do JavaScript pode virar
+// 0.30000000000000004; mandando texto, a API guarda o valor exato (Decimal).
+export function lerPreco(texto) {
+  let limpo = texto.replace(/\s|R\$/g, '');
+  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.'); // jeito brasileiro
+  if (!/^\d+(\.\d{1,2})?$/.test(limpo) || Number(limpo) <= 0) return null;
+  return Number(limpo).toFixed(2);
+}
 
 export function formatarUnidade(unidade) {
   return UNIDADES[unidade] ?? unidade;

@@ -28,6 +28,9 @@ const ICONES = {
   contestacao_respondida: 'chatbox-ellipses-outline',
   disputa_decidida: 'shield-checkmark-outline',
   senha_redefinida: 'key-outline',
+  orcamento_recebido: 'document-text-outline',
+  orcamento_aceito: 'checkmark-circle-outline',
+  orcamento_recusado: 'close-circle-outline',
   mensagem: 'chatbubble-outline',
 };
 

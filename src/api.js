@@ -373,6 +373,25 @@ export function contestarPedido(chamarLogado, id, motivo, fotos) {
 
 // O prestador responde à contestação (uma vez só): a versão dele, com o mesmo
 // mínimo de 30 caracteres, e de 0 a 5 fotos (ex.: o serviço pronto).
+// ---------- Orçamento (pedido pendente) ----------
+// O profissional propõe um valor e explica o que inclui. Mandar de novo substitui.
+export function enviarOrcamento(chamarLogado, pedidoId, valor, descricao) {
+  return chamarLogado(`/pedidos/${pedidoId}/orcamento`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valor, descricao }),
+  });
+}
+
+// O cliente aceita (o pedido vira "aceito" com esse preço) ou recusa
+export function responderOrcamento(chamarLogado, pedidoId, aceitar) {
+  return chamarLogado(`/pedidos/${pedidoId}/orcamento/responder`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ aceitar }),
+  });
+}
+
 export function responderContestacao(chamarLogado, id, resposta, fotos) {
   const formulario = new FormData();
   formulario.append('resposta', resposta);
