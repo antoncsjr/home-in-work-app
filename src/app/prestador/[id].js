@@ -15,6 +15,7 @@ import Avatar from '../../componentes/Avatar';
 import SeloVerificado from '../../componentes/SeloVerificado';
 import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
+import { textoDuracao } from '../../duracao';
 import { cidadeEEstado } from '../../estados';
 import {
   contar, formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
@@ -191,6 +192,9 @@ export default function TelaPerfilPrestador() {
           <Text style={estilos.linhaPreco}>
             <Text style={estilos.preco}>{formatarPreco(servico.preco)}</Text>
             <Text style={estilos.cinza}> {formatarUnidade(servico.unidade_preco)}</Text>
+          </Text>
+          <Text style={estilos.cinzaPequeno}>
+            {servico.duracao_minutos ? `Leva cerca de ${textoDuracao(servico.duracao_minutos)}` : 'Tempo a combinar'}
           </Text>
           {/* Qualquer pessoa pede, menos o próprio dono do serviço (a API também barra) */}
           {usuario.id !== perfil.id ? (

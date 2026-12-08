@@ -90,6 +90,7 @@ function Navegacao() {
           <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
           <Stack.Screen name="contestar/[pedidoId]" options={{ title: 'Contar um problema' }} />
           <Stack.Screen name="orcamento/[pedidoId]" options={{ title: 'Mandar orçamento' }} />
+          <Stack.Screen name="horario/[pedidoId]" options={{ title: 'Propor horário' }} />
           <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
           <Stack.Screen name="conta/email" options={{ title: 'E-mail da conta' }} />
           <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
