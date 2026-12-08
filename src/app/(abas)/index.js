@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { carregarTimeline, ErroDaApi, urlDaImagem } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import Sininho from '../../componentes/Sininho';
+import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import {
   dataDaApi, formatarNota, formatarPreco, formatarUnidade, tempoAtras,
@@ -83,7 +84,7 @@ export default function TelaInicio() {
   return (
     <SafeAreaView style={estilos.tela} edges={['top']}>
       {carregando ? (
-        <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />
+        <Esqueleto formato="trabalho" quantidade={3} />
       ) : (
         <FlatList
           data={itens}

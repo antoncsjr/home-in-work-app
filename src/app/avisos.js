@@ -5,11 +5,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View,
+  FlatList, Pressable, RefreshControl, StyleSheet, Text, View,
 } from 'react-native';
 
 import { ErroDaApi, listarAvisos } from '../api';
 import { useAvisos } from '../avisos';
+import Esqueleto from '../componentes/Esqueleto';
 import { CORES } from '../config';
 import { dataDaApi, tempoAtras } from '../formatar';
 import { useSessao } from '../sessao';
@@ -68,7 +69,7 @@ export default function TelaAvisos() {
   if (!avisos) {
     return erro
       ? <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>
-      : <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+      : <Esqueleto formato="cartao" quantidade={6} />;
   }
 
   return (

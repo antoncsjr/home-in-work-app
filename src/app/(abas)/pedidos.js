@@ -5,11 +5,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View,
+  FlatList, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 
 import { ErroDaApi, listarMeusPedidos } from '../../api';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
+import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { formatarDataHora, formatarPreco } from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
@@ -48,7 +49,7 @@ export default function TelaMeusPedidos() {
   }
 
   if (pedidos === null) {
-    return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+    return <Esqueleto formato="cartao" quantidade={5} />;
   }
 
   // Separa pelo PAPEL em cada pedido (o mesmo que a API usa para as permissões)
