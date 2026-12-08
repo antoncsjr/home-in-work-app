@@ -428,6 +428,25 @@ export function salvarAreaDeAtendimento(chamarLogado, area) {
   });
 }
 
+// ---------- Agenda ----------
+// { faixas: [{ dia_semana (0 = segunda ... 6 = domingo), inicio, fim }], folgas: ['2027-01-15'] }
+export function lerAgenda(chamarLogado) {
+  return chamarLogado('/me/agenda');
+}
+
+export function salvarAgenda(chamarLogado, agenda) {
+  return chamarLogado('/me/agenda', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(agenda),
+  });
+}
+
+// Pública: { tem_agenda, dias: [{ data: '2027-01-15', horas: [8, 9, 10] }] }
+export function horariosLivres(prestadorId) {
+  return chamar(`/prestadores/${prestadorId}/horarios-livres`);
+}
+
 // ---------- Favoritos ----------
 // Os profissionais que a pessoa salvou (só ela vê; o profissional não é avisado)
 export function listarFavoritos(chamarLogado) {
