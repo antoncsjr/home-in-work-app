@@ -65,6 +65,15 @@ export default function Calendario({
   }
 
   const dias = diasDoMes(visivel.ano, visivel.mes);
+  // Uma LINHA por semana, sempre com 7 lugares. Antes os dias "quebravam linha"
+  // sozinhos (largura de 1/7 cada); no iPhone o arredondamento deixava só 6
+  // caberem, e o sábado ia para a linha de baixo: a semana toda ficava torta.
+  const semanas = [];
+  for (let i = 0; i < dias.length; i += 7) {
+    const semana = dias.slice(i, i + 7);
+    while (semana.length < 7) semana.push(null);
+    semanas.push(semana);
+  }
   const hoje = paraTexto(new Date());
 
   return (
@@ -81,45 +90,47 @@ export default function Calendario({
         ))}
       </View>
 
-      <View style={estilos.grade}>
-        {dias.map((data, i) => {
-          if (!data) {
-            return <View key={`vazio-${i}`} style={estilos.celula} />;
-          }
-          const texto = paraTexto(data);
-          const marcado = marcados.has(texto);
-          const disponivel = disponiveis?.has(texto);
-          const ativo = podeTocar(texto);
-          return (
-            <View key={texto} style={estilos.celula}>
-              <Pressable
-                onPress={() => aoTocar(texto)}
-                disabled={!ativo}
-                style={({ pressed }) => [
-                  estilos.dia,
-                  disponivel && !marcado && estilos.diaDisponivel,
-                  marcado && estilos.diaMarcado,
-                  pressed && { opacity: 0.6 },
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: marcado, disabled: !ativo }}
-                accessibilityLabel={`${NOMES_SEMANA[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]}`}
-              >
-                <Text
-                  style={[
-                    estilos.numero,
-                    texto === hoje && estilos.numeroHoje,
-                    !ativo && estilos.numeroApagado,
-                    marcado && estilos.numeroMarcado,
+      {semanas.map((semana, s) => (
+        <View key={s} style={estilos.linha}>
+          {semana.map((data, i) => {
+            if (!data) {
+              return <View key={`vazio-${i}`} style={estilos.celula} />;
+            }
+            const texto = paraTexto(data);
+            const marcado = marcados.has(texto);
+            const disponivel = disponiveis?.has(texto);
+            const ativo = podeTocar(texto);
+            return (
+              <View key={texto} style={estilos.celula}>
+                <Pressable
+                  onPress={() => aoTocar(texto)}
+                  disabled={!ativo}
+                  style={({ pressed }) => [
+                    estilos.dia,
+                    disponivel && !marcado && estilos.diaDisponivel,
+                    marcado && estilos.diaMarcado,
+                    pressed && { opacity: 0.6 },
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: marcado, disabled: !ativo }}
+                  accessibilityLabel={`${NOMES_SEMANA[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]}`}
                 >
-                  {data.getDate()}
-                </Text>
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+                  <Text
+                    style={[
+                      estilos.numero,
+                      texto === hoje && estilos.numeroHoje,
+                      !ativo && estilos.numeroApagado,
+                      marcado && estilos.numeroMarcado,
+                    ]}
+                  >
+                    {data.getDate()}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -138,11 +149,10 @@ const estilos = StyleSheet.create({
   mes: { fontSize: 17, fontWeight: '700', color: CORES.texto },
   linha: { flexDirection: 'row' },
   letraSemana: {
-    width: `${100 / 7}%`, textAlign: 'center', fontSize: 12, fontWeight: '600', color: CORES.textoSecundario,
+    flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: CORES.textoSecundario,
     marginBottom: 6,
   },
-  grade: { flexDirection: 'row', flexWrap: 'wrap' },
-  celula: { width: `${100 / 7}%`, aspectRatio: 1, padding: 3 },
+  celula: { flex: 1, aspectRatio: 1, padding: 3 },
   dia: { flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   diaDisponivel: { borderWidth: 1.5, borderColor: CORES.primaria },
   diaMarcado: { backgroundColor: CORES.primaria },

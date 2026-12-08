@@ -71,8 +71,10 @@ export default function TelaInicio() {
 
   const cabecalho = (
     <View style={estilos.topo}>
-      {/* Linha de cima: a marca à esquerda (como no Instagram) e o sininho à direita */}
+      {/* Linha de cima: a marca no MEIO e o sininho à direita. O espaço vazio à
+          esquerda tem a largura do sininho: os dois lados iguais deixam a marca centralizada */}
       <View style={estilos.linhaOla}>
+        <View style={estilos.ladoVazio} />
         <MarcaCompleta />
         <Sininho />
       </View>
@@ -180,6 +182,7 @@ const estilos = StyleSheet.create({
   lista: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
   topo: { paddingTop: 12, paddingBottom: 8 },
   linhaOla: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ladoVazio: { width: 26 }, // a mesma largura do ícone do sininho
   ola: { fontSize: 15, color: CORES.textoSecundario, marginTop: 14 },
   titulo: { fontSize: 24, fontWeight: '700', color: CORES.texto, marginTop: 4 },
   aviso: { backgroundColor: CORES.primariaClara, borderRadius: 12, padding: 12, marginTop: 12 },

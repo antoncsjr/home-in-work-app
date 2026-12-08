@@ -24,7 +24,14 @@ import {
 import { useSessao } from '../../sessao';
 
 // Horários "redondos" em vez de um relógio para girar: mais rápido de escolher
-const HORARIOS = [8, 9, 10, 11, 13, 14, 15, 16, 17, 18];
+// Sem agenda, o cliente escolhe entre estes horários (de hora em hora)
+const HORARIOS = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+// "08:30" -> "8h30"; "09:00" -> "9h"
+function textoDoHorario(horario) {
+  const [h, m] = horario.split(':').map(Number);
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+}
 const QUANTOS_DIAS = 60; // o mesmo período que a API mostra da agenda
 
 // De amanhã (o prestador precisa de um tempo para responder) até daqui a 60 dias
@@ -71,9 +78,9 @@ export default function TelaNovoPedido() {
   useEffect(carregarLivres, [carregarLivres]);
 
   const comAgenda = Boolean(livres?.tem_agenda);
-  // Com agenda: os dias livres dela, cada um com as suas horas livres
+  // Com agenda: os dias livres dela, cada um com os seus horários livres ("08:30")
   const horasPorDia = useMemo(
-    () => new Map((livres?.dias ?? []).map((d) => [d.data, d.horas])),
+    () => new Map((livres?.dias ?? []).map((d) => [d.data, d.horarios])),
     [livres],
   );
   const diasLivres = useMemo(() => new Set(horasPorDia.keys()), [horasPorDia]);
@@ -85,7 +92,7 @@ export default function TelaNovoPedido() {
 
   // Junta o dia e a hora escolhidos numa data só (ou null se faltar algum)
   const dataEscolhida = dia && hora !== null
-    ? new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), hora)
+    ? new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), ...hora.split(':').map(Number))
     : null;
 
   function revisar() {
@@ -237,7 +244,7 @@ export default function TelaNovoPedido() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: ativo }}
               >
-                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo]}>{h}h</Text>
+                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo]}>{textoDoHorario(h)}</Text>
               </Pressable>
             );
           })}
