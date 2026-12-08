@@ -256,7 +256,7 @@ const estilos = StyleSheet.create({
   },
   nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
   tipo: { fontSize: 14, color: CORES.textoSecundario },
-  nota: { fontSize: 14, color: '#BA7517', fontWeight: '600', marginTop: 2 },
+  nota: { fontSize: 14, color: CORES.douradoEscuro, fontWeight: '600', marginTop: 2 },
   secao: { fontSize: 17, fontWeight: '700', color: CORES.texto, marginTop: 24, marginBottom: 10 },
   grupo: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, overflow: 'hidden' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
