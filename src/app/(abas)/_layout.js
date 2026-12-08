@@ -1,12 +1,12 @@
-// Barra de abas lá embaixo: Início, Serviços, Carteira e Perfil.
-// A Carteira só aparece para quem oferece serviços (só o profissional recebe
+// Barra de abas lá embaixo: Início, Serviços, Ganhos e Perfil.
+// Ganhos só aparece para quem oferece serviços (só o profissional recebe
 // dinheiro); para o cliente ficam 3 abas. A busca fica dentro do Início.
 //
 // No Expo Router, uma pasta com nome entre parênteses, como "(abas)", é um GRUPO:
 // ela organiza os arquivos mas NÃO aparece no endereço. Então:
 //   src/app/(abas)/index.js   -> "/"        (Início)
 //   src/app/(abas)/pedidos.js -> "/pedidos"  (Serviços)
-//   src/app/(abas)/carteira.js -> "/carteira"
+//   src/app/(abas)/ganhos.js   -> "/ganhos"
 //   src/app/(abas)/perfil.js  -> "/perfil"
 //
 // Por que abas? É o jeito que a pessoa já conhece dos apps que usa todo dia:
@@ -78,8 +78,8 @@ export default function LayoutAbas() {
       />
       {/* href: null esconde o botão da aba (a tela continua existindo) */}
       <Tabs.Screen
-        name="carteira"
-        options={{ title: 'Carteira', tabBarIcon: icone('wallet'), href: usuario?.oferece_servicos ? undefined : null }}
+        name="ganhos"
+        options={{ title: 'Ganhos', tabBarIcon: icone('wallet'), href: usuario?.oferece_servicos ? undefined : null }}
       />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person') }} />
     </Tabs>

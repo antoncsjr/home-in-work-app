@@ -7,7 +7,7 @@
 // é para todo tipo de pessoa, inclusive quem não tem costume com celular.
 //
 // Mesmo jeito da apresentação: arrasta para o lado ou toca em "Próximo";
-// "Pular" fecha. Para quem oferece serviços, entra uma tela sobre a Carteira.
+// "Pular" fecha. Para quem oferece serviços, entra uma tela sobre os Ganhos.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -49,8 +49,8 @@ function montarTelas(usuario) {
     },
     ...(usuario.oferece_servicos ? [{
       icone: 'wallet',
-      titulo: 'Carteira: o que você recebe',
-      texto: 'Os serviços que você presta viram saldo aqui. Cadastre sua chave Pix e saque quando quiser.',
+      titulo: 'Ganhos: o que você recebe',
+      texto: 'Abra sua conta de recebimento na aba Ganhos. Quando o cliente confirma o serviço, o dinheiro cai nela.',
     }] : []),
     {
       icone: 'person',
