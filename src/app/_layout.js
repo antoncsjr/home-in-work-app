@@ -13,6 +13,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { ProvedorApresentacao, useApresentacao } from '../apresentacao';
 import { ProvedorAvisos } from '../avisos';
+import AvisoSemInternet from '../componentes/AvisoSemInternet';
 import { CORES } from '../config';
 import { ProvedorNaoLidas } from '../naoLidas';
 import { ProvedorDeSessao, useSessao } from '../sessao';
@@ -121,6 +122,8 @@ export default function LayoutRaiz() {
           {/* Avisos (sininho e banners): também precisa saber quem está logado */}
           <ProvedorAvisos>
             <Navegacao />
+            {/* Por cima de tudo: aparece em qualquer tela quando a internet cai */}
+            <AvisoSemInternet />
           </ProvedorAvisos>
         </ProvedorNaoLidas>
       </ProvedorApresentacao>

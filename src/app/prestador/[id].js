@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 
 import {
@@ -13,6 +13,7 @@ import {
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import SeloVerificado from '../../componentes/SeloVerificado';
+import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
 import {
@@ -92,7 +93,7 @@ export default function TelaPerfilPrestador() {
   }
 
   if (erro) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
-  if (!perfil) return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+  if (!perfil) return <Esqueleto formato="perfil" style={{ padding: 20 }} />;
 
   return (
     <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
