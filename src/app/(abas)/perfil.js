@@ -15,7 +15,9 @@ import {
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import { CORES } from '../../config';
-import { formatarNota, formatarPreco, formatarUnidade } from '../../formatar';
+import {
+  contar, formatarNota, formatarPreco, formatarUnidade,
+} from '../../formatar';
 import { escolherFoto, formularioComFoto } from '../../imagens';
 import { useSessao } from '../../sessao';
 
@@ -103,7 +105,7 @@ export default function TelaPerfil() {
         {ofereceServicos ? (
           <Text style={estilos.nota}>
             ★ {formatarNota(usuario.media_avaliacoes)}
-            {usuario.total_avaliacoes > 0 ? ` · ${usuario.total_avaliacoes} avaliações` : ''}
+            {usuario.total_avaliacoes > 0 ? ` · ${contar(usuario.total_avaliacoes, 'avaliação', 'avaliações')}` : ''}
           </Text>
         ) : null}
       </View>

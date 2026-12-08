@@ -17,7 +17,7 @@ import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
 import {
-  formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
+  contar, formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
 } from '../../formatar';
 import { abrirMenuDeSeguranca } from '../../seguranca';
 import { useSessao } from '../../sessao';
@@ -120,10 +120,10 @@ export default function TelaPerfilPrestador() {
         {perfil.cidade ? <Text style={estilos.cinzaCentro}>{cidadeEEstado(perfil)}</Text> : null}
         <Text style={estilos.notaLinha}>
           <Text style={estilos.estrela}>★ {formatarNota(perfil.media_avaliacoes)}</Text>
-          <Text style={estilos.cinza}> ({perfil.total_avaliacoes} avaliações)</Text>
+          <Text style={estilos.cinza}> ({contar(perfil.total_avaliacoes, 'avaliação', 'avaliações')})</Text>
         </Text>
         <Text style={estilos.cinzaCentro}>
-          {perfil.servicos_concluidos} serviços concluídos · No Home In Work desde {desdeQuando(perfil.criado_em)}
+          {contar(perfil.servicos_concluidos, 'serviço concluído', 'serviços concluídos')} · No Home In Work desde {desdeQuando(perfil.criado_em)}
         </Text>
       </View>
 

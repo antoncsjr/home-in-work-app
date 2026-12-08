@@ -134,7 +134,7 @@ function montarConsulta(filtros) {
   return partes.length ? `?${partes.join('&')}` : '';
 }
 
-// filtros: { q: 'pintura', cidade: 'Recife', categoria_id: 2, ordenar: 'melhor_avaliados',
+// filtros: { q: 'pintura' ou 'João', cidade: 'Recife', uf: 'PE', regiao: 'nordeste', ordenar: 'melhor_avaliados',
 //            preco_min, preco_max, nota_minima, verificados, pagina }
 // Vem de 20 em 20: a página 2, 3... é pedida quando a pessoa rola até o fim.
 export function buscarServicos(filtros = {}) {

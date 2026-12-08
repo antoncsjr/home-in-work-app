@@ -1,5 +1,6 @@
-// Aba "Busca" ("/busca"): cliente e prestador procuram serviços por
-// palavra-chave, categoria e cidade, com filtros de preço e nota e a ordem.
+// Aba "Busca" ("/busca"): procura pelo NOME do profissional ou pelo SERVIÇO
+// (ex.: "João", "pintura"), filtrando por onde: minha cidade, região do Brasil,
+// estado ou cidade. Mais os filtros de preço, nota e selo, e a ordem.
 // Os resultados vêm de 20 em 20: rolou até o fim, carrega mais.
 //
 // Pensado para ser rápido: os resultados aparecem enquanto a pessoa digita,
@@ -10,7 +11,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { buscarServicos, ErroDaApi, listarCategorias } from '../../api';
+import { buscarServicos, ErroDaApi } from '../../api';
 import CartaoServico from '../../componentes/CartaoServico';
 import Chip from '../../componentes/Chip';
 import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
@@ -31,6 +32,15 @@ const ORDENS = [
   { valor: 'recentes', texto: 'Mais novos' },
 ];
 
+// As 5 regiões do IBGE. A API sabe quais estados ficam em cada uma.
+const REGIOES = [
+  { valor: 'norte', texto: 'Norte' },
+  { valor: 'nordeste', texto: 'Nordeste' },
+  { valor: 'centro_oeste', texto: 'Centro-Oeste' },
+  { valor: 'sudeste', texto: 'Sudeste' },
+  { valor: 'sul', texto: 'Sul' },
+];
+
 const FAIXAS_DE_PRECO = [
   { valor: null, texto: 'Qualquer preço' },
   { valor: 'ate100', texto: 'Até R$ 100', preco_max: 100 },
@@ -44,13 +54,13 @@ export default function TelaBusca() {
 
   const [texto, setTexto] = useState('');
   const [palavras, setPalavras] = useState(''); // o texto "assentado", que vai para a API
-  // Região: 'minha' = só na minha cidade | 'todas' | 'outra' = cidade digitada
-  const [regiao, setRegiao] = useState(minhaCidade ? 'minha' : 'todas');
+  // Onde: 'minha' = só na minha cidade | 'todas' = todo o Brasil
+  //       'regiao' = uma região do Brasil | 'outra' = um estado (e, se quiser, uma cidade dele)
+  const [onde, setOnde] = useState(minhaCidade ? 'minha' : 'todas');
+  const [regiao, setRegiao] = useState('nordeste'); // usada quando onde = 'regiao'
   // "Outra cidade": estado e cidade escolhidos nas listas (o estado começa com o da pessoa)
   const [outroUf, setOutroUf] = useState(usuario.uf || '');
   const [outraCidade, setOutraCidade] = useState('');
-  const [categorias, setCategorias] = useState([]);
-  const [categoriaId, setCategoriaId] = useState(null);
   const [ordenar, setOrdenar] = useState('melhor_avaliados');
   const [faixa, setFaixa] = useState(null);
   const [soBemAvaliados, setSoBemAvaliados] = useState(false);
@@ -64,10 +74,6 @@ export default function TelaBusca() {
   const [temMais, setTemMais] = useState(false);
   const [carregandoMais, setCarregandoMais] = useState(false);
 
-  useEffect(() => {
-    listarCategorias().then(setCategorias).catch(() => {});
-  }, []);
-
   // Debounce: cada letra digitada "reinicia o relógio"; só busca quando passa
   // 400 ms sem digitar. O "return" limpa o relógio anterior.
   useEffect(() => {
@@ -77,8 +83,9 @@ export default function TelaBusca() {
 
   // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes).
   // "Outra cidade" só com o estado escolhido = todo o estado.
-  const cidadeDaBusca = regiao === 'minha' ? minhaCidade : regiao === 'outra' ? outraCidade : '';
-  const ufDaBusca = regiao === 'minha' ? usuario.uf || '' : regiao === 'outra' ? outroUf : '';
+  const cidadeDaBusca = onde === 'minha' ? minhaCidade : onde === 'outra' ? outraCidade : '';
+  const ufDaBusca = onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? outroUf : '';
+  const regiaoDaBusca = onde === 'regiao' ? regiao : null;
 
   // Numeramos cada busca. Se a resposta de uma busca ANTIGA chegar depois da
   // nova (a internet às vezes troca a ordem), ela é ignorada. Sem isso, a tela
@@ -90,14 +97,14 @@ export default function TelaBusca() {
     q: palavras,
     cidade: cidadeDaBusca,
     uf: ufDaBusca,
-    categoria_id: categoriaId,
+    regiao: regiaoDaBusca,
     ordenar,
     preco_min: faixaEscolhida?.preco_min,
     preco_max: faixaEscolhida?.preco_max,
     nota_minima: soBemAvaliados ? 4 : null,
     verificados: soVerificados ? true : null,
     limite: POR_PAGINA,
-  }), [palavras, cidadeDaBusca, ufDaBusca, categoriaId, ordenar, faixaEscolhida, soBemAvaliados, soVerificados]);
+  }), [palavras, cidadeDaBusca, ufDaBusca, regiaoDaBusca, ordenar, faixaEscolhida, soBemAvaliados, soVerificados]);
 
   // Quantos filtros extras estão ligados (aparece no botão "Filtros")
   const filtrosLigados = (faixa ? 1 : 0) + (soBemAvaliados ? 1 : 0) + (soVerificados ? 1 : 0) + (ordenar !== 'melhor_avaliados' ? 1 : 0);
@@ -159,25 +166,33 @@ export default function TelaBusca() {
           style={estilos.entradaBusca}
           value={texto}
           onChangeText={setTexto}
-          placeholder="Ex.: pintura, chuveiro, diarista..."
+          placeholder="Nome do profissional ou serviço"
           placeholderTextColor={CORES.textoSecundario}
           returnKeyType="search"
           onSubmitEditing={() => setPalavras(texto.trim())} // "Buscar" do teclado: busca na hora
           autoCorrect={false}
           clearButtonMode="while-editing" // o "x" para apagar (iPhone)
-          accessibilityLabel="Buscar serviço"
+          accessibilityLabel="Buscar pelo nome do profissional ou pelo serviço"
         />
       </View>
 
       <Text style={estilos.rotulo}>Onde</Text>
       <View style={estilos.chips}>
         {minhaCidade ? (
-          <Chip texto={`Em ${minhaCidade}`} ativo={regiao === 'minha'} onPress={() => setRegiao('minha')} />
+          <Chip texto={`Em ${minhaCidade}`} ativo={onde === 'minha'} onPress={() => setOnde('minha')} />
         ) : null}
-        <Chip texto="Todas as cidades" ativo={regiao === 'todas'} onPress={() => setRegiao('todas')} />
-        <Chip texto="Outra cidade" ativo={regiao === 'outra'} onPress={() => setRegiao('outra')} />
+        <Chip texto="Todo o Brasil" ativo={onde === 'todas'} onPress={() => setOnde('todas')} />
+        <Chip texto="Por região" ativo={onde === 'regiao'} onPress={() => setOnde('regiao')} />
+        <Chip texto="Estado e cidade" ativo={onde === 'outra'} onPress={() => setOnde('outra')} />
       </View>
-      {regiao === 'outra' ? (
+      {onde === 'regiao' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chipsRolagem}>
+          {REGIOES.map((r) => (
+            <Chip key={r.valor} texto={r.texto} ativo={regiao === r.valor} onPress={() => setRegiao(r.valor)} />
+          ))}
+        </ScrollView>
+      ) : null}
+      {onde === 'outra' ? (
         <View style={estilos.linhaLocal}>
           <SeletorEstado
             uf={outroUf}
@@ -197,13 +212,6 @@ export default function TelaBusca() {
           />
         </View>
       ) : null}
-
-      <Text style={estilos.rotulo}>Categoria</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chipsRolagem}>
-        {[{ id: null, nome: 'Todas' }, ...categorias].map((c) => (
-          <Chip key={String(c.id)} texto={c.nome} ativo={c.id === categoriaId} onPress={() => setCategoriaId(c.id)} />
-        ))}
-      </ScrollView>
 
       <Pressable
         style={[estilos.botaoFiltros, filtrosLigados > 0 && estilos.botaoFiltrosAtivo]}
@@ -283,7 +291,7 @@ export default function TelaBusca() {
           <Esqueleto formato="cartao" quantidade={6} style={{ padding: 0 }} />
         ) : !erro ? (
           <Text style={estilos.vazio}>
-            Nada encontrado. Tente outras palavras ou procure em todas as cidades.
+            Nada encontrado. Tente outro nome ou serviço, ou procure em todo o Brasil.
           </Text>
         ) : null
       }
