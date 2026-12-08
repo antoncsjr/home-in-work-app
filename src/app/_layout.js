@@ -77,6 +77,7 @@ function Navegacao() {
       <Stack.Protected guard={!logado}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro" options={{ title: '' }} />
+        <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci minha senha' }} />
         {/* Termos: abre pelo "Ler mais" do cadastro. Fica DENTRO deste portão:
             antes ficava fora, e o Expo Go, ao recarregar, podia reabrir o app
             direto nesta tela, sozinha, sem nada por baixo para voltar.
