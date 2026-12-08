@@ -1,11 +1,12 @@
 // Cartão compacto de um serviço (usado nos resultados da Busca):
-// foto do prestador, título, nome, categoria, cidade, nota e preço.
+// foto do prestador, título, nome, categoria, cidade, nota e preço
+// (e a distância, quando a busca é "perto de mim").
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CORES } from '../config';
 import { cidadeEEstado } from '../estados';
-import { formatarNota, formatarPreco, formatarUnidade } from '../formatar';
+import { formatarDistancia, formatarNota, formatarPreco, formatarUnidade } from '../formatar';
 import Avatar from './Avatar';
 import SeloVerificado from './SeloVerificado';
 
@@ -30,6 +31,7 @@ export default function CartaoServico({ servico }) {
         <Text style={estilos.detalhe}>
           <Text style={estilos.estrela}>★ {formatarNota(prestador.media_avaliacoes)}</Text>
           {prestador.total_avaliacoes > 0 ? ` (${prestador.total_avaliacoes})` : ''}
+          {servico.distancia_km != null ? ` · ${formatarDistancia(servico.distancia_km)}` : ''}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>

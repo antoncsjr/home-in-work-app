@@ -15,6 +15,12 @@ export function contar(numero, singular, plural) {
   return `${numero} ${numero === 1 ? singular : plural}`;
 }
 
+// 3.2 -> "a 3,2 km"; 0.4 -> "a menos de 1 km" (a localização é aproximada: não dá para ser mais exato)
+export function formatarDistancia(km) {
+  if (km < 1) return 'a menos de 1 km';
+  return `a ${String(Math.round(km * 10) / 10).replace('.', ',')} km`;
+}
+
 export function formatarPreco(preco) {
   const [inteiro, centavos] = Number(preco).toFixed(2).split('.');
   // Coloca ponto a cada 3 dígitos: 1500 -> 1.500
