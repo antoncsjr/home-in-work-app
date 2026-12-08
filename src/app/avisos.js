@@ -39,12 +39,12 @@ const ICONES = {
   avaliacao_respondida: 'chatbubble-ellipses-outline',
   perfil_verificado: 'shield-checkmark-outline',
   mensagem: 'chatbubble-outline',
-  saque_enviado: 'cash-outline',
+  conta_recebimento: 'wallet-outline',
   pix_alterado: 'key-outline',
 };
 
-// Avisos da carteira não são de um pedido: abrem a própria carteira
-const AVISOS_DA_CARTEIRA = ['saque_enviado', 'pix_alterado'];
+// Avisos da conta de recebimento não são de um pedido: abrem a aba Ganhos
+const AVISOS_DOS_GANHOS = ['conta_recebimento'];
 
 export default function TelaAvisos() {
   const { chamarLogado } = useSessao();
@@ -53,7 +53,7 @@ export default function TelaAvisos() {
 
   function abrir(item) {
     if (item.pedido_id) router.push(`/pedido/${item.pedido_id}`);
-    else if (AVISOS_DA_CARTEIRA.includes(item.tipo)) router.navigate('/carteira');
+    else if (AVISOS_DOS_GANHOS.includes(item.tipo)) router.navigate('/ganhos');
   }
   const [avisos, setAvisos] = useState(null);
   const [erro, setErro] = useState('');

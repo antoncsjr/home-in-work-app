@@ -594,31 +594,20 @@ export function verPainel(chamarLogado) {
   return chamarLogado('/me/painel');
 }
 
-// Carteira do profissional: saldo para sacar, a receber, chave Pix (mascarada) e saques
-export function verCarteira(chamarLogado) {
-  return chamarLogado('/me/carteira');
+// Ganhos do profissional: a receber, recebido no mês, últimos 6 meses, cada
+// serviço pago e a situação da conta de recebimento
+export function verGanhos(chamarLogado) {
+  return chamarLogado('/me/ganhos');
 }
 
-// Cadastrar ou trocar a chave Pix pede a senha: quem invade uma conta costuma
-// trocar a chave para desviar o dinheiro, então a API confere a senha antes
-export function salvarChavePix(chamarLogado, tipo, chave, senha) {
-  return chamarLogado('/me/carteira/pix', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tipo, chave, senha }),
-  });
-}
-
-export function removerChavePix(chamarLogado) {
-  return chamarLogado('/me/carteira/pix', { method: 'DELETE' });
-}
-
-// Saca o valor (texto "123.45") para a chave Pix cadastrada
-export function sacar(chamarLogado, valor) {
-  return chamarLogado('/me/saques', {
+// Abre a conta de recebimento (subconta no Asaas). Os dados (CPF, nascimento,
+// renda, endereço) passam pela API direto para o Asaas: ela não guarda.
+// Pede a senha: é a conta para onde vai o dinheiro.
+export function abrirContaRecebimento(chamarLogado, dados) {
+  return chamarLogado('/me/conta-recebimento', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ valor }),
+    body: JSON.stringify(dados),
   });
 }
 

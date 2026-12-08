@@ -20,7 +20,7 @@ const REGRAS = [
   'Quando o profissional termina, o cliente tem 48 horas para confirmar ou contar um problema. Sem resposta, o pedido é concluído e o pagamento liberado.',
   'Se o cliente contestar, precisa explicar o motivo. O pagamento fica retido até cliente e profissional se acertarem, ou até a nossa equipe analisar os horários registrados, o motivo e a conversa.',
   'O Home In Work fica com uma taxa de 5% sobre cada serviço (mínimo de R$ 2,50), descontada do valor que o profissional recebe. No lançamento, nos pedidos feitos até 31/03/2027, a taxa é de 3,5% (mínimo de R$ 2,50), só para cobrir o custo do pagamento. O profissional vê o valor exato antes de aceitar.',
-  'Quando o serviço é concluído, o valor vai para a carteira do profissional no app, e ele saca por Pix para uma chave no nome dele.',
+  'Quando o serviço é concluído, o valor vai para a conta de recebimento do profissional, aberta no nome dele no intermediador de pagamento (Asaas). Ele vê o saldo e transfere para o banco por lá.',
   'Pague só pelo app. Pagamentos feitos por fora não têm a proteção do Home In Work.',
   'É proibido anunciar serviço falso, contratar o próprio serviço, ofender outras pessoas no chat ou usar o app para algo ilegal. A conta pode ser suspensa.',
 ];
