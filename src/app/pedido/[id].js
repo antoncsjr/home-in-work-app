@@ -13,7 +13,7 @@ import {
 
 import {
   ErroDaApi, estenderTempo, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
-  verPedido,
+  verificarPagamento, verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
@@ -44,6 +44,9 @@ export default function TelaDetalhePedido() {
   const [erro, setErro] = useState('');
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
   const [codigo, setCodigo] = useState('');
+  // O intermediador (Asaas) pede o CPF no primeiro pagamento: o campo só aparece quando a API pede
+  const [pedirCpf, setPedirCpf] = useState(false);
+  const [cpf, setCpf] = useState('');
   const [fotoAberta, setFotoAberta] = useState(null); // foto da contestação em tela cheia
   const [estendendo, setEstendendo] = useState(false); // mostra as opções de "mais tempo"
 
@@ -109,9 +112,14 @@ export default function TelaDetalhePedido() {
     setMudando('pagar');
     setErro('');
     try {
-      const { link_pagamento: link } = await pagarPedido(chamarLogado, pedido.id);
+      const { link_pagamento: link } = await pagarPedido(chamarLogado, pedido.id, pedirCpf ? cpf : undefined);
+      setPedirCpf(false);
       await WebBrowser.openBrowserAsync(link);
+      // Voltou da página: pergunta (pela API) se o pagamento já caiu
+      await verificarPagamento(chamarLogado, pedido.id).catch(() => {});
     } catch (e) {
+      // 428 = falta o CPF: mostra o campo e a pessoa toca em "Pagar" de novo
+      if (e instanceof ErroDaApi && e.status === 428) setPedirCpf(true);
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o pagamento.');
     } finally {
       setMudando(null);
@@ -338,6 +346,25 @@ export default function TelaDetalhePedido() {
             O valor fica guardado com segurança pelo Home In Work e só é liberado para {primeiroNome} quando
             você confirmar que o serviço ficou pronto. Se o pedido for cancelado, você recebe de volta.
           </Text>
+          {pedirCpf ? (
+            <View style={{ marginTop: 12 }}>
+              <Text style={estilos.rotuloCpf}>Seu CPF</Text>
+              <TextInput
+                style={estilos.campoCpf}
+                value={cpf}
+                onChangeText={setCpf}
+                keyboardType="number-pad"
+                maxLength={14}
+                placeholder="000.000.000-00"
+                placeholderTextColor={CORES.textoSecundario}
+                accessibilityLabel="Seu CPF"
+              />
+              <Text style={estilos.nota}>
+                Pedido só no primeiro pagamento: o intermediador de pagamento exige. O CPF vai direto para ele;
+                o Home In Work não guarda o seu CPF.
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
             onPress={pagar}
@@ -778,6 +805,11 @@ const estilos = StyleSheet.create({
   },
   fotosProva: { gap: 8, marginVertical: 10 },
   fotoProva: { width: 88, height: 88, borderRadius: 10, backgroundColor: CORES.borda },
+  rotuloCpf: { fontSize: 14, fontWeight: '600', color: CORES.texto, marginBottom: 6 },
+  campoCpf: {
+    backgroundColor: CORES.campo, borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto,
+  },
   fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
   fotoCheia: { width: '100%', height: '80%' },
   campoMotivo: {
