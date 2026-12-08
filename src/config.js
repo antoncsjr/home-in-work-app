@@ -3,11 +3,23 @@ import { Appearance } from 'react-native';
 
 // Endereço da API Home In Work.
 //
-// Por que não "127.0.0.1"? Porque, no celular, 127.0.0.1 é o PRÓPRIO celular.
-// A API roda no seu computador, então usamos o IP dele na rede de casa.
-// Se o IP do computador mudar (acontece quando o roteador reinicia), troque aqui.
-// Para descobrir o IP, rode no PowerShell:  ipconfig   (procure "Endereço IPv4")
-export const API_URL = 'http://192.168.0.66:8000';
+// Vem da variável EXPO_PUBLIC_API_URL (arquivo .env.local, ou o eas.json na
+// hora de gerar o app das lojas). Assim o mesmo código serve para testar em
+// casa e para o app publicado, sem editar este arquivo. O prefixo EXPO_PUBLIC_
+// é obrigatório: só essas variáveis entram no app (e por isso NUNCA coloque
+// senha ou chave nelas: qualquer um que baixar o app consegue ler).
+//
+// Sem a variável, usa o computador de casa. Por que não "127.0.0.1"? Porque,
+// no celular, 127.0.0.1 é o PRÓPRIO celular. Se o IP do computador mudar
+// (acontece quando o roteador reinicia), rode no PowerShell:  ipconfig
+// (procure "Endereço IPv4") e ponha o novo no .env.local.
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.66:8000';
+
+// No app publicado, a API precisa ser https: sem o cadeado, senha e dados
+// pessoais viajariam abertos pela internet (e as lojas recusam http).
+if (!__DEV__ && !API_URL.startsWith('https://')) {
+  console.error(`API_URL sem https no app publicado: ${API_URL}`);
+}
 
 // ---------- Cores ----------
 // Duas paletas: CLARA e ESCURA. A pessoa escolhe no Perfil > Aparência:
