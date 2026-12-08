@@ -157,6 +157,38 @@ export function perfilDoPrestador(id, { contar = true } = {}) {
   return chamar(`/prestadores/${id}${contar ? '' : '?contar=false'}`);
 }
 
+// ---------- Equipe (só quem tem eh_admin; a API confere de novo) ----------
+// Disputas sem acordo: a fila (mais antigas primeiro), o detalhe e a decisão
+export function listarDisputas(chamarLogado) {
+  return chamarLogado('/admin/disputas');
+}
+
+export function verDisputa(chamarLogado, pedidoId) {
+  return chamarLogado(`/admin/disputas/${pedidoId}`);
+}
+
+// decisao: 'liberar' (dinheiro ao profissional) ou 'devolver' (ao cliente)
+export function decidirDisputa(chamarLogado, pedidoId, decisao, justificativa) {
+  return chamarLogado(`/admin/disputas/${pedidoId}/decidir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decisao, justificativa }),
+  });
+}
+
+// Denúncias: abertas=true traz só as que ninguém analisou
+export function listarDenuncias(chamarLogado, abertas = true) {
+  return chamarLogado(`/admin/denuncias?abertas=${abertas}`);
+}
+
+export function analisarDenuncia(chamarLogado, denunciaId, observacao) {
+  return chamarLogado(`/admin/denuncias/${denunciaId}/analisar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ observacao }),
+  });
+}
+
 // EQUIPE: dá (true) ou tira (false) o selo de perfil verificado.
 // A identidade é conferida por fora do app; aqui só se registra o resultado.
 export function marcarVerificacao(chamarLogado, usuarioId, verificado) {

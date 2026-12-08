@@ -12,6 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { buscarServicos, ErroDaApi, listarCategorias } from '../../api';
 import CartaoServico from '../../componentes/CartaoServico';
+import Chip from '../../componentes/Chip';
 import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
 import { CORES } from '../../config';
 import { useSessao } from '../../sessao';
@@ -296,19 +297,6 @@ export default function TelaBusca() {
   );
 }
 
-function Chip({ texto, ativo, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[estilos.chip, ativo && estilos.chipAtivo]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
-    >
-      <Text style={[estilos.textoChip, ativo && estilos.textoChipAtivo]}>{texto}</Text>
-    </Pressable>
-  );
-}
-
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   lista: { padding: 16, paddingBottom: 32 },
@@ -320,13 +308,6 @@ const estilos = StyleSheet.create({
   rotulo: { fontSize: 13, fontWeight: '600', color: CORES.texto, marginTop: 16, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipsRolagem: { gap: 8 },
-  chip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
-    borderWidth: 1, borderColor: CORES.borda,
-  },
-  chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
-  textoChip: { fontSize: 14, color: CORES.texto },
-  textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
   linhaLocal: { flexDirection: 'row', gap: 8, marginTop: 10 },
   botaoFiltros: {
     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 16,
