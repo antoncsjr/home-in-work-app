@@ -22,6 +22,7 @@ import {
 } from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
 import { acoesPara, estaPago, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
+import { abrirMenuDeSeguranca } from '../../seguranca';
 import { useSessao } from '../../sessao';
 
 // De quanto em quanto tempo a tela pergunta à API se algo mudou.
@@ -294,6 +295,26 @@ export default function TelaDetalhePedido() {
         </View>
       ) : null}
 
+      {/* DECIDIDO PELA EQUIPE: sem acordo na disputa, o Home In Work decidiu e explica por quê */}
+      {pedido.decisao_disputa ? (
+        <View style={[estilos.cartao, estilos.cartaoDecisao]}>
+          <Text style={estilos.tituloCartao}>Decisão do Home In Work</Text>
+          <Text style={estilos.explicacao}>
+            {pedido.decisao_disputa === 'liberar'
+              ? (souPrestador
+                ? 'Analisamos as provas dos dois lados e o pagamento foi liberado para você.'
+                : `Analisamos as provas dos dois lados e o pagamento foi liberado para ${primeiroNome}.`)
+              : (souPrestador
+                ? `Analisamos as provas dos dois lados e o pagamento foi devolvido a ${primeiroNome}.`
+                : 'Analisamos as provas dos dois lados e o seu pagamento foi devolvido.')}
+          </Text>
+          <Text style={estilos.motivo}>“{pedido.justificativa_decisao}”</Text>
+          {pedido.decidido_em ? (
+            <Text style={estilos.nota}>Decidido em {formatarDataHora(dataDaApi(pedido.decidido_em))}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* ---------- Dados do pedido ---------- */}
       <View style={estilos.bloco}>
         <Linha rotulo="Quando" valor={formatarDataHora(pedido.data_desejada)} />
@@ -345,6 +366,17 @@ export default function TelaDetalhePedido() {
         ) : (
           <Text style={estilos.cinza}>Telefone não informado</Text>
         )}
+        {/* Denúncia feita daqui já vai ligada a este pedido (ajuda a equipe a achar as provas) */}
+        <Pressable
+          style={({ pressed }) => [estilos.linkSeguranca, pressed && { opacity: 0.6 }]}
+          onPress={() => abrirMenuDeSeguranca({
+            pessoa: { id: outraPessoa.id, nome: outraPessoa.nome }, pedidoId: pedido.id, router, chamarLogado,
+          })}
+          accessibilityRole="button"
+        >
+          <Ionicons name="flag-outline" size={16} color={CORES.textoSecundario} />
+          <Text style={estilos.textoSeguranca}>Denunciar ou bloquear {primeiroNome}</Text>
+        </Pressable>
       </View>
 
       {pedido.avaliacao ? (
@@ -460,6 +492,13 @@ function Historico({ pedido }) {
     pedido.iniciado_em && { texto: 'Serviço iniciado com o código', quando: pedido.iniciado_em },
     pedido.finalizado_em && { texto: 'Profissional avisou que terminou', quando: pedido.finalizado_em },
     pedido.contestado_em && { texto: 'Cliente contestou', quando: pedido.contestado_em },
+    pedido.respondido_em && { texto: 'Profissional respondeu à contestação', quando: pedido.respondido_em },
+    pedido.decidido_em && {
+      texto: pedido.decisao_disputa === 'liberar'
+        ? 'Equipe decidiu: pagamento liberado ao profissional'
+        : 'Equipe decidiu: pagamento devolvido ao cliente',
+      quando: pedido.decidido_em,
+    },
     pedido.concluido_em && {
       texto: pedido.concluido_automaticamente ? 'Concluído automaticamente (prazo de 48h)' : 'Concluído',
       quando: pedido.concluido_em,
@@ -561,4 +600,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center', marginTop: 12,
   },
   textoPerigoso: { color: CORES.erro, fontSize: 16, fontWeight: '600' },
+  linkSeguranca: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  textoSeguranca: { fontSize: 14, color: CORES.textoSecundario },
+  cartaoDecisao: { backgroundColor: '#EEF2F7' },
 });
