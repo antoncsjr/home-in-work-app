@@ -1,6 +1,8 @@
 // Detalhe de um pedido ("/pedido/5"), com tudo que a pessoa pode fazer no
 // status atual: aceitar, recusar, iniciar com o código, avisar que terminou,
-// confirmar, contestar e cancelar.
+// confirmar, contestar e cancelar. E combinar o horário: o profissional propõe
+// outro dia/hora/duração e o cliente aceita ou recusa; durante o serviço, o
+// profissional pode avisar que vai levar mais tempo.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -10,12 +12,14 @@ import {
 } from 'react-native';
 
 import {
-  ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderOrcamento, verPedido,
+  ErroDaApi, estenderTempo, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
+  verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import FotoProtegida from '../../componentes/FotoProtegida';
 import { CORES } from '../../config';
+import { textoDuracao } from '../../duracao';
 import { cidadeEEstado, mesmoLugar } from '../../estados';
 import {
   dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco, formatarTelefone,
@@ -41,6 +45,7 @@ export default function TelaDetalhePedido() {
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
   const [codigo, setCodigo] = useState('');
   const [fotoAberta, setFotoAberta] = useState(null); // foto da contestação em tela cheia
+  const [estendendo, setEstendendo] = useState(false); // mostra as opções de "mais tempo"
 
   const carregar = useCallback(() => {
     verPedido(chamarLogado, id)
@@ -130,10 +135,15 @@ export default function TelaDetalhePedido() {
   // Orçamento: mandado e ainda sem resposta do cliente?
   const orcamentoEsperando = Boolean(pedido.orcamento_enviado_em) && pedido.orcamento_aceito === null;
   const sobOrcamento = pedido.servico.unidade_preco === 'sob_orcamento';
-  // Com orçamento esperando (ou serviço sob orçamento), quem "aceita" é o cliente,
-  // aceitando o valor: o botão "Aceitar pedido" do profissional some
+  // Horário: o profissional propôs outro e o cliente ainda não respondeu?
+  const horarioEsperando = Boolean(pedido.horario_proposto_em) && pedido.horario_aceito === null;
+  const horarioAberto = pedido.status === 'pendente' || pedido.status === 'aceito';
+  // "A combinar": o anúncio não diz quanto tempo leva, então o profissional propõe
+  const aCombinar = pedido.duracao_minutos === null;
+  // Com orçamento ou horário esperando (ou serviço sob orçamento), quem "aceita" é
+  // o cliente, respondendo à proposta: o botão "Aceitar pedido" do profissional some
   const acoes = acoesPara(papel, pedido.status).filter(
-    (a) => !(souPrestador && a.novo === 'aceito' && (orcamentoEsperando || sobOrcamento)),
+    (a) => !(souPrestador && a.novo === 'aceito' && (orcamentoEsperando || sobOrcamento || horarioEsperando)),
   );
   const naoLidas = doPedido(pedido.id);
   const pagamento = situacaoPagamento(pedido);
@@ -241,6 +251,85 @@ export default function TelaDetalhePedido() {
         </Pressable>
       ) : null}
 
+      {/* HORÁRIO PROPOSTO: os dois veem; o cliente aceita ou recusa */}
+      {pedido.horario_proposto_em && horarioAberto && pedido.horario_aceito !== true ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>
+            {pedido.horario_aceito === false ? 'Novo horário recusado' : 'Novo horário proposto'}
+          </Text>
+          <Text style={estilos.valorHorario}>{formatarDataHora(pedido.horario_proposto)}</Text>
+          <Text style={estilos.explicacao}>
+            Leva cerca de {textoDuracao(pedido.duracao_proposta)}. No lugar de: {formatarDataHora(pedido.data_desejada)}.
+          </Text>
+          {!souPrestador && horarioEsperando ? (
+            <>
+              <Pressable
+                style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
+                onPress={() => rodar('horario-sim', () => responderHorario(chamarLogado, pedido.id, true),
+                  'Não foi possível aceitar o horário.')}
+                disabled={ocupado}
+                accessibilityRole="button"
+              >
+                {mudando === 'horario-sim'
+                  ? <ActivityIndicator color={CORES.sobreCor} />
+                  : <Text style={estilos.textoBotao}>Aceitar este horário</Text>}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [estilos.botaoPerigoso, pressed && { opacity: 0.85 }]}
+                onPress={() => rodar('horario-nao', () => responderHorario(chamarLogado, pedido.id, false),
+                  'Não foi possível recusar o horário.')}
+                disabled={ocupado}
+                accessibilityRole="button"
+              >
+                {mudando === 'horario-nao'
+                  ? <ActivityIndicator color={CORES.erro} />
+                  : <Text style={estilos.textoPerigoso}>Recusar</Text>}
+              </Pressable>
+              <Text style={estilos.nota}>Não dá nesse horário? Converse com {primeiroNome} pelo chat.</Text>
+            </>
+          ) : null}
+          {souPrestador && horarioEsperando ? (
+            <Text style={estilos.nota}>Esperando {primeiroNome} responder.</Text>
+          ) : null}
+          {pedido.horario_aceito === false ? (
+            <Text style={estilos.nota}>
+              {souPrestador
+                ? `${primeiroNome} não aceitou. Combinem pelo chat e proponha outro.`
+                : `Você recusou. ${primeiroNome} pode propor outro horário.`}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* CLIENTE, serviço "a combinar": explica que o profissional vai propor o horário */}
+      {!souPrestador && pedido.status === 'pendente' && aCombinar && !pedido.horario_proposto_em ? (
+        <Text style={estilos.nota}>
+          Quanto tempo o serviço leva é combinado: {primeiroNome} vai propor o horário com a duração, e você aceita
+          ou recusa aqui.
+        </Text>
+      ) : null}
+
+      {/* PRESTADOR, antes de começar: propor outro dia/hora/duração */}
+      {souPrestador && horarioAberto ? (
+        <>
+          {aCombinar && pedido.status === 'pendente' && !pedido.horario_proposto_em ? (
+            <Text style={estilos.nota}>
+              Este serviço é “a combinar”: proponha o horário com quanto tempo o trabalho leva.
+            </Text>
+          ) : null}
+          <Pressable
+            style={({ pressed }) => [aCombinar && !pedido.horario_proposto_em ? estilos.botao : estilos.botaoSecundario,
+              pressed && { opacity: 0.85 }]}
+            onPress={() => router.push(`/horario/${pedido.id}`)}
+            accessibilityRole="button"
+          >
+            <Text style={aCombinar && !pedido.horario_proposto_em ? estilos.textoBotao : estilos.textoSecundario}>
+              {pedido.horario_proposto_em ? 'Propor outro horário' : 'Propor horário ou duração'}
+            </Text>
+          </Pressable>
+        </>
+      ) : null}
+
       {/* CLIENTE, pedido aceito e ainda não pago: pagar */}
       {!souPrestador && pedido.status === 'aceito' && !pago ? (
         <View style={estilos.cartao}>
@@ -319,6 +408,47 @@ export default function TelaDetalhePedido() {
         </View>
       ) : null}
 
+      {/* PRESTADOR, aceito ou em andamento: o trabalho vai passar do previsto */}
+      {souPrestador && (pedido.status === 'aceito' || pedido.status === 'em_andamento') ? (
+        <View style={estilos.cartao}>
+          <Pressable
+            style={estilos.linhaEstender}
+            onPress={() => setEstendendo((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: estendendo }}
+          >
+            <Ionicons name="hourglass-outline" size={20} color={CORES.primaria} />
+            <Text style={[estilos.tituloCartao, { flex: 1, marginBottom: 0 }]}>Vai levar mais tempo?</Text>
+            <Ionicons name={estendendo ? 'chevron-up' : 'chevron-down'} size={20} color={CORES.textoSecundario} />
+          </Pressable>
+          {estendendo ? (
+            <>
+              <Text style={estilos.explicacao}>
+                Avise quanto tempo a mais. Sua agenda fica ocupada por esse tempo e {primeiroNome} recebe um aviso.
+                O valor não muda por aqui.
+              </Text>
+              <View style={estilos.opcoesTempo}>
+                {[30, 60, 120, 180, 240].map((minutos) => (
+                  <Pressable
+                    key={minutos}
+                    style={({ pressed }) => [estilos.opcaoTempo, (ocupado || pressed) && { opacity: 0.6 }]}
+                    disabled={ocupado}
+                    onPress={async () => {
+                      const deuCerto = await rodar('estender', () => estenderTempo(chamarLogado, pedido.id, minutos),
+                        'Não foi possível estender o tempo.');
+                      if (deuCerto) setEstendendo(false);
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <Text style={estilos.textoOpcaoTempo}>+{textoDuracao(minutos).replace(/ \(.*\)/, '')}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* AGUARDANDO CONFIRMAÇÃO: o prazo de 48h vale para os dois lados */}
       {pedido.status === 'aguardando_confirmacao' && pedido.prazo_confirmacao ? (
         <View style={estilos.cartao}>
@@ -394,6 +524,12 @@ export default function TelaDetalhePedido() {
       {/* ---------- Dados do pedido ---------- */}
       <View style={estilos.bloco}>
         <Linha rotulo="Quando" valor={formatarDataHora(pedido.data_desejada)} />
+        <Linha
+          rotulo="Duração"
+          valor={aCombinar
+            ? 'a combinar'
+            : `cerca de ${textoDuracao(pedido.duracao_minutos)}`}
+        />
         {localCliente ? <Linha rotulo="Cidade do cliente" valor={localCliente} /> : null}
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
@@ -682,6 +818,13 @@ const estilos = StyleSheet.create({
   textoSeguranca: { fontSize: 14, color: CORES.textoSecundario },
   cartaoDecisao: { backgroundColor: CORES.primariaClara },
   valorOrcamento: { fontSize: 28, fontWeight: '800', color: CORES.texto },
+  valorHorario: { fontSize: 20, fontWeight: '800', color: CORES.texto, marginBottom: 4 },
+  linhaEstender: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  opcoesTempo: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  opcaoTempo: {
+    borderWidth: 1, borderColor: CORES.primaria, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8,
+  },
+  textoOpcaoTempo: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
   botaoSecundario: {
     borderWidth: 1, borderColor: CORES.primaria, borderRadius: 12, paddingVertical: 15,
     alignItems: 'center', marginTop: 12,
