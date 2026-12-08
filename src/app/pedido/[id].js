@@ -567,7 +567,8 @@ export default function TelaDetalhePedido() {
         {souPrestador ? (
           <>
             <Linha
-              rotulo={`Taxa Home In Work (${Number(pedido.taxa_percentual)}%)`}
+              // 3.5 -> "3,5%". O valor ao lado pode ser o mínimo (R$ 2,50) em serviço barato
+              rotulo={`Taxa Home In Work (${String(Number(pedido.taxa_percentual)).replace('.', ',')}%)`}
               valor={`- ${formatarPreco(pedido.valor_taxa)}`}
             />
             <Linha rotulo="Você recebe" valor={formatarPreco(pedido.valor_prestador)} destaque />
