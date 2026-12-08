@@ -436,11 +436,12 @@ export function avaliarPedido(chamarLogado, id, dados) {
   });
 }
 
-export function mudarStatusDoPedido(chamarLogado, id, novoStatus) {
+// motivo: ao recusar ou cancelar, o porquê (aparece no pedido da outra pessoa)
+export function mudarStatusDoPedido(chamarLogado, id, novoStatus, motivo = null) {
   return chamarLogado(`/pedidos/${id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: novoStatus }),
+    body: JSON.stringify(motivo ? { status: novoStatus, motivo } : { status: novoStatus }),
   });
 }
 
