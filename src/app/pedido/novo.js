@@ -93,6 +93,15 @@ export default function TelaNovoPedido() {
   const diaTexto = dia ? paraTexto(dia) : null;
   const podeTocar = (texto) => (comAgenda ? diasLivres.has(texto) : texto >= de && texto <= ate);
   const horasDoDia = !comAgenda ? HORARIOS : (horasPorDia.get(diaTexto) ?? []);
+  // Sem agenda, qualquer hora vale, MENOS as que outro cliente já pediu
+  // (esperando resposta ou aceitas): essas aparecem apagadas, sem dar para tocar.
+  // Se o profissional recusar aquele pedido, a hora volta a ficar livre.
+  const reservadasPorDia = useMemo(
+    () => new Map((livres?.reservados ?? []).map((d) => [d.data, new Set(d.horarios)])),
+    [livres],
+  );
+  const reservadasDoDia = (!comAgenda && reservadasPorDia.get(diaTexto)) || new Set();
+  const temReservada = HORARIOS.some((h) => reservadasDoDia.has(h));
   // O calendário abre no mês do primeiro dia livre (pode ser o mês que vem)
   const primeiroLivre = comAgenda && diasLivres.size > 0 ? deTexto([...diasLivres][0]) : amanha;
 
@@ -256,19 +265,29 @@ export default function TelaNovoPedido() {
         <View style={estilos.horarios}>
           {(comAgenda && !dia ? [] : horasDoDia).map((h) => {
             const ativo = hora === h;
+            const reservada = reservadasDoDia.has(h);
             return (
               <Pressable
                 key={h}
                 onPress={() => setHora(h)}
-                style={[estilos.horario, ativo && estilos.ativo]}
+                disabled={reservada}
+                style={[estilos.horario, ativo && estilos.ativo, reservada && estilos.reservado]}
                 accessibilityRole="button"
-                accessibilityState={{ selected: ativo }}
+                accessibilityLabel={reservada ? `${textoDoHorario(h)}, já reservado` : undefined}
+                accessibilityState={{ selected: ativo, disabled: reservada }}
               >
-                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo]}>{textoDoHorario(h)}</Text>
+                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo, reservada && estilos.textoReservado]}>
+                  {textoDoHorario(h)}
+                </Text>
               </Pressable>
             );
           })}
         </View>
+        {temReservada ? (
+          <Text style={[estilos.cinza, { marginTop: 8 }]}>
+            Os horários riscados já foram pedidos a este profissional.
+          </Text>
+        ) : null}
 
         <Text style={estilos.secao}>Onde?</Text>
         <TextInput
@@ -328,6 +347,9 @@ const estilos = StyleSheet.create({
   textoHorario: { fontSize: 15, color: CORES.texto },
   ativo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoAtivo: { color: CORES.sobreCor },
+  // Já pedido por outro cliente: apagado e riscado (não dá para tocar)
+  reservado: { opacity: 0.45 },
+  textoReservado: { color: CORES.textoSecundario, textDecorationLine: 'line-through' },
   campo: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto,
