@@ -653,6 +653,18 @@ export default function TelaDetalhePedido() {
         </Pressable>
       ) : null}
 
+      {/* Gostou? Pede o mesmo serviço de novo: o endereço já vem preenchido,
+          só falta escolher o dia (o formulário busca este pedido pelo "de") */}
+      {!souPrestador && pedido.status === 'concluido' ? (
+        <Pressable
+          style={({ pressed }) => [estilos.botaoSecundario, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push(`/pedido/novo?servico=${pedido.servico.id}&de=${pedido.id}`)}
+          accessibilityRole="button"
+        >
+          <Text style={estilos.textoSecundario}>Pedir de novo</Text>
+        </Pressable>
+      ) : null}
+
       {acoes.map((acao) => (
         <Pressable
           key={acao.novo}

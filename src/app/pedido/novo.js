@@ -10,6 +10,9 @@
 // O horário escolhido é uma SUGESTÃO: o profissional pode propor outro dia,
 // hora ou duração, e o pedido só muda se o cliente aceitar. Os horários livres
 // já levam em conta quanto tempo o serviço leva (ele precisa caber inteiro).
+//
+// "Pedir de novo" (botão no pedido concluído) abre "/pedido/novo?servico=3&de=12":
+// o endereço vem do pedido 12, e a pessoa só escolhe o dia e o horário.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -17,7 +20,7 @@ import {
 } from 'react-native';
 
 import {
-  buscarServico, criarPedido, ErroDaApi, horariosLivres,
+  buscarServico, criarPedido, ErroDaApi, horariosLivres, verPedido,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import Calendario, { deTexto, paraTexto } from '../../componentes/Calendario';
@@ -45,7 +48,7 @@ function periodo() {
 }
 
 export default function TelaNovoPedido() {
-  const { servico: servicoId } = useLocalSearchParams();
+  const { servico: servicoId, de: pedidoAnteriorId } = useLocalSearchParams();
   const { chamarLogado } = useSessao();
   const router = useRouter();
 
@@ -68,6 +71,15 @@ export default function TelaNovoPedido() {
       .then(setServico)
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar o serviço.'));
   }, [servicoId]);
+
+  // Pedir de novo: traz o endereço do pedido anterior (só se a pessoa ainda
+  // não começou a digitar). Se não der para carregar, ela digita, sem erro na tela.
+  useEffect(() => {
+    if (!pedidoAnteriorId) return;
+    verPedido(chamarLogado, pedidoAnteriorId)
+      .then((anterior) => setEndereco((atual) => atual || anterior.endereco))
+      .catch(() => {});
+  }, [pedidoAnteriorId, chamarLogado]);
 
   const prestadorId = servico?.prestador.id;
   const idDoServico = servico?.id;
