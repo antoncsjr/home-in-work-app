@@ -139,6 +139,9 @@ export default function TelaPerfil() {
             <ItemMenu icone="calendar-outline" texto="Minha agenda" detalhe="Dias, horários e folgas" onPress={() => router.push('/conta/agenda')} />
           </>
         ) : null}
+        {usuario.eh_admin ? (
+          <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas e denúncias" onPress={() => router.push('/equipe')} />
+        ) : null}
         <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
         <ItemMenu icone="lock-closed-outline" texto="Trocar senha" onPress={() => router.push('/conta/senha')} />
         <ItemMenu icone="ban-outline" texto="Pessoas bloqueadas" onPress={() => router.push('/conta/bloqueados')} />
