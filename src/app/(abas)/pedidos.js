@@ -192,7 +192,7 @@ const estilos = StyleSheet.create({
   rodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   lembrete: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
   mensagemNova: { fontSize: 14, fontWeight: '700', color: CORES.erro },
-  nota: { fontSize: 14, color: '#EF9F27' },
+  nota: { fontSize: 14, color: CORES.douradoEscuro },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { alignItems: 'center', marginTop: 60, gap: 6, paddingHorizontal: 20 },
   vazioTitulo: { fontSize: 17, fontWeight: '600', color: CORES.texto, textAlign: 'center' },
