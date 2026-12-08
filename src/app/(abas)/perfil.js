@@ -2,21 +2,21 @@
 //
 // A conta é uma só: qualquer pessoa contrata E pode oferecer serviços.
 // Quem ainda não oferece nada vê o convite "Oferecer meus serviços"; depois do
-// primeiro serviço, vê "Meus serviços" e ganha a vitrine pública.
+// primeiro serviço, vê o atalho "Meus anúncios" e ganha a vitrine pública.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 
 import {
-  enviarFotoPerfil, ErroDaApi, listarMeusServicos, removerFotoPerfil, urlDaImagem,
+  enviarFotoPerfil, ErroDaApi, listarMeusServicos, removerFotoPerfil,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import { CORES } from '../../config';
 import {
-  contar, formatarNota, formatarPreco, formatarUnidade,
+  contar, formatarNota,
 } from '../../formatar';
 import { escolherFoto, formularioComFoto } from '../../imagens';
 import { useSessao } from '../../sessao';
@@ -111,7 +111,7 @@ export default function TelaPerfil() {
       </View>
 
       {/* ---------- Serviços: quem já oferece vê os seus; quem não, o convite ---------- */}
-      {ofereceServicos ? <MeusServicos /> : (
+      {ofereceServicos ? <AtalhoMeusAnuncios /> : (
         <View style={estilos.convite}>
           <Ionicons name="briefcase-outline" size={28} color={CORES.primaria} />
           <Text style={estilos.tituloConvite}>Você também trabalha com algum serviço?</Text>
@@ -138,7 +138,7 @@ export default function TelaPerfil() {
             <ItemMenu icone="stats-chart-outline" texto="Meu painel" detalhe="Ganhos, visitas e avaliações" onPress={() => router.push('/conta/painel')} />
             <ItemMenu icone="eye-outline" texto="Ver meu perfil público" detalhe="Como os clientes te veem" onPress={() => router.push(`/prestador/${usuario.id}`)} />
             <ItemMenu icone="map-outline" texto="Onde atendo" detalhe="Outras cidades e bairros" onPress={() => router.push('/conta/onde-atendo')} />
-            <ItemMenu icone="calendar-outline" texto="Minha agenda" detalhe="Dias, horários e folgas" onPress={() => router.push('/conta/agenda')} />
+            <ItemMenu icone="calendar-outline" texto="Minha agenda" detalhe="Dias e horário que você atende" onPress={() => router.push('/conta/agenda')} />
           </>
         ) : null}
         {usuario.eh_admin ? (
@@ -168,75 +168,47 @@ export default function TelaPerfil() {
   );
 }
 
-// Lista "Meus serviços" do prestador, com o botão de anunciar
-function MeusServicos() {
+// Atalho "Meus anúncios": a lista completa mora em /conta/servicos.
+// Aqui fica só o resumo, para o Perfil não crescer a cada anúncio novo.
+function AtalhoMeusAnuncios() {
   const { chamarLogado } = useSessao();
   const router = useRouter();
-  const [servicos, setServicos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
+  const [servicos, setServicos] = useState(null); // null = ainda carregando
 
-  // useFocusEffect: recarrega sempre que a aba VOLTA a aparecer
-  // (ex.: depois de criar ou editar um serviço, a lista já vem atualizada)
+  // Recarrega quando a aba volta a aparecer (ex.: acabou de anunciar ou pausar)
   useFocusEffect(
     useCallback(() => {
-      let ativa = true; // evita mexer na tela se a pessoa já saiu dela
+      let ativa = true;
       listarMeusServicos(chamarLogado)
         .then((lista) => ativa && setServicos(lista))
-        .catch((e) => ativa && setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar seus serviços.'))
-        .finally(() => ativa && setCarregando(false));
+        .catch(() => ativa && setServicos(null));
       return () => { ativa = false; };
     }, [chamarLogado]),
   );
 
+  let resumo = 'Anunciar, editar e pausar seus serviços';
+  if (servicos) {
+    const ativos = servicos.filter((s) => s.ativo).length;
+    resumo = servicos.length === 0
+      ? 'Você ainda não tem anúncios'
+      : `${contar(servicos.length, 'anúncio', 'anúncios')} · ${contar(ativos, 'ativo', 'ativos')}`;
+  }
+
   return (
-    <View>
-      <Text style={estilos.secao}>Meus serviços</Text>
-      <Pressable
-        style={({ pressed }) => [estilos.botaoAnunciar, pressed && { opacity: 0.8 }]}
-        onPress={() => router.push('/servico/editar')}
-        accessibilityRole="button"
-      >
-        <Ionicons name="add-circle" size={22} color={CORES.sobreCor} />
-        <Text style={estilos.textoAnunciar}>Anunciar um serviço</Text>
-      </Pressable>
-
-      {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
-      {carregando ? <ActivityIndicator color={CORES.primaria} style={{ marginTop: 12 }} /> : null}
-      {!carregando && !erro && servicos.length === 0 ? (
-        <Text style={estilos.vazio}>
-          Você ainda não anunciou nenhum serviço. Anuncie para aparecer na busca e na timeline dos clientes.
-        </Text>
-      ) : null}
-
-      {servicos.map((servico) => (
-        <Pressable
-          key={servico.id}
-          style={({ pressed }) => [estilos.cartao, !servico.ativo && { opacity: 0.6 }, pressed && { opacity: 0.5 }]}
-          onPress={() => router.push(`/servico/editar?id=${servico.id}`)}
-          accessibilityRole="button"
-        >
-          {servico.fotos.length > 0 ? (
-            <Image source={{ uri: urlDaImagem(servico.fotos[0].caminho) }} style={estilos.miniatura} />
-          ) : (
-            <View style={[estilos.miniatura, estilos.semFoto]}>
-              <Ionicons name="image-outline" size={22} color={CORES.primaria} />
-            </View>
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={estilos.tituloServico}>{servico.titulo}</Text>
-            <Text style={estilos.detalhe}>
-              {formatarPreco(servico.preco)} {formatarUnidade(servico.unidade_preco)}
-            </Text>
-            <Text style={estilos.detalhe}>{servico.categoria.nome}</Text>
-          </View>
-          {/* Pausado = escondido da busca, mas não apagado (dá para reativar) */}
-          <Text style={[estilos.etiqueta, !servico.ativo && estilos.etiquetaInativa]}>
-            {servico.ativo ? 'Ativo' : 'Pausado'}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <Pressable
+      style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.8 }]}
+      onPress={() => router.push('/conta/servicos')}
+      accessibilityRole="button"
+    >
+      <View style={estilos.iconeAtalho}>
+        <Ionicons name="megaphone-outline" size={22} color={CORES.sobreCor} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={estilos.tituloAtalho}>Meus anúncios</Text>
+        <Text style={estilos.detalhe}>{resumo}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={CORES.textoSecundario} />
+    </Pressable>
   );
 }
 
@@ -291,20 +263,15 @@ const estilos = StyleSheet.create({
   },
   tituloConvite: { fontSize: 17, fontWeight: '700', color: CORES.texto, textAlign: 'center' },
   textoConvite: { fontSize: 14, color: CORES.texto, textAlign: 'center', lineHeight: 20 },
-  erro: { color: CORES.erro, marginBottom: 12 },
-  vazio: { color: CORES.textoSecundario, lineHeight: 20 },
-  cartao: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 12, marginBottom: 10,
+  atalho: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, padding: 14,
+    borderRadius: 14, borderWidth: 1, borderColor: CORES.borda, backgroundColor: CORES.primariaClara,
   },
-  miniatura: { width: 56, height: 56, borderRadius: 10 },
-  semFoto: { backgroundColor: CORES.primariaClara, alignItems: 'center', justifyContent: 'center' },
-  tituloServico: { fontSize: 15, fontWeight: '600', color: CORES.texto },
-  etiqueta: {
-    fontSize: 12, fontWeight: '600', color: CORES.primaria, backgroundColor: CORES.primariaClara,
-    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: 'hidden',
+  iconeAtalho: {
+    width: 42, height: 42, borderRadius: 21, backgroundColor: CORES.primaria,
+    alignItems: 'center', justifyContent: 'center',
   },
-  etiquetaInativa: { color: CORES.textoSecundario, backgroundColor: CORES.campo },
+  tituloAtalho: { fontSize: 16, fontWeight: '700', color: CORES.texto },
   botaoSair: {
     marginTop: 24, paddingVertical: 14, borderRadius: 12, alignItems: 'center',
     borderWidth: 1, borderColor: CORES.borda,

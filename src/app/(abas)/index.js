@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { carregarTimeline, ErroDaApi, urlDaImagem } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import { MarcaCompleta } from '../../componentes/Marca';
 import Sininho from '../../componentes/Sininho';
 import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
@@ -70,10 +71,12 @@ export default function TelaInicio() {
 
   const cabecalho = (
     <View style={estilos.topo}>
+      {/* Linha de cima: a marca à esquerda (como no Instagram) e o sininho à direita */}
       <View style={estilos.linhaOla}>
-        <Text style={estilos.ola}>Olá, {usuario.nome.split(' ')[0]}</Text>
+        <MarcaCompleta />
         <Sininho />
       </View>
+      <Text style={estilos.ola}>Olá, {usuario.nome.split(' ')[0]}</Text>
       <Text style={estilos.titulo}>
         {cidade ? `Trabalhos recentes em ${cidade}` : 'Trabalhos recentes'}
       </Text>
@@ -177,7 +180,7 @@ const estilos = StyleSheet.create({
   lista: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
   topo: { paddingTop: 12, paddingBottom: 8 },
   linhaOla: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ola: { fontSize: 15, color: CORES.textoSecundario },
+  ola: { fontSize: 15, color: CORES.textoSecundario, marginTop: 14 },
   titulo: { fontSize: 24, fontWeight: '700', color: CORES.texto, marginTop: 4 },
   aviso: { backgroundColor: CORES.primariaClara, borderRadius: 12, padding: 12, marginTop: 12 },
   textoAviso: { color: CORES.primaria, fontSize: 14, fontWeight: '600' },
