@@ -108,6 +108,19 @@ export default function TelaPerfilPrestador() {
         </View>
       ) : null}
 
+      {perfil.atende_em.length > 0 || perfil.bairros_atendidos ? (
+        <View style={estilos.ondeAtende}>
+          <Ionicons name="map-outline" size={16} color={CORES.textoSecundario} />
+          <Text style={[estilos.cinza, { flex: 1 }]}>
+            {perfil.atende_em.length > 0
+              ? `Também atende em ${perfil.atende_em.map((c) => `${c.cidade} - ${c.uf}`).join(', ')}`
+              : ''}
+            {perfil.atende_em.length > 0 && perfil.bairros_atendidos ? '. ' : ''}
+            {perfil.bairros_atendidos ? `Regiões: ${perfil.bairros_atendidos}` : ''}
+          </Text>
+        </View>
+      ) : null}
+
       {perfil.bio ? (
         <>
           <Text style={estilos.secao}>Sobre</Text>
@@ -225,6 +238,7 @@ const estilos = StyleSheet.create({
   textoBotaoPedir: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
   erro: { color: CORES.erro, fontSize: 15 },
+  ondeAtende: { flexDirection: 'row', gap: 6, marginTop: 14, alignItems: 'flex-start' },
   linkSeguranca: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28, paddingVertical: 10,
   },
