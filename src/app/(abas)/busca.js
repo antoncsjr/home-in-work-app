@@ -12,6 +12,7 @@
 // Os resultados vêm de 20 em 20: rolou até o fim, carrega mais. E aparecem
 // enquanto a pessoa digita; a cidade já vem marcada com a dela (o mais comum é
 // querer alguém perto).
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -96,7 +97,11 @@ function descreverOnde(f, usuario) {
 
 export default function TelaBusca() {
   const { usuario } = useSessao();
+  const router = useRouter();
   const minhaCidade = usuario.cidade?.trim() || '';
+  // Tocou numa categoria no Início: a busca já abre filtrada por ela
+  // (ex.: "/busca?categoria_id=3&categoria=Pintura"). O "x" do chip tira o filtro.
+  const { categoria_id: categoriaId, categoria: nomeCategoria } = useLocalSearchParams();
 
   const [texto, setTexto] = useState('');
   const [palavras, setPalavras] = useState(''); // o texto "assentado", que vai para a API
@@ -129,6 +134,7 @@ export default function TelaBusca() {
     const perto = onde === 'perto' && escolhas.posicao;
     return {
       q: palavras,
+      categoria_id: categoriaId || null,
       // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes)
       cidade: onde === 'minha' ? minhaCidade : onde === 'outra' ? escolhas.cidade : '',
       uf: onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? escolhas.uf : '',
@@ -144,7 +150,7 @@ export default function TelaBusca() {
       verificados: escolhas.soVerificados ? true : null,
       limite: POR_PAGINA,
     };
-  }, [palavras, escolhas, ordenar, minhaCidade, usuario.uf]);
+  }, [palavras, categoriaId, escolhas, ordenar, minhaCidade, usuario.uf]);
 
   // Quantos filtros além do "onde" estão ligados (o número no botão "Filtros")
   const filtrosLigados = (escolhas.faixa ? 1 : 0) + (escolhas.soBemAvaliados ? 1 : 0) + (escolhas.soVerificados ? 1 : 0);
@@ -233,6 +239,18 @@ export default function TelaBusca() {
           dica="Muda a ordem dos resultados"
         />
       </View>
+
+      {categoriaId ? (
+        <Pressable
+          style={({ pressed }) => [estilos.chipCategoria, pressed && { opacity: 0.7 }]}
+          onPress={() => router.setParams({ categoria_id: undefined, categoria: undefined })}
+          accessibilityRole="button"
+          accessibilityLabel={`Tirar o filtro de categoria ${nomeCategoria ?? ''}`}
+        >
+          <Text style={estilos.textoChipCategoria}>{nomeCategoria ?? 'Categoria'}</Text>
+          <Ionicons name="close" size={16} color={CORES.sobreCor} />
+        </Pressable>
+      ) : null}
 
       <View style={estilos.linhaOnde}>
         <Ionicons name="location-outline" size={15} color={CORES.textoSecundario} />
@@ -540,6 +558,11 @@ function PainelOrdem({ visivel, atual, comDistancia, aoFechar, aoEscolher }) {
 }
 
 const estilos = StyleSheet.create({
+  chipCategoria: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+    backgroundColor: CORES.primaria, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 10,
+  },
+  textoChipCategoria: { color: CORES.sobreCor, fontSize: 14, fontWeight: '600' },
   tela: { flex: 1, backgroundColor: CORES.fundo },
   lista: { padding: 16, paddingBottom: 32 },
   caixaBusca: {
