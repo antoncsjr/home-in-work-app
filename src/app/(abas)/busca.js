@@ -3,8 +3,8 @@
 //
 // Tela limpa: só a barra de busca e dois botões, "Filtros" e "Ordenar".
 // Cada um abre um painel por cima da tela:
-//  - Filtros: onde procurar (minha cidade, estado e cidade, região do Brasil ou
-//    todo o Brasil), preço, avaliação e perfis verificados. As escolhas só valem
+//  - Filtros: onde procurar (minha cidade, perto de mim até X km, estado e cidade,
+//    região do Brasil ou todo o Brasil), preço, avaliação e perfis verificados. As escolhas só valem
 //    ao tocar em "Ver resultados" (assim a lista não fica pulando a cada toque).
 //  - Ordenar: tocou numa ordem, ela já vale e o painel fecha.
 // Embaixo dos botões, uma linha discreta diz onde a busca está olhando.
@@ -25,6 +25,7 @@ import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
 import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { nomeDoEstado } from '../../estados';
+import { ErroLocalizacao, pegarPosicaoAproximada } from '../../localizacao';
 import { useSessao } from '../../sessao';
 
 // Esperar a pessoa parar de digitar antes de buscar ("debounce").
@@ -38,8 +39,13 @@ const ORDENS = [
   { valor: 'menor_preco', texto: 'Menor preço', icone: 'arrow-down-outline' },
   { valor: 'maior_preco', texto: 'Maior preço', icone: 'arrow-up-outline' },
   { valor: 'recentes', texto: 'Mais novos', icone: 'sparkles-outline' },
+  // Só aparece na busca "perto de mim" (sem saber onde você está, não há "mais perto")
+  { valor: 'mais_perto', texto: 'Mais perto', icone: 'navigate-outline', soPerto: true },
 ];
 const ORDEM_PADRAO = 'melhor_avaliados';
+
+// Até quantos km de você, na busca "perto de mim"
+const RAIOS_KM = [5, 10, 20, 50];
 
 // As 5 regiões do IBGE. A API sabe quais estados ficam em cada uma.
 const REGIOES = [
@@ -58,12 +64,16 @@ const FAIXAS_DE_PRECO = [
 ];
 
 // Os filtros escolhidos, num objeto só (fica fácil copiar para o painel e voltar).
-// onde: 'minha' = minha cidade | 'outra' = um estado (e, se quiser, uma cidade dele)
+// onde: 'minha' = minha cidade | 'perto' = até raioKm de onde estou
+//       'outra' = um estado (e, se quiser, uma cidade dele)
 //       'regiao' = uma região do Brasil | 'todas' = todo o Brasil
+// posicao: { latitude, longitude } aproximados, só na memória (nunca é salva no celular)
 function filtrosIniciais(usuario) {
   return {
     onde: usuario.cidade?.trim() ? 'minha' : 'todas',
     regiao: 'nordeste',
+    raioKm: 10,
+    posicao: null,
     uf: usuario.uf || '',
     cidade: '',
     faixa: null,
@@ -75,6 +85,7 @@ function filtrosIniciais(usuario) {
 // A frase da linha "onde estou procurando", embaixo dos botões
 function descreverOnde(f, usuario) {
   if (f.onde === 'minha') return `${usuario.cidade?.trim()} - ${usuario.uf}`;
+  if (f.onde === 'perto') return `Até ${f.raioKm} km de você`;
   if (f.onde === 'outra') {
     if (!f.uf) return 'Todo o Brasil';
     return f.cidade ? `${f.cidade} - ${f.uf}` : `Todo o estado de ${nomeDoEstado(f.uf)}`;
@@ -115,13 +126,18 @@ export default function TelaBusca() {
   const filtros = useMemo(() => {
     const { onde } = escolhas;
     const faixa = FAIXAS_DE_PRECO.find((f) => f.valor === escolhas.faixa);
+    const perto = onde === 'perto' && escolhas.posicao;
     return {
       q: palavras,
       // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes)
       cidade: onde === 'minha' ? minhaCidade : onde === 'outra' ? escolhas.cidade : '',
       uf: onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? escolhas.uf : '',
       regiao: onde === 'regiao' ? escolhas.regiao : null,
-      ordenar,
+      perto_lat: perto ? escolhas.posicao.latitude : null,
+      perto_lon: perto ? escolhas.posicao.longitude : null,
+      raio_km: perto ? escolhas.raioKm : null,
+      // "Mais perto" só existe com a localização (a API recusaria sem ela)
+      ordenar: ordenar === 'mais_perto' && !perto ? ORDEM_PADRAO : ordenar,
       preco_min: faixa?.preco_min,
       preco_max: faixa?.preco_max,
       nota_minima: escolhas.soBemAvaliados ? 4 : null,
@@ -248,7 +264,11 @@ export default function TelaBusca() {
             <Esqueleto formato="cartao" quantidade={6} style={{ padding: 0 }} />
           ) : !erro ? (
             <Text style={estilos.vazio}>
-              Nada encontrado. Tente outro nome ou serviço, ou procure em todo o Brasil nos Filtros.
+              {escolhas.onde === 'perto'
+                // Só aparece quem ATIVOU a localização no perfil: avisar evita achar que o app quebrou
+                ? 'Ninguém encontrado nessa distância. Só aparecem profissionais que ativaram a busca por '
+                  + 'distância no perfil. Tente um raio maior ou procure na sua cidade nos Filtros.'
+                : 'Nada encontrado. Tente outro nome ou serviço, ou procure em todo o Brasil nos Filtros.'}
             </Text>
           ) : null
         }
@@ -268,12 +288,17 @@ export default function TelaBusca() {
         aoFechar={() => setPainel(null)}
         aoAplicar={(novas) => {
           setEscolhas(novas);
+          // Escolheu "perto de mim": o natural é ver primeiro quem está mais perto.
+          // Saiu dele: "mais perto" deixa de existir e volta a ordem padrão.
+          if (novas.onde === 'perto' && ordenar === ORDEM_PADRAO) setOrdenar('mais_perto');
+          if (novas.onde !== 'perto' && ordenar === 'mais_perto') setOrdenar(ORDEM_PADRAO);
           setPainel(null);
         }}
       />
       <PainelOrdem
         visivel={painel === 'ordem'}
         atual={ordenar}
+        comDistancia={escolhas.onde === 'perto'}
         aoFechar={() => setPainel(null)}
         aoEscolher={(valor) => {
           setOrdenar(valor);
@@ -340,7 +365,27 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
   // Rascunho: o painel mexe numa CÓPIA. Só vira filtro de verdade em "Ver resultados";
   // fechar no "X" (ou arrastando para baixo) descarta.
   const [rascunho, setRascunho] = useState(atuais);
+  const [localizando, setLocalizando] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
   const minhaCidade = usuario.cidade?.trim() || '';
+
+  async function verResultados() {
+    if (rascunho.onde !== 'perto') {
+      aoAplicar(rascunho);
+      return;
+    }
+    // "Perto de mim": pega a posição AGORA (a pessoa pode ter mudado de lugar)
+    setErroLocal('');
+    setLocalizando(true);
+    try {
+      const posicao = await pegarPosicaoAproximada();
+      aoAplicar({ ...rascunho, posicao });
+    } catch (e) {
+      setErroLocal(e instanceof ErroLocalizacao ? e.message : 'Não foi possível achar sua localização.');
+    } finally {
+      setLocalizando(false);
+    }
+  }
 
   function mudar(campos) {
     setRascunho((r) => ({ ...r, ...campos }));
@@ -351,7 +396,7 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
       visible={visivel}
       animationType="slide"
       presentationStyle="pageSheet"
-      onShow={() => setRascunho(atuais)} // abriu: começa do que está valendo agora
+      onShow={() => { setRascunho(atuais); setErroLocal(''); }} // abriu: começa do que está valendo agora
       onRequestClose={aoFechar}
     >
       <View style={estilos.painel}>
@@ -366,6 +411,20 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
               marcada={rascunho.onde === 'minha'}
               aoTocar={() => mudar({ onde: 'minha' })}
             />
+          ) : null}
+          <OpcaoUnica
+            icone="navigate-outline"
+            texto="Perto de mim"
+            detalhe="Usa sua localização aproximada, só nesta busca"
+            marcada={rascunho.onde === 'perto'}
+            aoTocar={() => mudar({ onde: 'perto' })}
+          />
+          {rascunho.onde === 'perto' ? (
+            <View style={[estilos.detalheEscolha, estilos.chips]}>
+              {RAIOS_KM.map((km) => (
+                <Chip key={km} texto={`Até ${km} km`} ativo={rascunho.raioKm === km} onPress={() => mudar({ raioKm: km })} />
+              ))}
+            </View>
           ) : null}
           <OpcaoUnica
             icone="map-outline"
@@ -430,6 +489,7 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
           </View>
         </ScrollView>
 
+        {erroLocal ? <Text style={estilos.erroPainel}>{erroLocal}</Text> : null}
         <View style={estilos.rodapePainel}>
           <Pressable
             style={estilos.botaoLimpar}
@@ -439,8 +499,15 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
           >
             <Text style={estilos.textoLimpar}>Limpar</Text>
           </Pressable>
-          <Pressable style={estilos.botaoAplicar} onPress={() => aoAplicar(rascunho)} accessibilityRole="button">
-            <Text style={estilos.textoAplicar}>Ver resultados</Text>
+          <Pressable
+            style={estilos.botaoAplicar}
+            onPress={verResultados}
+            disabled={localizando}
+            accessibilityRole="button"
+          >
+            {localizando
+              ? <ActivityIndicator color={CORES.sobreCor} />
+              : <Text style={estilos.textoAplicar}>Ver resultados</Text>}
           </Pressable>
         </View>
       </View>
@@ -450,14 +517,14 @@ function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
 
 // Painel pequeno, que sobe só até onde precisa (são só 5 opções).
 // Tocar no fundo escurecido fecha, como nos apps de entrega.
-function PainelOrdem({ visivel, atual, aoFechar, aoEscolher }) {
+function PainelOrdem({ visivel, atual, comDistancia, aoFechar, aoEscolher }) {
   return (
     <Modal visible={visivel} animationType="slide" transparent onRequestClose={aoFechar}>
       <Pressable style={estilos.fundoEscuro} onPress={aoFechar} accessibilityLabel="Fechar" />
       <View style={estilos.painelPequeno}>
         <TopoDoPainel titulo="Ordenar por" aoFechar={aoFechar} />
         <View style={estilos.conteudoPainel}>
-          {ORDENS.map((o) => (
+          {ORDENS.filter((o) => !o.soPerto || comDistancia).map((o) => (
             <OpcaoUnica
               key={o.valor}
               icone={o.icone}
@@ -516,6 +583,7 @@ const estilos = StyleSheet.create({
   detalheEscolha: { flexDirection: 'row', gap: 8, paddingVertical: 12 },
   detalheLocal: { paddingTop: 14 }, // cada seletor já traz sua margem de baixo
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  erroPainel: { color: CORES.erro, fontSize: 14, paddingHorizontal: 20, paddingTop: 10 },
   rodapePainel: {
     flexDirection: 'row', gap: 12, padding: 16, paddingBottom: 28,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CORES.borda,

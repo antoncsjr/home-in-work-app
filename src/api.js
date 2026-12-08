@@ -135,7 +135,8 @@ function montarConsulta(filtros) {
 }
 
 // filtros: { q: 'pintura' ou 'João', cidade: 'Recife', uf: 'PE', regiao: 'nordeste', ordenar: 'melhor_avaliados',
-//            preco_min, preco_max, nota_minima, verificados, pagina }
+//            preco_min, preco_max, nota_minima, verificados, pagina,
+//            perto_lat, perto_lon, raio_km (os três juntos: "perto de mim"; ordenar: 'mais_perto') }
 // Vem de 20 em 20: a página 2, 3... é pedida quando a pessoa rola até o fim.
 export function buscarServicos(filtros = {}) {
   return chamar(`/servicos${montarConsulta(filtros)}`);
@@ -482,6 +483,26 @@ export function salvarAreaDeAtendimento(chamarLogado, area) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(area),
   });
+}
+
+// ---------- Localização (aparecer na busca "perto de mim") ----------
+// { latitude, longitude, atualizada_em }: tudo null = desligado
+export function lerMinhaLocalizacao(chamarLogado) {
+  return chamarLogado('/me/localizacao');
+}
+
+// Liga (ou atualiza): a API guarda arredondado a ~1 km
+export function salvarMinhaLocalizacao(chamarLogado, posicao) {
+  return chamarLogado('/me/localizacao', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(posicao),
+  });
+}
+
+// Desliga: a API apaga a localização
+export function apagarMinhaLocalizacao(chamarLogado) {
+  return chamarLogado('/me/localizacao', { method: 'DELETE' });
 }
 
 // ---------- Painel do profissional ----------
