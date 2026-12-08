@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import {
-  avaliarCliente, ErroDaApi, estenderTempo, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
+  avaliarCliente, ErroDaApi, estenderTempo, mandarFotosDoPedido, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
   verificarPagamento, verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
@@ -25,6 +25,7 @@ import { cidadeEEstado, mesmoLugar } from '../../estados';
 import {
   dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco, formatarTelefone,
 } from '../../formatar';
+import { escolherFoto } from '../../imagens';
 import { useNaoLidas } from '../../naoLidas';
 import { acoesPara, estaPago, situacaoPagamento, STATUS_FINAIS } from '../../pedidos';
 import { abrirMenuDeSeguranca } from '../../seguranca';
@@ -108,6 +109,20 @@ export default function TelaDetalhePedido() {
     ]);
   }
 
+  // Cliente, antes de começar: mais uma foto do que precisa ser feito (até 3)
+  async function adicionarFoto() {
+    let foto;
+    try {
+      foto = await escolherFoto();
+    } catch {
+      setErro('Não foi possível usar essa foto. Tente outra.');
+      return;
+    }
+    if (foto) {
+      rodar('fotos', () => mandarFotosDoPedido(chamarLogado, pedido.id, [foto]), 'Não foi possível enviar a foto.');
+    }
+  }
+
   async function iniciar() {
     const deuCerto = await rodar('iniciar', () => iniciarPedido(chamarLogado, pedido.id, codigo),
       'Não foi possível iniciar o serviço.');
@@ -173,6 +188,8 @@ export default function TelaDetalhePedido() {
   const localCliente = cidadeEEstado(pedido.cliente);
   const clienteDeOutroLugar = souPrestador && !mesmoLugar(pedido.cliente, usuario);
   // Fotos da disputa separadas por quem mandou (provas do cliente x do prestador)
+  const podeMandarFotos = !souPrestador && ['pendente', 'aceito'].includes(pedido.status)
+    && (pedido.fotos?.length ?? 0) < 3;
   const fotosDoLado = (lado) => (pedido.fotos_contestacao ?? []).filter((f) => (f.lado ?? 'cliente') === lado);
 
   return (
@@ -611,6 +628,32 @@ export default function TelaDetalhePedido() {
         </View>
       </View>
       <Text style={estilos.nota}>Pagamento em modo de teste (simulado): nenhum dinheiro de verdade é cobrado.</Text>
+
+      {/* Fotos do que precisa ser feito: o cliente manda (até 3), os dois veem */}
+      {pedido.fotos?.length || podeMandarFotos ? (
+        <>
+          <Text style={estilos.secao}>Fotos do serviço</Text>
+          <View style={estilos.bloco}>
+            {pedido.fotos?.length ? (
+              <FotosDaDisputa fotos={pedido.fotos} descricao="do serviço" aoAbrir={setFotoAberta} />
+            ) : (
+              <Text style={estilos.cinza}>Mostre o que precisa ser feito. Só o profissional vê.</Text>
+            )}
+            {podeMandarFotos ? (
+              <Pressable
+                style={({ pressed }) => [estilos.botaoSecundario, pressed && { opacity: 0.85 }]}
+                onPress={adicionarFoto}
+                disabled={ocupado}
+                accessibilityRole="button"
+              >
+                {mudando === 'fotos'
+                  ? <ActivityIndicator color={CORES.primaria} />
+                  : <Text style={estilos.textoSecundario}>Adicionar foto</Text>}
+              </Pressable>
+            ) : null}
+          </View>
+        </>
+      ) : null}
 
       <Historico pedido={pedido} />
 
