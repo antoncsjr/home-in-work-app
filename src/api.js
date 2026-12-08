@@ -182,6 +182,45 @@ export function contarNaoLidas(chamarLogado) {
   return chamarLogado('/me/mensagens-nao-lidas');
 }
 
+// ---------- Avisos (sininho) e push ----------
+
+// Os avisos mais novos primeiro. Com depoisDe: só os que chegaram depois daquele id.
+export function listarAvisos(chamarLogado, { depoisDe, limite } = {}) {
+  return chamarLogado(`/me/notificacoes${montarConsulta({ depois_de: depoisDe, limite })}`);
+}
+
+// { total: 3 }
+export function contarAvisosNaoLidos(chamarLogado) {
+  return chamarLogado('/me/notificacoes/nao-lidas');
+}
+
+// Sem pedidoId: marca todos como lidos. Com pedidoId: só os daquele pedido.
+export function marcarAvisosComoLidos(chamarLogado, pedidoId = null) {
+  return chamarLogado('/me/notificacoes/lidas', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pedido_id: pedidoId }),
+  });
+}
+
+// Registra este celular para receber push (pode repetir: não duplica)
+export function registrarAparelho(chamarLogado, token) {
+  return chamarLogado('/me/aparelhos', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+}
+
+// Ao sair da conta: este celular para de receber os avisos dela
+export function removerAparelho(chamarLogado, token) {
+  return chamarLogado('/me/aparelhos/remover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+}
+
 // ---------- Minha conta (precisam de login) ----------
 
 // Devolve um par de tokens NOVO: a API encerra as sessões dos outros aparelhos

@@ -10,12 +10,14 @@ import {
 import { ErroDaApi } from '../../api';
 import Campo from '../../componentes/Campo';
 import { CORES } from '../../config';
+import { useAvisos } from '../../avisos';
 import { useSessao } from '../../sessao';
 
 const MINIMO = 8; // a mesma regra da API
 
 export default function TelaTrocarSenha() {
   const { trocarSenha } = useSessao();
+  const { registrarCelular } = useAvisos();
   const router = useRouter();
   const [atual, setAtual] = useState('');
   const [nova, setNova] = useState('');
@@ -33,6 +35,9 @@ export default function TelaTrocarSenha() {
     setSalvando(true);
     try {
       await trocarSenha(atual, nova);
+      // A API desliga o push de TODOS os celulares (o de um invasor para de
+      // receber). Este celular se registra de novo na hora.
+      registrarCelular();
       Alert.alert('Senha trocada', 'Se você estava logado em outro celular, lá vai ser preciso entrar de novo.');
       router.back();
     } catch (e) {
