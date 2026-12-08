@@ -1,0 +1,69 @@
+# 🏠 Home In Work (app)
+
+App para celular do **Home In Work**, que conecta **clientes** a **profissionais autônomos**
+(eletricistas, diaristas, pintores...). Feito com **Expo (React Native)** e testado no iPhone pelo
+**Expo Go**. Os dados vêm da [API Home In Work](https://github.com/antoncsjr/api-servicos-autonomos).
+
+> Projeto de estudo desenvolvido durante o curso de Análise e Desenvolvimento de Sistemas.
+
+## O que o app faz
+
+**Para quem contrata**
+- Apresentação em 3 telas na primeira vez; cadastro, login e "esqueci minha senha" (código por e-mail)
+- Início com os trabalhos mais recentes da sua cidade; busca com filtros (preço, nota, só verificados),
+  5 ordens e rolagem infinita
+- Perfil do profissional com selo de verificado, cidades e bairros onde atende, serviços, fotos e
+  avaliações (com as respostas do profissional); favoritos com o coração
+- Pedido escolhendo um horário livre da agenda do profissional; orçamento para aceitar ou recusar
+- Pagamento protegido, código de início, confirmação, contestação com fotos e avaliação
+- Chat do pedido com fotos; avisos no sininho e por push
+
+**Para quem oferece serviços**
+- Anunciar serviços (inclusive "sob orçamento"), com fotos de trabalhos feitos
+- Onde atendo (cidades e bairros), minha agenda (dias, horários e folgas)
+- Mandar orçamento; responder às avaliações
+- Meu painel: ganhos de 6 meses, a receber, pedidos esperando, nota e visitas ao perfil
+
+**Para a equipe** (contas com `eh_admin`, promovidas só no servidor)
+- Área da equipe: disputas (provas dos dois lados e decisão com justificativa) e denúncias
+- Dar ou tirar o selo de perfil verificado
+
+**Para todos**
+- Modo escuro (segue o tema do iPhone ao abrir o app), rótulos para o VoiceOver e menos animação
+  para quem pediu isso no iPhone
+- Esqueleto de carregamento e aviso de "sem internet"
+- Privacidade: baixar os próprios dados, excluir a conta, bloquear e denunciar
+
+## Como rodar
+
+Pré-requisitos: Node.js, o app **Expo Go** no celular e a API rodando no computador.
+
+```powershell
+npm install
+npx expo start
+```
+
+Leia o QR code com a câmera do iPhone. O celular e o computador precisam estar **na mesma rede**, e o
+endereço da API fica em [src/config.js](src/config.js) (`API_URL`, com o IP do computador).
+
+## Comandos úteis
+
+```powershell
+npm run lint                    # confere o código (ESLint)
+node scripts/gerar-icones.js    # gera de novo o ícone e a tela de abertura com a marca
+```
+
+## Estrutura
+
+```
+src/
+  app/            -> telas (cada arquivo vira uma rota do Expo Router)
+    (abas)/       -> Início, Busca, Serviços e Perfil
+    conta/        -> telas do menu Perfil (agenda, painel, favoritos...)
+    equipe/       -> área da equipe (disputas e denúncias)
+  componentes/    -> peças usadas por várias telas (Chip, Esqueleto, SeloVerificado...)
+  api.js          -> todas as chamadas à API
+  config.js       -> endereço da API e as cores (paleta clara e escura)
+  sessao.js       -> login, tokens e o usuário logado
+assets/           -> ícone e tela de abertura (gerados por scripts/gerar-icones.js)
+```
