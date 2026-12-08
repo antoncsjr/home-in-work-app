@@ -104,6 +104,7 @@ function Navegacao() {
           <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
           <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
           <Stack.Screen name="conta/aparencia" options={{ title: 'Aparência' }} />
+          <Stack.Screen name="conta/avisos" options={{ title: 'Avisos no celular' }} />
           <Stack.Screen name="conta/ajuda" options={{ title: 'Ajuda e contato' }} />
           {/* Guia rápido: cobre a tela toda, de baixo para cima, sem cabeçalho */}
           <Stack.Screen name="guia" options={{ headerShown: false, presentation: 'fullScreenModal' }} />

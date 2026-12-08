@@ -343,6 +343,19 @@ export function registrarAparelho(chamarLogado, token) {
   });
 }
 
+// Quais avisos opcionais fazem o celular tocar (chat, lembretes, respostas)
+export function verPreferenciasDeAvisos(chamarLogado) {
+  return chamarLogado('/me/preferencias-de-avisos');
+}
+
+export function mudarPreferenciasDeAvisos(chamarLogado, preferencias) {
+  return chamarLogado('/me/preferencias-de-avisos', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(preferencias),
+  });
+}
+
 // Ao sair da conta: este celular para de receber os avisos dela
 export function removerAparelho(chamarLogado, token) {
   return chamarLogado('/me/aparelhos/remover', {

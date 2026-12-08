@@ -157,6 +157,13 @@ export default function TelaPerfilPrestador() {
         <Text style={estilos.cinzaCentro}>
           {contar(perfil.servicos_concluidos, 'serviço concluído', 'serviços concluídos')} · No Home In Work desde {desdeQuando(perfil.criado_em)}
         </Text>
+        {/* Transparência: pedidos que aceitou e depois cancelou (12 meses).
+            Só aparece se houver; recusar um pedido novo não conta. */}
+        {perfil.desistencias_12_meses > 0 ? (
+          <Text style={estilos.desistencias}>
+            Desistiu de {contar(perfil.desistencias_12_meses, 'pedido aceito', 'pedidos aceitos')} nos últimos 12 meses
+          </Text>
+        ) : null}
       </View>
 
       {perfil.pontos_fortes.length > 0 ? (
@@ -299,6 +306,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   conteudo: { padding: 20, paddingBottom: 40 },
   cabecalho: { alignItems: 'center', gap: 4, marginBottom: 16 },
+  desistencias: { fontSize: 13, color: CORES.textoSecundario, marginTop: 4, textAlign: 'center' },
   botoesTopo: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
   notaLinha: { fontSize: 15, marginTop: 4 },
