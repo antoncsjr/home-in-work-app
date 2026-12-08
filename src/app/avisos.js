@@ -39,12 +39,22 @@ const ICONES = {
   avaliacao_respondida: 'chatbubble-ellipses-outline',
   perfil_verificado: 'shield-checkmark-outline',
   mensagem: 'chatbubble-outline',
+  saque_enviado: 'cash-outline',
+  pix_alterado: 'key-outline',
 };
+
+// Avisos da carteira não são de um pedido: abrem a própria carteira
+const AVISOS_DA_CARTEIRA = ['saque_enviado', 'pix_alterado'];
 
 export default function TelaAvisos() {
   const { chamarLogado } = useSessao();
   const { marcarLidos } = useAvisos();
   const router = useRouter();
+
+  function abrir(item) {
+    if (item.pedido_id) router.push(`/pedido/${item.pedido_id}`);
+    else if (AVISOS_DA_CARTEIRA.includes(item.tipo)) router.push('/conta/carteira');
+  }
   const [avisos, setAvisos] = useState(null);
   const [erro, setErro] = useState('');
   const [atualizando, setAtualizando] = useState(false);
@@ -94,7 +104,7 @@ export default function TelaAvisos() {
       renderItem={({ item }) => (
         <Pressable
           style={({ pressed }) => [estilos.aviso, !item.lida_em && estilos.novo, pressed && { opacity: 0.7 }]}
-          onPress={() => item.pedido_id && router.push(`/pedido/${item.pedido_id}`)}
+          onPress={() => abrir(item)}
           accessibilityRole="button"
           accessibilityLabel={`${item.lida_em ? '' : 'Novo. '}${item.titulo}. ${item.texto}`}
         >

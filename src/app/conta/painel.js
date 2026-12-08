@@ -64,7 +64,7 @@ export default function TelaPainel() {
         <Text style={estilos.numeroGrande}>{formatarPreco(mesAtual.ganhos)}</Text>
         <Text style={estilos.cinza}>
           {contar(mesAtual.servicos_concluidos, 'serviço concluído', 'serviços concluídos')}
-          {' · já sem a taxa do app'}
+          {' · já descontada a taxa do app, se houver'}
         </Text>
 
         {/* Gráfico de barras feito só com Views: sem biblioteca extra */}
@@ -89,7 +89,8 @@ export default function TelaPainel() {
 
       <View style={estilos.grade}>
         <Numero icone="wallet-outline" titulo="A receber" valor={formatarPreco(painel.a_receber)}
-          dica="Pago pelo cliente; libera quando ele confirmar" />
+          dica="Pago pelo cliente; vai para a carteira quando ele confirmar"
+          onPress={() => router.push('/conta/carteira')} />
         <Numero icone="eye-outline" titulo="Visitas ao perfil" valor={String(painel.visitas_perfil_30_dias)}
           dica="Nos últimos 30 dias" />
         <Numero icone="time-outline" titulo="Esperando você" valor={String(painel.pedidos_esperando_resposta)}
