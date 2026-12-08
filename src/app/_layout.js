@@ -64,6 +64,7 @@ function Navegacao() {
         <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
         <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
         <Stack.Screen name="conta/bloqueados" options={{ title: 'Pessoas bloqueadas' }} />
+        <Stack.Screen name="conta/favoritos" options={{ title: 'Favoritos' }} />
         <Stack.Screen name="denunciar/[usuarioId]" options={{ title: 'Denunciar' }} />
         {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
         <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
