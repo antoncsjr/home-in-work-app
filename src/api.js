@@ -134,7 +134,9 @@ function montarConsulta(filtros) {
   return partes.length ? `?${partes.join('&')}` : '';
 }
 
-// filtros: { q: 'pintura', cidade: 'Recife', categoria_id: 2, ordenar: 'melhor_avaliados' }
+// filtros: { q: 'pintura', cidade: 'Recife', categoria_id: 2, ordenar: 'melhor_avaliados',
+//            preco_min, preco_max, nota_minima, pagina }
+// Vem de 20 em 20: a página 2, 3... é pedida quando a pessoa rola até o fim.
 export function buscarServicos(filtros = {}) {
   return chamar(`/servicos${montarConsulta(filtros)}`);
 }
@@ -392,6 +394,21 @@ export function denunciarUsuario(chamarLogado, usuarioId, { motivo, descricao, p
 }
 
 // [{ usuario_id, nome, bloqueado_em }]
+// ---------- Favoritos ----------
+// Os profissionais que a pessoa salvou (só ela vê; o profissional não é avisado)
+export function listarFavoritos(chamarLogado) {
+  return chamarLogado('/me/favoritos');
+}
+
+// PUT/DELETE: tocar duas vezes no coração não dá erro (a API aceita repetir)
+export function favoritar(chamarLogado, prestadorId) {
+  return chamarLogado(`/me/favoritos/${prestadorId}`, { method: 'PUT' });
+}
+
+export function desfavoritar(chamarLogado, prestadorId) {
+  return chamarLogado(`/me/favoritos/${prestadorId}`, { method: 'DELETE' });
+}
+
 export function listarBloqueios(chamarLogado) {
   return chamarLogado('/me/bloqueios');
 }
