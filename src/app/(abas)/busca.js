@@ -1,13 +1,20 @@
 // Aba "Busca" ("/busca"): procura pelo NOME do profissional ou pelo SERVIÇO
-// (ex.: "João", "pintura"), filtrando por onde: minha cidade, região do Brasil,
-// estado ou cidade. Mais os filtros de preço, nota e selo, e a ordem.
-// Os resultados vêm de 20 em 20: rolou até o fim, carrega mais.
+// (ex.: "João", "pintura").
 //
-// Pensado para ser rápido: os resultados aparecem enquanto a pessoa digita,
-// e a cidade já vem marcada com a dela (o mais comum é querer alguém perto).
+// Tela limpa: só a barra de busca e dois botões, "Filtros" e "Ordenar".
+// Cada um abre um painel por cima da tela:
+//  - Filtros: onde procurar (minha cidade, estado e cidade, região do Brasil ou
+//    todo o Brasil), preço, avaliação e perfis verificados. As escolhas só valem
+//    ao tocar em "Ver resultados" (assim a lista não fica pulando a cada toque).
+//  - Ordenar: tocou numa ordem, ela já vale e o painel fecha.
+// Embaixo dos botões, uma linha discreta diz onde a busca está olhando.
+//
+// Os resultados vêm de 20 em 20: rolou até o fim, carrega mais. E aparecem
+// enquanto a pessoa digita; a cidade já vem marcada com a dela (o mais comum é
+// querer alguém perto).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -17,6 +24,7 @@ import Chip from '../../componentes/Chip';
 import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
 import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
+import { nomeDoEstado } from '../../estados';
 import { useSessao } from '../../sessao';
 
 // Esperar a pessoa parar de digitar antes de buscar ("debounce").
@@ -25,12 +33,13 @@ const ESPERA_AO_DIGITAR_MS = 400;
 const POR_PAGINA = 20; // o mesmo padrão da API
 
 const ORDENS = [
-  { valor: 'melhor_avaliados', texto: 'Melhor avaliados' },
-  { valor: 'mais_avaliados', texto: 'Mais avaliados' },
-  { valor: 'menor_preco', texto: 'Menor preço' },
-  { valor: 'maior_preco', texto: 'Maior preço' },
-  { valor: 'recentes', texto: 'Mais novos' },
+  { valor: 'melhor_avaliados', texto: 'Melhor avaliados', icone: 'star-outline' },
+  { valor: 'mais_avaliados', texto: 'Mais avaliados', icone: 'chatbubbles-outline' },
+  { valor: 'menor_preco', texto: 'Menor preço', icone: 'arrow-down-outline' },
+  { valor: 'maior_preco', texto: 'Maior preço', icone: 'arrow-up-outline' },
+  { valor: 'recentes', texto: 'Mais novos', icone: 'sparkles-outline' },
 ];
+const ORDEM_PADRAO = 'melhor_avaliados';
 
 // As 5 regiões do IBGE. A API sabe quais estados ficam em cada uma.
 const REGIOES = [
@@ -48,24 +57,41 @@ const FAIXAS_DE_PRECO = [
   { valor: 'acima300', texto: 'Acima de R$ 300', preco_min: 300 },
 ];
 
+// Os filtros escolhidos, num objeto só (fica fácil copiar para o painel e voltar).
+// onde: 'minha' = minha cidade | 'outra' = um estado (e, se quiser, uma cidade dele)
+//       'regiao' = uma região do Brasil | 'todas' = todo o Brasil
+function filtrosIniciais(usuario) {
+  return {
+    onde: usuario.cidade?.trim() ? 'minha' : 'todas',
+    regiao: 'nordeste',
+    uf: usuario.uf || '',
+    cidade: '',
+    faixa: null,
+    soBemAvaliados: false,
+    soVerificados: false,
+  };
+}
+
+// A frase da linha "onde estou procurando", embaixo dos botões
+function descreverOnde(f, usuario) {
+  if (f.onde === 'minha') return `${usuario.cidade?.trim()} - ${usuario.uf}`;
+  if (f.onde === 'outra') {
+    if (!f.uf) return 'Todo o Brasil';
+    return f.cidade ? `${f.cidade} - ${f.uf}` : `Todo o estado de ${nomeDoEstado(f.uf)}`;
+  }
+  if (f.onde === 'regiao') return `Região ${REGIOES.find((r) => r.valor === f.regiao)?.texto}`;
+  return 'Todo o Brasil';
+}
+
 export default function TelaBusca() {
   const { usuario } = useSessao();
   const minhaCidade = usuario.cidade?.trim() || '';
 
   const [texto, setTexto] = useState('');
   const [palavras, setPalavras] = useState(''); // o texto "assentado", que vai para a API
-  // Onde: 'minha' = só na minha cidade | 'todas' = todo o Brasil
-  //       'regiao' = uma região do Brasil | 'outra' = um estado (e, se quiser, uma cidade dele)
-  const [onde, setOnde] = useState(minhaCidade ? 'minha' : 'todas');
-  const [regiao, setRegiao] = useState('nordeste'); // usada quando onde = 'regiao'
-  // "Outra cidade": estado e cidade escolhidos nas listas (o estado começa com o da pessoa)
-  const [outroUf, setOutroUf] = useState(usuario.uf || '');
-  const [outraCidade, setOutraCidade] = useState('');
-  const [ordenar, setOrdenar] = useState('melhor_avaliados');
-  const [faixa, setFaixa] = useState(null);
-  const [soBemAvaliados, setSoBemAvaliados] = useState(false);
-  const [soVerificados, setSoVerificados] = useState(false);
-  const [verFiltros, setVerFiltros] = useState(false);
+  const [escolhas, setEscolhas] = useState(() => filtrosIniciais(usuario));
+  const [ordenar, setOrdenar] = useState(ORDEM_PADRAO);
+  const [painel, setPainel] = useState(null); // null | 'filtros' | 'ordem'
   const [resultados, setResultados] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -81,33 +107,31 @@ export default function TelaBusca() {
     return () => clearTimeout(relogio);
   }, [texto]);
 
-  // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes).
-  // "Outra cidade" só com o estado escolhido = todo o estado.
-  const cidadeDaBusca = onde === 'minha' ? minhaCidade : onde === 'outra' ? outraCidade : '';
-  const ufDaBusca = onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? outroUf : '';
-  const regiaoDaBusca = onde === 'regiao' ? regiao : null;
-
   // Numeramos cada busca. Se a resposta de uma busca ANTIGA chegar depois da
   // nova (a internet às vezes troca a ordem), ela é ignorada. Sem isso, a tela
   // poderia mostrar o resultado de "pin" mesmo depois de você digitar "pintura".
   const ultimaBusca = useRef(0);
 
-  const faixaEscolhida = FAIXAS_DE_PRECO.find((f) => f.valor === faixa);
-  const filtros = useMemo(() => ({
-    q: palavras,
-    cidade: cidadeDaBusca,
-    uf: ufDaBusca,
-    regiao: regiaoDaBusca,
-    ordenar,
-    preco_min: faixaEscolhida?.preco_min,
-    preco_max: faixaEscolhida?.preco_max,
-    nota_minima: soBemAvaliados ? 4 : null,
-    verificados: soVerificados ? true : null,
-    limite: POR_PAGINA,
-  }), [palavras, cidadeDaBusca, ufDaBusca, regiaoDaBusca, ordenar, faixaEscolhida, soBemAvaliados, soVerificados]);
+  const filtros = useMemo(() => {
+    const { onde } = escolhas;
+    const faixa = FAIXAS_DE_PRECO.find((f) => f.valor === escolhas.faixa);
+    return {
+      q: palavras,
+      // A cidade sempre vai com o estado (há cidades com o mesmo nome em estados diferentes)
+      cidade: onde === 'minha' ? minhaCidade : onde === 'outra' ? escolhas.cidade : '',
+      uf: onde === 'minha' ? usuario.uf || '' : onde === 'outra' ? escolhas.uf : '',
+      regiao: onde === 'regiao' ? escolhas.regiao : null,
+      ordenar,
+      preco_min: faixa?.preco_min,
+      preco_max: faixa?.preco_max,
+      nota_minima: escolhas.soBemAvaliados ? 4 : null,
+      verificados: escolhas.soVerificados ? true : null,
+      limite: POR_PAGINA,
+    };
+  }, [palavras, escolhas, ordenar, minhaCidade, usuario.uf]);
 
-  // Quantos filtros extras estão ligados (aparece no botão "Filtros")
-  const filtrosLigados = (faixa ? 1 : 0) + (soBemAvaliados ? 1 : 0) + (soVerificados ? 1 : 0) + (ordenar !== 'melhor_avaliados' ? 1 : 0);
+  // Quantos filtros além do "onde" estão ligados (o número no botão "Filtros")
+  const filtrosLigados = (escolhas.faixa ? 1 : 0) + (escolhas.soBemAvaliados ? 1 : 0) + (escolhas.soVerificados ? 1 : 0);
 
   const buscar = useCallback(async () => {
     const numero = ++ultimaBusca.current;
@@ -158,6 +182,8 @@ export default function TelaBusca() {
     }
   }
 
+  const ordemAtual = ORDENS.find((o) => o.valor === ordenar);
+
   const cabecalho = (
     <View>
       <View style={estilos.caixaBusca}>
@@ -176,133 +202,273 @@ export default function TelaBusca() {
         />
       </View>
 
-      <Text style={estilos.rotulo}>Onde</Text>
-      <View style={estilos.chips}>
-        {minhaCidade ? (
-          <Chip texto={`Em ${minhaCidade}`} ativo={onde === 'minha'} onPress={() => setOnde('minha')} />
-        ) : null}
-        <Chip texto="Todo o Brasil" ativo={onde === 'todas'} onPress={() => setOnde('todas')} />
-        <Chip texto="Por região" ativo={onde === 'regiao'} onPress={() => setOnde('regiao')} />
-        <Chip texto="Estado e cidade" ativo={onde === 'outra'} onPress={() => setOnde('outra')} />
-      </View>
-      {onde === 'regiao' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chipsRolagem}>
-          {REGIOES.map((r) => (
-            <Chip key={r.valor} texto={r.texto} ativo={regiao === r.valor} onPress={() => setRegiao(r.valor)} />
-          ))}
-        </ScrollView>
-      ) : null}
-      {onde === 'outra' ? (
-        <View style={estilos.linhaLocal}>
-          <SeletorEstado
-            uf={outroUf}
-            aoEscolher={(novo) => {
-              if (novo !== outroUf) setOutraCidade(''); // a cidade era do estado anterior
-              setOutroUf(novo);
-            }}
-            vazio="Estado"
-            semRotulo
-          />
-          <SeletorCidade
-            uf={outroUf}
-            cidade={outraCidade}
-            aoEscolher={setOutraCidade}
-            vazio="Todas do estado"
-            semRotulo
-          />
-        </View>
-      ) : null}
-
-      <Pressable
-        style={[estilos.botaoFiltros, filtrosLigados > 0 && estilos.botaoFiltrosAtivo]}
-        onPress={() => setVerFiltros((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: verFiltros }}
-      >
-        <Ionicons name="options-outline" size={18} color={filtrosLigados > 0 ? CORES.sobreCor : CORES.primaria} />
-        <Text style={[estilos.textoFiltros, filtrosLigados > 0 && { color: CORES.sobreCor }]}>
-          Filtros e ordem{filtrosLigados > 0 ? ` (${filtrosLigados})` : ''}
-        </Text>
-        <Ionicons
-          name={verFiltros ? 'chevron-up' : 'chevron-down'}
-          size={16}
-          color={filtrosLigados > 0 ? CORES.sobreCor : CORES.primaria}
+      <View style={estilos.linhaBotoes}>
+        <BotaoPainel
+          icone="options-outline"
+          texto={filtrosLigados > 0 ? `Filtros (${filtrosLigados})` : 'Filtros'}
+          ativo={filtrosLigados > 0}
+          aoTocar={() => setPainel('filtros')}
         />
-      </Pressable>
+        <BotaoPainel
+          icone="swap-vertical"
+          texto={ordemAtual.texto}
+          ativo={ordenar !== ORDEM_PADRAO}
+          aoTocar={() => setPainel('ordem')}
+          dica="Muda a ordem dos resultados"
+        />
+      </View>
 
-      {verFiltros ? (
-        <View>
-          <Text style={estilos.rotulo}>Ordenar por</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chipsRolagem}>
-            {ORDENS.map((o) => (
-              <Chip key={o.valor} texto={o.texto} ativo={ordenar === o.valor} onPress={() => setOrdenar(o.valor)} />
-            ))}
-          </ScrollView>
-          <Text style={estilos.rotulo}>Preço</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chipsRolagem}>
-            {FAIXAS_DE_PRECO.map((f) => (
-              <Chip key={String(f.valor)} texto={f.texto} ativo={faixa === f.valor} onPress={() => setFaixa(f.valor)} />
-            ))}
-          </ScrollView>
-          <Text style={estilos.rotulo}>Avaliação</Text>
-          <View style={estilos.chips}>
-            <Chip texto="Qualquer nota" ativo={!soBemAvaliados} onPress={() => setSoBemAvaliados(false)} />
-            <Chip texto="★ 4 ou mais" ativo={soBemAvaliados} onPress={() => setSoBemAvaliados(true)} />
-          </View>
-          <Text style={estilos.rotulo}>Confiança</Text>
-          <View style={estilos.chips}>
-            <Chip texto="Todos" ativo={!soVerificados} onPress={() => setSoVerificados(false)} />
-            <Chip texto="Só perfis verificados" ativo={soVerificados} onPress={() => setSoVerificados(true)} />
-          </View>
-          {filtrosLigados > 0 ? (
-            <Pressable
-              onPress={() => { setOrdenar('melhor_avaliados'); setFaixa(null); setSoBemAvaliados(false); setSoVerificados(false); }}
-              style={estilos.limpar}
-              accessibilityRole="button"
-            >
-              <Text style={estilos.textoLimpar}>Limpar filtros</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-
-      <Text style={estilos.contagem}>
-        {carregando
-          ? 'Buscando...'
-          // Com paginação não sabemos o total: "20+" quando ainda há mais
-          : `${resultados.length}${temMais ? '+' : ''} resultado${resultados.length === 1 && !temMais ? '' : 's'}`}
-      </Text>
+      <View style={estilos.linhaOnde}>
+        <Ionicons name="location-outline" size={15} color={CORES.textoSecundario} />
+        <Text style={estilos.textoOnde} numberOfLines={1}>
+          {descreverOnde(escolhas, usuario)}
+          {carregando
+            ? ' · buscando...'
+            // Com paginação não sabemos o total: "20+" quando ainda há mais
+            : ` · ${resultados.length}${temMais ? '+' : ''} resultado${resultados.length === 1 && !temMais ? '' : 's'}`}
+        </Text>
+      </View>
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
     </View>
   );
 
   return (
-    <FlatList
-      style={estilos.tela}
-      contentContainerStyle={estilos.lista}
-      keyboardShouldPersistTaps="handled" // tocar num chip com o teclado aberto já funciona
-      keyboardDismissMode="on-drag" // rolar a lista fecha o teclado
-      // Os resultados antigos ficam na tela enquanto a nova busca carrega (sem "piscar")
-      data={resultados}
-      keyExtractor={(servico) => String(servico.id)}
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={
-        carregando ? (
-          <Esqueleto formato="cartao" quantidade={6} style={{ padding: 0 }} />
-        ) : !erro ? (
-          <Text style={estilos.vazio}>
-            Nada encontrado. Tente outro nome ou serviço, ou procure em todo o Brasil.
-          </Text>
-        ) : null
-      }
-      renderItem={({ item }) => <CartaoServico servico={item} />}
-      // Faltando meia tela para o fim, já pede a próxima página (a pessoa nem espera)
-      onEndReached={carregarMais}
-      onEndReachedThreshold={0.5}
-      ListFooterComponent={
-        carregandoMais ? <ActivityIndicator color={CORES.primaria} style={{ marginVertical: 16 }} /> : null
-      }
-    />
+    <>
+      <FlatList
+        style={estilos.tela}
+        contentContainerStyle={estilos.lista}
+        keyboardShouldPersistTaps="handled" // tocar num botão com o teclado aberto já funciona
+        keyboardDismissMode="on-drag" // rolar a lista fecha o teclado
+        // Os resultados antigos ficam na tela enquanto a nova busca carrega (sem "piscar")
+        data={resultados}
+        keyExtractor={(servico) => String(servico.id)}
+        ListHeaderComponent={cabecalho}
+        ListEmptyComponent={
+          carregando ? (
+            <Esqueleto formato="cartao" quantidade={6} style={{ padding: 0 }} />
+          ) : !erro ? (
+            <Text style={estilos.vazio}>
+              Nada encontrado. Tente outro nome ou serviço, ou procure em todo o Brasil nos Filtros.
+            </Text>
+          ) : null
+        }
+        renderItem={({ item }) => <CartaoServico servico={item} />}
+        // Faltando meia tela para o fim, já pede a próxima página (a pessoa nem espera)
+        onEndReached={carregarMais}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          carregandoMais ? <ActivityIndicator color={CORES.primaria} style={{ marginVertical: 16 }} /> : null
+        }
+      />
+
+      <PainelFiltros
+        visivel={painel === 'filtros'}
+        atuais={escolhas}
+        usuario={usuario}
+        aoFechar={() => setPainel(null)}
+        aoAplicar={(novas) => {
+          setEscolhas(novas);
+          setPainel(null);
+        }}
+      />
+      <PainelOrdem
+        visivel={painel === 'ordem'}
+        atual={ordenar}
+        aoFechar={() => setPainel(null)}
+        aoEscolher={(valor) => {
+          setOrdenar(valor);
+          setPainel(null);
+        }}
+      />
+    </>
+  );
+}
+
+// Botão redondo da linha "Filtros | Ordenar". Ativo (algo diferente do padrão) = preenchido.
+function BotaoPainel({ icone, texto, ativo, aoTocar, dica }) {
+  const cor = ativo ? CORES.sobreCor : CORES.primaria;
+  return (
+    <Pressable
+      style={[estilos.botaoPainel, ativo && estilos.botaoPainelAtivo]}
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityHint={dica}
+    >
+      <Ionicons name={icone} size={17} color={cor} />
+      <Text style={[estilos.textoBotaoPainel, { color: cor }]} numberOfLines={1}>{texto}</Text>
+      <Ionicons name="chevron-down" size={15} color={cor} />
+    </Pressable>
+  );
+}
+
+// Uma linha de escolha única (como um "radio"): ícone, texto, explicação e a bolinha.
+function OpcaoUnica({ icone, texto, detalhe, marcada, aoTocar }) {
+  return (
+    <Pressable
+      style={estilos.opcao}
+      onPress={aoTocar}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: marcada }}
+    >
+      <Ionicons name={icone} size={20} color={marcada ? CORES.primaria : CORES.textoSecundario} />
+      <View style={{ flex: 1 }}>
+        <Text style={[estilos.textoOpcao, marcada && estilos.textoOpcaoMarcada]}>{texto}</Text>
+        {detalhe ? <Text style={estilos.detalheOpcao}>{detalhe}</Text> : null}
+      </View>
+      <Ionicons
+        name={marcada ? 'radio-button-on' : 'radio-button-off'}
+        size={22}
+        color={marcada ? CORES.primaria : CORES.borda}
+      />
+    </Pressable>
+  );
+}
+
+// O topo dos painéis: título e o "X" para fechar sem mudar nada
+function TopoDoPainel({ titulo, aoFechar }) {
+  return (
+    <View style={estilos.topoPainel}>
+      <Text style={estilos.tituloPainel} accessibilityRole="header">{titulo}</Text>
+      <Pressable onPress={aoFechar} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fechar">
+        <Ionicons name="close" size={26} color={CORES.texto} />
+      </Pressable>
+    </View>
+  );
+}
+
+function PainelFiltros({ visivel, atuais, usuario, aoFechar, aoAplicar }) {
+  // Rascunho: o painel mexe numa CÓPIA. Só vira filtro de verdade em "Ver resultados";
+  // fechar no "X" (ou arrastando para baixo) descarta.
+  const [rascunho, setRascunho] = useState(atuais);
+  const minhaCidade = usuario.cidade?.trim() || '';
+
+  function mudar(campos) {
+    setRascunho((r) => ({ ...r, ...campos }));
+  }
+
+  return (
+    <Modal
+      visible={visivel}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onShow={() => setRascunho(atuais)} // abriu: começa do que está valendo agora
+      onRequestClose={aoFechar}
+    >
+      <View style={estilos.painel}>
+        <TopoDoPainel titulo="Filtros" aoFechar={aoFechar} />
+        <ScrollView contentContainerStyle={estilos.conteudoPainel} keyboardShouldPersistTaps="handled">
+          <Text style={estilos.secao}>Onde procurar</Text>
+          {minhaCidade ? (
+            <OpcaoUnica
+              icone="home-outline"
+              texto="Na minha cidade"
+              detalhe={`${minhaCidade} - ${usuario.uf}`}
+              marcada={rascunho.onde === 'minha'}
+              aoTocar={() => mudar({ onde: 'minha' })}
+            />
+          ) : null}
+          <OpcaoUnica
+            icone="map-outline"
+            texto="Escolher estado e cidade"
+            marcada={rascunho.onde === 'outra'}
+            aoTocar={() => mudar({ onde: 'outra' })}
+          />
+          {rascunho.onde === 'outra' ? (
+            // Um embaixo do outro, com rótulo: lado a lado, o nome do estado ficava cortado
+            <View style={estilos.detalheLocal}>
+              <SeletorEstado
+                uf={rascunho.uf}
+                // Trocou de estado: a cidade era do estado anterior
+                aoEscolher={(novo) => mudar(novo !== rascunho.uf ? { uf: novo, cidade: '' } : { uf: novo })}
+                vazio="Escolha o estado"
+              />
+              <SeletorCidade
+                uf={rascunho.uf}
+                cidade={rascunho.cidade}
+                aoEscolher={(cidade) => mudar({ cidade })}
+                vazio="Todas as cidades do estado"
+              />
+            </View>
+          ) : null}
+          <OpcaoUnica
+            icone="compass-outline"
+            texto="Por região do Brasil"
+            marcada={rascunho.onde === 'regiao'}
+            aoTocar={() => mudar({ onde: 'regiao' })}
+          />
+          {rascunho.onde === 'regiao' ? (
+            <View style={[estilos.detalheEscolha, estilos.chips]}>
+              {REGIOES.map((r) => (
+                <Chip key={r.valor} texto={r.texto} ativo={rascunho.regiao === r.valor} onPress={() => mudar({ regiao: r.valor })} />
+              ))}
+            </View>
+          ) : null}
+          <OpcaoUnica
+            icone="globe-outline"
+            texto="Todo o Brasil"
+            marcada={rascunho.onde === 'todas'}
+            aoTocar={() => mudar({ onde: 'todas' })}
+          />
+
+          <Text style={estilos.secao}>Preço</Text>
+          <View style={estilos.chips}>
+            {FAIXAS_DE_PRECO.map((f) => (
+              <Chip key={String(f.valor)} texto={f.texto} ativo={rascunho.faixa === f.valor} onPress={() => mudar({ faixa: f.valor })} />
+            ))}
+          </View>
+
+          <Text style={estilos.secao}>Avaliação</Text>
+          <View style={estilos.chips}>
+            <Chip texto="Qualquer nota" ativo={!rascunho.soBemAvaliados} onPress={() => mudar({ soBemAvaliados: false })} />
+            <Chip texto="★ 4 ou mais" ativo={rascunho.soBemAvaliados} onPress={() => mudar({ soBemAvaliados: true })} />
+          </View>
+
+          <Text style={estilos.secao}>Confiança</Text>
+          <View style={estilos.chips}>
+            <Chip texto="Todos" ativo={!rascunho.soVerificados} onPress={() => mudar({ soVerificados: false })} />
+            <Chip texto="Só perfis verificados" ativo={rascunho.soVerificados} onPress={() => mudar({ soVerificados: true })} />
+          </View>
+        </ScrollView>
+
+        <View style={estilos.rodapePainel}>
+          <Pressable
+            style={estilos.botaoLimpar}
+            onPress={() => setRascunho(filtrosIniciais(usuario))}
+            accessibilityRole="button"
+            accessibilityHint="Volta todos os filtros para o começo"
+          >
+            <Text style={estilos.textoLimpar}>Limpar</Text>
+          </Pressable>
+          <Pressable style={estilos.botaoAplicar} onPress={() => aoAplicar(rascunho)} accessibilityRole="button">
+            <Text style={estilos.textoAplicar}>Ver resultados</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// Painel pequeno, que sobe só até onde precisa (são só 5 opções).
+// Tocar no fundo escurecido fecha, como nos apps de entrega.
+function PainelOrdem({ visivel, atual, aoFechar, aoEscolher }) {
+  return (
+    <Modal visible={visivel} animationType="slide" transparent onRequestClose={aoFechar}>
+      <Pressable style={estilos.fundoEscuro} onPress={aoFechar} accessibilityLabel="Fechar" />
+      <View style={estilos.painelPequeno}>
+        <TopoDoPainel titulo="Ordenar por" aoFechar={aoFechar} />
+        <View style={estilos.conteudoPainel}>
+          {ORDENS.map((o) => (
+            <OpcaoUnica
+              key={o.valor}
+              icone={o.icone}
+              texto={o.texto}
+              marcada={atual === o.valor}
+              aoTocar={() => aoEscolher(o.valor)}
+            />
+          ))}
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -314,19 +480,50 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.campo, borderRadius: 12, paddingHorizontal: 12,
   },
   entradaBusca: { flex: 1, fontSize: 16, paddingVertical: 12, color: CORES.texto },
-  rotulo: { fontSize: 13, fontWeight: '600', color: CORES.texto, marginTop: 16, marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipsRolagem: { gap: 8 },
-  linhaLocal: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  botaoFiltros: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 16,
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: CORES.primaria,
+  linhaBotoes: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  botaoPainel: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1,
+    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: CORES.primaria,
   },
-  botaoFiltrosAtivo: { backgroundColor: CORES.primaria },
-  textoFiltros: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
-  limpar: { alignSelf: 'flex-start', paddingVertical: 10 },
-  textoLimpar: { fontSize: 14, color: CORES.erro, fontWeight: '600' },
-  contagem: { fontSize: 13, color: CORES.textoSecundario, marginTop: 18, marginBottom: 10 },
+  botaoPainelAtivo: { backgroundColor: CORES.primaria },
+  textoBotaoPainel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  linhaOnde: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14, marginBottom: 10 },
+  textoOnde: { flex: 1, fontSize: 13, color: CORES.textoSecundario },
   erro: { color: CORES.erro, marginBottom: 12 },
   vazio: { color: CORES.textoSecundario, textAlign: 'center', marginTop: 24, lineHeight: 20 },
+
+  // ---------- Painéis ----------
+  painel: { flex: 1, backgroundColor: CORES.fundo },
+  fundoEscuro: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  painelPequeno: {
+    backgroundColor: CORES.fundo, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 28,
+  },
+  topoPainel: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: CORES.borda,
+  },
+  tituloPainel: { fontSize: 20, fontWeight: '700', color: CORES.texto },
+  conteudoPainel: { paddingHorizontal: 20, paddingBottom: 24 },
+  secao: { fontSize: 15, fontWeight: '700', color: CORES.texto, marginTop: 22, marginBottom: 10 },
+  opcao: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: CORES.borda,
+  },
+  textoOpcao: { fontSize: 16, color: CORES.texto },
+  textoOpcaoMarcada: { fontWeight: '600' },
+  detalheOpcao: { fontSize: 13, color: CORES.textoSecundario, marginTop: 2 },
+  detalheEscolha: { flexDirection: 'row', gap: 8, paddingVertical: 12 },
+  detalheLocal: { paddingTop: 14 }, // cada seletor já traz sua margem de baixo
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  rodapePainel: {
+    flexDirection: 'row', gap: 12, padding: 16, paddingBottom: 28,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CORES.borda,
+  },
+  botaoLimpar: {
+    flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda,
+  },
+  textoLimpar: { fontSize: 16, fontWeight: '600', color: CORES.texto },
+  botaoAplicar: { flex: 2, alignItems: 'center', paddingVertical: 14, borderRadius: 12, backgroundColor: CORES.primaria },
+  textoAplicar: { fontSize: 16, fontWeight: '700', color: CORES.sobreCor },
 });
