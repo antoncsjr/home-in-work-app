@@ -90,7 +90,7 @@ export default function TelaPainel() {
       <View style={estilos.grade}>
         <Numero icone="wallet-outline" titulo="A receber" valor={formatarPreco(painel.a_receber)}
           dica="Pago pelo cliente; vai para a carteira quando ele confirmar"
-          onPress={() => router.push('/conta/carteira')} />
+          onPress={() => router.navigate('/carteira')} />
         <Numero icone="eye-outline" titulo="Visitas ao perfil" valor={String(painel.visitas_perfil_30_dias)}
           dica="Nos últimos 30 dias" />
         <Numero icone="time-outline" titulo="Esperando você" valor={String(painel.pedidos_esperando_resposta)}

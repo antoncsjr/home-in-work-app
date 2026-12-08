@@ -1,4 +1,4 @@
-// "Minha carteira" ("/conta/carteira"): onde o profissional recebe o dinheiro.
+// Aba "Carteira" ("/carteira"), só para quem oferece serviços: onde o profissional recebe o dinheiro.
 // Quando o cliente confirma o serviço, o valor sai de "A receber" e entra no
 // saldo; daqui ele saca por Pix para a chave que cadastrou.
 // O saldo é sempre calculado pela API (nunca guardado no app), então o que

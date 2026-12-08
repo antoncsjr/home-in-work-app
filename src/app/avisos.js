@@ -53,7 +53,7 @@ export default function TelaAvisos() {
 
   function abrir(item) {
     if (item.pedido_id) router.push(`/pedido/${item.pedido_id}`);
-    else if (AVISOS_DA_CARTEIRA.includes(item.tipo)) router.push('/conta/carteira');
+    else if (AVISOS_DA_CARTEIRA.includes(item.tipo)) router.navigate('/carteira');
   }
   const [avisos, setAvisos] = useState(null);
   const [erro, setErro] = useState('');

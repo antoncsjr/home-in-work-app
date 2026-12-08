@@ -1,10 +1,12 @@
-// Barra de abas lá embaixo: Início, Busca, Serviços e Perfil.
+// Barra de abas lá embaixo: Início, Serviços, Carteira e Perfil.
+// A Carteira só aparece para quem oferece serviços (só o profissional recebe
+// dinheiro); para o cliente ficam 3 abas. A busca fica dentro do Início.
 //
 // No Expo Router, uma pasta com nome entre parênteses, como "(abas)", é um GRUPO:
 // ela organiza os arquivos mas NÃO aparece no endereço. Então:
 //   src/app/(abas)/index.js   -> "/"        (Início)
-//   src/app/(abas)/busca.js   -> "/busca"
 //   src/app/(abas)/pedidos.js -> "/pedidos"  (Serviços)
+//   src/app/(abas)/carteira.js -> "/carteira"
 //   src/app/(abas)/perfil.js  -> "/perfil"
 //
 // Por que abas? É o jeito que a pessoa já conhece dos apps que usa todo dia:
@@ -19,6 +21,7 @@ import { Tabs } from 'expo-router';
 import { SetaDasAbas, TituloComMarca } from '../../componentes/Marca';
 import { CORES } from '../../config';
 import { useNaoLidas } from '../../naoLidas';
+import { useSessao } from '../../sessao';
 
 // Ícone "cheio" na aba escolhida e "contorno" nas outras: fica fácil ver onde você está
 function icone(nome) {
@@ -29,6 +32,7 @@ function icone(nome) {
 
 export default function LayoutAbas() {
   const { total } = useNaoLidas();
+  const { usuario } = useSessao();
   return (
     <Tabs
       // "history": o voltar (seta do topo e botão do Android) leva para a aba
@@ -52,12 +56,16 @@ export default function LayoutAbas() {
     >
       {/* O Início desenha o próprio topo ("Olá, nome"), por isso sem cabeçalho */}
       <Tabs.Screen name="index" options={{ title: 'Início', headerShown: false, tabBarIcon: icone('home') }} />
-      <Tabs.Screen name="busca" options={{ title: 'Busca', tabBarIcon: icone('search') }} />
       {/* tabBarBadge: a bolinha vermelha com o número de mensagens não lidas.
           undefined = sem bolinha (zero não aparece). */}
       <Tabs.Screen
         name="pedidos"
         options={{ title: 'Serviços', tabBarIcon: icone('receipt'), tabBarBadge: total > 0 ? total : undefined }}
+      />
+      {/* href: null esconde o botão da aba (a tela continua existindo) */}
+      <Tabs.Screen
+        name="carteira"
+        options={{ title: 'Carteira', tabBarIcon: icone('wallet'), href: usuario?.oferece_servicos ? undefined : null }}
       />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person') }} />
     </Tabs>
