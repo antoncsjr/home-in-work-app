@@ -10,6 +10,7 @@ App para celular do **Home In Work**, que conecta **clientes** a **profissionais
 
 **Para quem contrata**
 - Apresentação em 3 telas na primeira vez; cadastro, login e "esqueci minha senha" (código por e-mail)
+- E-mail da conta: confirmação por código e troca de e-mail com a senha atual + código no e-mail novo
 - Início com os trabalhos mais recentes da sua cidade; busca com filtros (preço, nota, só verificados),
   5 ordens e rolagem infinita
 - Perfil do profissional com selo de verificado, cidades e bairros onde atende, serviços, fotos e
