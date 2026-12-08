@@ -1,16 +1,19 @@
-// Tela "Histórico" ("/historico"): os pedidos que a pessoa tirou da lista.
+// Tela "Histórico" ("/historico"): os pedidos que a pessoa arquivou.
 //
-// Tirar da lista NÃO apaga o pedido: ele fica aqui por alguns dias (o prazo vem
-// da API) e depois some do app. No servidor o registro continua guardado, porque
-// é prova para os dois lados (pagamento, avaliação, disputa) e o outro lado do
-// pedido ainda pode precisar dele. Tirou sem querer? "Devolver para a lista".
+// Arquivar NÃO apaga o pedido: ele fica aqui por 14 dias e depois some do app,
+// ou some na hora se a pessoa tocar em "Excluir". Em qualquer caso, no servidor
+// o registro continua guardado, porque é prova para os dois lados (pagamento,
+// avaliação, disputa) e o outro lado do pedido ainda pode precisar dele.
+// Arquivou sem querer? "Devolver para a lista".
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 
-import { desarquivarPedido, ErroDaApi, listarMeusPedidos } from '../api';
+import {
+  desarquivarPedido, ErroDaApi, excluirDoHistorico, listarMeusPedidos,
+} from '../api';
 import EtiquetaStatus from '../componentes/EtiquetaStatus';
 import { CORES } from '../config';
 import { dataDaApi, formatarDataHora, formatarPreco } from '../formatar';
@@ -34,6 +37,7 @@ export default function TelaHistorico() {
   const [pedidos, setPedidos] = useState(null); // null = carregando
   const [erro, setErro] = useState('');
   const [devolvendo, setDevolvendo] = useState(null); // id do pedido sendo devolvido
+  const [excluindo, setExcluindo] = useState(null); // id do pedido sendo excluído
 
   useFocusEffect(useCallback(() => {
     let ativa = true;
@@ -59,6 +63,30 @@ export default function TelaHistorico() {
     }
   }
 
+  // Excluir não tem volta (para quem exclui): por isso pergunta antes
+  function confirmarExclusao(pedido) {
+    Alert.alert(
+      'Excluir do histórico?',
+      'O pedido some do seu app agora e não dá para trazer de volta. A outra pessoa do pedido continua vendo normalmente.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Excluir', style: 'destructive', onPress: () => excluir(pedido) },
+      ],
+    );
+  }
+
+  async function excluir(pedido) {
+    setExcluindo(pedido.id);
+    try {
+      await excluirDoHistorico(chamarLogado, pedido.id);
+      setPedidos((atuais) => atuais.filter((p) => p.id !== pedido.id));
+    } catch (e) {
+      Alert.alert('Não deu para excluir', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+    } finally {
+      setExcluindo(null);
+    }
+  }
+
   if (pedidos === null) {
     return <ActivityIndicator color={CORES.primaria} style={{ marginTop: 40 }} />;
   }
@@ -72,8 +100,9 @@ export default function TelaHistorico() {
       ListHeaderComponent={
         <>
           <Text style={estilos.explicacao}>
-            Pedidos que você tirou da lista ficam aqui por {DIAS_NO_HISTORICO} dias e depois somem do app.
-            Somem só para você: a outra pessoa do pedido continua vendo normalmente.
+            Pedidos que você arquivou ficam aqui por {DIAS_NO_HISTORICO} dias e depois somem do app,
+            ou na hora, se você tocar em “Excluir”. Somem só para você: a outra pessoa do pedido
+            continua vendo normalmente.
           </Text>
           {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
         </>
@@ -83,7 +112,7 @@ export default function TelaHistorico() {
           <View style={estilos.vazio}>
             <Text style={estilos.vazioTitulo}>Seu histórico está vazio</Text>
             <Text style={estilos.cinza}>
-              Na aba Serviços, toque em “Tirar da lista” num pedido terminado para guardá-lo aqui.
+              Na aba Serviços, deslize um pedido terminado para a direita (ou toque em “Arquivar”) para guardá-lo aqui.
             </Text>
           </View>
         ) : null
@@ -91,7 +120,7 @@ export default function TelaHistorico() {
       renderItem={({ item: pedido }) => {
         const contratei = pedido.cliente.id === usuario.id;
         return (
-          // Moldura com dois botões separados (abrir e devolver): sem botão dentro de botão
+          // Moldura com botões separados (abrir, devolver e excluir): sem botão dentro de botão
           <View style={estilos.cartao}>
             <Pressable
               style={({ pressed }) => [estilos.areaCartao, pressed && { opacity: 0.7 }]}
@@ -111,18 +140,33 @@ export default function TelaHistorico() {
                 <Text style={estilos.prazo}>{quandoSome(pedido.arquivado_em)}</Text>
               </View>
             </Pressable>
-            <Pressable
-              style={({ pressed }) => [estilos.devolver, pressed && { opacity: 0.6 }]}
-              onPress={() => devolver(pedido)}
-              disabled={devolvendo === pedido.id}
-              accessibilityRole="button"
-            >
-              {devolvendo === pedido.id ? (
-                <ActivityIndicator color={CORES.primaria} />
-              ) : (
-                <Text style={estilos.textoDevolver}>Devolver para a lista</Text>
-              )}
-            </Pressable>
+            <View style={estilos.botoes}>
+              <Pressable
+                style={({ pressed }) => [estilos.devolver, { flex: 1 }, pressed && { opacity: 0.6 }]}
+                onPress={() => devolver(pedido)}
+                disabled={devolvendo === pedido.id || excluindo === pedido.id}
+                accessibilityRole="button"
+              >
+                {devolvendo === pedido.id ? (
+                  <ActivityIndicator color={CORES.primaria} />
+                ) : (
+                  <Text style={estilos.textoDevolver}>Devolver para a lista</Text>
+                )}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [estilos.devolver, estilos.excluir, pressed && { opacity: 0.6 }]}
+                onPress={() => confirmarExclusao(pedido)}
+                disabled={devolvendo === pedido.id || excluindo === pedido.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Excluir ${pedido.servico.titulo} do histórico`}
+              >
+                {excluindo === pedido.id ? (
+                  <ActivityIndicator color={CORES.erro} />
+                ) : (
+                  <Text style={estilos.textoExcluir}>Excluir</Text>
+                )}
+              </Pressable>
+            </View>
           </View>
         );
       }}
@@ -143,10 +187,13 @@ const estilos = StyleSheet.create({
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   rodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   prazo: { fontSize: 13, color: CORES.textoSecundario },
+  botoes: { flexDirection: 'row', gap: 10, marginTop: 10 },
   devolver: {
-    marginTop: 10, paddingVertical: 9, borderRadius: 10, alignItems: 'center',
+    paddingVertical: 9, borderRadius: 10, alignItems: 'center',
     borderWidth: 1, borderColor: CORES.borda,
   },
+  excluir: { paddingHorizontal: 18 },
+  textoExcluir: { fontSize: 14, fontWeight: '600', color: CORES.erro },
   textoDevolver: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
   vazio: { alignItems: 'center', marginTop: 40, gap: 6, paddingHorizontal: 20 },
   vazioTitulo: { fontSize: 17, fontWeight: '600', color: CORES.texto, textAlign: 'center' },

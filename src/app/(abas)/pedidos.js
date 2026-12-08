@@ -3,18 +3,21 @@
 // A API devolve todos juntos; aqui separamos em "Contratei" e "Recebi" olhando
 // quem é o cliente de cada pedido. ("Recebi" só aparece para quem oferece serviços.)
 //
-// Pedido terminado (concluído, recusado ou cancelado) pode sair da lista:
-// "Tirar da lista" leva para o Histórico, que guarda por 14 dias.
+// Pedido terminado (concluído, recusado ou cancelado) pode ser ARQUIVADO:
+// deslizando o cartão para a direita (como no WhatsApp) ou no botão "Arquivar".
+// Vai para o Histórico, que guarda por 14 dias (ou até a pessoa excluir).
+// Logo depois aparece "Desfazer", para quem arquivou sem querer.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert, FlatList, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 
 import {
-  arquivarPedido, ErroDaApi, listarMeusPedidos, marcarMensagensComoLidas,
+  arquivarPedido, desarquivarPedido, ErroDaApi, listarMeusPedidos, marcarMensagensComoLidas,
 } from '../../api';
+import DeslizarParaArquivar from '../../componentes/DeslizarParaArquivar';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
@@ -54,18 +57,40 @@ export default function TelaMeusPedidos() {
     setAtualizando(false);
   }
 
-  // Sem pergunta de "tem certeza?": não apaga nada, e dá para devolver pelo Histórico
+  // "Arquivado · Desfazer" fica alguns segundos na tela depois de arquivar
+  const [desfazer, setDesfazer] = useState(null); // o pedido que acabou de ser arquivado
+  const relogio = useRef(null);
+  useEffect(() => () => clearTimeout(relogio.current), []);
+
+  // Sem pergunta de "tem certeza?": não apaga nada, e dá para desfazer na hora
+  // (ou devolver depois, pelo Histórico)
   async function tirarDaLista(pedido) {
     setPedidos((atuais) => atuais.filter((p) => p.id !== pedido.id)); // some na hora
+    clearTimeout(relogio.current);
+    setDesfazer(pedido);
+    relogio.current = setTimeout(() => setDesfazer(null), 5000);
     try {
       await arquivarPedido(chamarLogado, pedido.id);
       // Tirou da lista = já viu: as mensagens dele param de contar na bolinha da aba
       await marcarMensagensComoLidas(chamarLogado, pedido.id).catch(() => {});
       atualizarNaoLidas();
     } catch (e) {
-      Alert.alert('Não deu para tirar da lista', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+      setDesfazer(null);
+      Alert.alert('Não deu para arquivar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
       carregar(); // volta a lista como estava na API
     }
+  }
+
+  async function desfazerArquivar() {
+    const pedido = desfazer;
+    clearTimeout(relogio.current);
+    setDesfazer(null);
+    try {
+      await desarquivarPedido(chamarLogado, pedido.id);
+    } catch (e) {
+      Alert.alert('Não deu para desfazer', e instanceof ErroDaApi ? e.message : 'Ele está no Histórico.');
+    }
+    carregar();
   }
 
   if (pedidos === null) {
@@ -85,108 +110,128 @@ export default function TelaMeusPedidos() {
   const naoLidasDe = (grupo) => grupo.reduce((soma, p) => soma + doPedido(p.id), 0);
 
   return (
-    <FlatList
-      style={estilos.tela}
-      // No iPhone, o cabeçalho é "de vidro" e o conteúdo passa por baixo dele.
-      // "automatic" empurra a lista para começar logo abaixo do cabeçalho.
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={estilos.lista}
-      data={lista}
-      keyExtractor={(pedido) => String(pedido.id)}
-      refreshing={atualizando}
-      onRefresh={atualizar}
-      ListHeaderComponent={
-        <>
-          {mostrarAbas ? (
-            <View style={estilos.divisoria} accessibilityRole="tablist">
-              <BotaoLado
-                texto="Contratei"
-                ativo={ladoAtual === 'contratei'}
-                aviso={naoLidasDe(contratei)}
-                onPress={() => setLado('contratei')}
-              />
-              <BotaoLado
-                texto="Recebi"
-                ativo={ladoAtual === 'recebi'}
-                aviso={novosRecebidos + naoLidasDe(recebi)}
-                onPress={() => setLado('recebi')}
-              />
-            </View>
-          ) : null}
-          {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
-        </>
-      }
-      ListFooterComponent={
-        <Pressable
-          style={({ pressed }) => [estilos.linkHistorico, pressed && { opacity: 0.6 }]}
-          onPress={() => router.push('/historico')}
-          accessibilityRole="button"
-        >
-          <Ionicons name="time-outline" size={18} color={CORES.primaria} />
-          <Text style={estilos.textoHistorico}>Ver histórico</Text>
-        </Pressable>
-      }
-      ListEmptyComponent={
-        !erro ? (
-          <View style={estilos.vazio}>
-            <Text style={estilos.vazioTitulo}>
-              {souPrestador ? 'Nenhum serviço recebido ainda' : 'Você ainda não contratou nada'}
-            </Text>
-            <Text style={estilos.cinza}>
-              {souPrestador
-                ? 'Quando alguém pedir um serviço seu, ele aparece aqui.'
-                : 'Encontre um profissional no Início ou na Busca e peça um serviço.'}
-            </Text>
-          </View>
-        ) : null
-      }
-      // O cartão é uma moldura com DOIS botões separados (abrir o pedido e
-      // "Tirar da lista"): botão dentro de botão confunde o toque e o leitor de tela
-      renderItem={({ item: pedido }) => (
-        <View style={estilos.cartao}>
+    <View style={estilos.tela}>
+      <FlatList
+        style={estilos.tela}
+        // No iPhone, o cabeçalho é "de vidro" e o conteúdo passa por baixo dele.
+        // "automatic" empurra a lista para começar logo abaixo do cabeçalho.
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={estilos.lista}
+        data={lista}
+        keyExtractor={(pedido) => String(pedido.id)}
+        refreshing={atualizando}
+        onRefresh={atualizar}
+        ListHeaderComponent={
+          <>
+            {mostrarAbas ? (
+              <View style={estilos.divisoria} accessibilityRole="tablist">
+                <BotaoLado
+                  texto="Contratei"
+                  ativo={ladoAtual === 'contratei'}
+                  aviso={naoLidasDe(contratei)}
+                  onPress={() => setLado('contratei')}
+                />
+                <BotaoLado
+                  texto="Recebi"
+                  ativo={ladoAtual === 'recebi'}
+                  aviso={novosRecebidos + naoLidasDe(recebi)}
+                  onPress={() => setLado('recebi')}
+                />
+              </View>
+            ) : null}
+            {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+            {lista.some((p) => TERMINADOS.includes(p.status)) ? (
+              <Text style={estilos.dica}>Dica: deslize um pedido terminado para a direita para arquivar.</Text>
+            ) : null}
+          </>
+        }
+        ListFooterComponent={
           <Pressable
-            style={({ pressed }) => [estilos.areaCartao, pressed && { opacity: 0.7 }]}
-            onPress={() => router.push(`/pedido/${pedido.id}`)}
+            style={({ pressed }) => [estilos.linkHistorico, pressed && { opacity: 0.6 }]}
+            onPress={() => router.push('/historico')}
             accessibilityRole="button"
           >
-            <View style={estilos.linha}>
-              <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
-              <Text style={estilos.preco}>{formatarPreco(pedido.preco_no_pedido)}</Text>
-            </View>
-            {doPedido(pedido.id) > 0 ? (
-              <Text style={estilos.mensagemNova}>
-                💬 {doPedido(pedido.id)} mensage{doPedido(pedido.id) === 1 ? 'm nova' : 'ns novas'}
-              </Text>
-            ) : null}
-            <Text style={estilos.cinza}>
-              {/* Mostra "a outra pessoa" do pedido */}
-              {souPrestador ? `Cliente: ${pedido.cliente.nome}` : `Com ${pedido.prestador.nome}`}
-            </Text>
-            <Text style={estilos.cinza}>{formatarDataHora(pedido.data_desejada)}</Text>
-            <View style={estilos.rodape}>
-              <EtiquetaStatus status={pedido.status} />
-              {/* Lembrete para o cliente: pedido concluído que ainda não foi avaliado */}
-              {!souPrestador && pedido.status === 'concluido' && !pedido.avaliacao ? (
-                <Text style={estilos.lembrete}>Avaliar ›</Text>
-              ) : null}
-              {pedido.avaliacao ? <Text style={estilos.nota}>{'★'.repeat(pedido.avaliacao.nota)}</Text> : null}
-            </View>
+            <Ionicons name="time-outline" size={18} color={CORES.primaria} />
+            <Text style={estilos.textoHistorico}>Ver histórico</Text>
           </Pressable>
-          {TERMINADOS.includes(pedido.status) ? (
-            <Pressable
-              style={({ pressed }) => [estilos.tirar, pressed && { opacity: 0.6 }]}
-              onPress={() => tirarDaLista(pedido)}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`Tirar ${pedido.servico.titulo} da lista`}
-            >
-              <Ionicons name="archive-outline" size={16} color={CORES.textoSecundario} />
-              <Text style={estilos.textoTirar}>Tirar da lista</Text>
-            </Pressable>
-          ) : null}
+        }
+        ListEmptyComponent={
+          !erro ? (
+            <View style={estilos.vazio}>
+              <Text style={estilos.vazioTitulo}>
+                {souPrestador ? 'Nenhum serviço recebido ainda' : 'Você ainda não contratou nada'}
+              </Text>
+              <Text style={estilos.cinza}>
+                {souPrestador
+                  ? 'Quando alguém pedir um serviço seu, ele aparece aqui.'
+                  : 'Encontre um profissional no Início ou na Busca e peça um serviço.'}
+              </Text>
+            </View>
+          ) : null
+        }
+        // O cartão é uma moldura com DOIS botões separados (abrir o pedido e
+        // "Arquivar"): botão dentro de botão confunde o toque e o leitor de tela.
+        // Só o pedido terminado desliza para arquivar.
+        renderItem={({ item: pedido }) => {
+          const arquivavel = TERMINADOS.includes(pedido.status);
+          return (
+            <DeslizarParaArquivar ativo={arquivavel} aoArquivar={() => tirarDaLista(pedido)}>
+              <View style={[estilos.cartao, arquivavel && { marginBottom: 0 }]}>
+                <Pressable
+                  style={({ pressed }) => [estilos.areaCartao, pressed && { opacity: 0.7 }]}
+                  onPress={() => router.push(`/pedido/${pedido.id}`)}
+                  accessibilityRole="button"
+                >
+                  <View style={estilos.linha}>
+                    <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
+                    <Text style={estilos.preco}>{formatarPreco(pedido.preco_no_pedido)}</Text>
+                  </View>
+                  {doPedido(pedido.id) > 0 ? (
+                    <Text style={estilos.mensagemNova}>
+                      💬 {doPedido(pedido.id)} mensage{doPedido(pedido.id) === 1 ? 'm nova' : 'ns novas'}
+                    </Text>
+                  ) : null}
+                  <Text style={estilos.cinza}>
+                    {/* Mostra "a outra pessoa" do pedido */}
+                    {souPrestador ? `Cliente: ${pedido.cliente.nome}` : `Com ${pedido.prestador.nome}`}
+                  </Text>
+                  <Text style={estilos.cinza}>{formatarDataHora(pedido.data_desejada)}</Text>
+                  <View style={estilos.rodape}>
+                    <EtiquetaStatus status={pedido.status} />
+                    {/* Lembrete para o cliente: pedido concluído que ainda não foi avaliado */}
+                    {!souPrestador && pedido.status === 'concluido' && !pedido.avaliacao ? (
+                      <Text style={estilos.lembrete}>Avaliar ›</Text>
+                    ) : null}
+                    {pedido.avaliacao ? <Text style={estilos.nota}>{'★'.repeat(pedido.avaliacao.nota)}</Text> : null}
+                  </View>
+                </Pressable>
+                {arquivavel ? (
+                  <Pressable
+                    style={({ pressed }) => [estilos.tirar, pressed && { opacity: 0.6 }]}
+                    onPress={() => tirarDaLista(pedido)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Arquivar ${pedido.servico.titulo}`}
+                  >
+                    <Ionicons name="archive-outline" size={16} color={CORES.textoSecundario} />
+                    <Text style={estilos.textoTirar}>Arquivar</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </DeslizarParaArquivar>
+          );
+        }}
+      />
+      {desfazer ? (
+        <View style={estilos.barraDesfazer} accessibilityLiveRegion="polite">
+          <Ionicons name="archive" size={18} color={CORES.sobreCor} />
+          <Text style={estilos.textoDesfazer} numberOfLines={1}>Pedido arquivado</Text>
+          <Pressable onPress={desfazerArquivar} hitSlop={10} accessibilityRole="button">
+            <Text style={estilos.botaoDesfazer}>Desfazer</Text>
+          </Pressable>
         </View>
-      )}
-    />
+      ) : null}
+    </View>
   );
 }
 
@@ -250,6 +295,16 @@ const estilos = StyleSheet.create({
     marginTop: 10, paddingVertical: 4,
   },
   textoTirar: { fontSize: 13, color: CORES.textoSecundario, fontWeight: '600' },
+  dica: { fontSize: 13, color: CORES.textoSecundario, marginBottom: 10 },
+  // Barrinha que aparece embaixo por alguns segundos depois de arquivar
+  barraDesfazer: {
+    position: 'absolute', left: 16, right: 16, bottom: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16,
+    boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+  },
+  textoDesfazer: { flex: 1, color: CORES.sobreCor, fontSize: 15, fontWeight: '600' },
+  botaoDesfazer: { color: CORES.sobreCor, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' },
   linkHistorico: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 14, marginTop: 6,
