@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import {
-  ErroDaApi, estenderTempo, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
+  avaliarCliente, ErroDaApi, estenderTempo, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
   verificarPagamento, verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
@@ -617,6 +617,18 @@ export default function TelaDetalhePedido() {
       <Text style={estilos.secao}>{souPrestador ? 'Cliente' : 'Prestador'}</Text>
       <View style={estilos.bloco}>
         <Text style={estilos.nome}>{outraPessoa.nome}</Text>
+        {/* PROFISSIONAL: como outros profissionais avaliaram este cliente */}
+        {souPrestador && pedido.reputacao_cliente ? (
+          <View style={estilos.linhaReputacao}>
+            <Ionicons name="star" size={15} color={CORES.dourado} />
+            <Text style={estilos.cinza}>
+              {pedido.reputacao_cliente.total > 0
+                ? `${pedido.reputacao_cliente.media.toFixed(1).replace('.', ',')} · ${pedido.reputacao_cliente.total} `
+                  + `${pedido.reputacao_cliente.total === 1 ? 'avaliação' : 'avaliações'} de profissionais`
+                : 'Cliente novo: ainda sem avaliações de profissionais'}
+            </Text>
+          </View>
+        ) : null}
         <Pressable
           style={({ pressed }) => [estilos.botaoConversar, pressed && { opacity: 0.8 }]}
           onPress={() => router.push(`/chat/${pedido.id}`)}
@@ -682,6 +694,39 @@ export default function TelaDetalhePedido() {
         >
           <Text style={estilos.textoBotao}>Avaliar serviço</Text>
         </Pressable>
+      ) : null}
+
+      {/* PROFISSIONAL, concluído: como foi atender este cliente? (só a nota, uma vez) */}
+      {souPrestador && pedido.status === 'concluido' ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>
+            {pedido.nota_cliente ? `Você avaliou ${primeiroNome}` : `Como foi atender ${primeiroNome}?`}
+          </Text>
+          <View style={estilos.estrelasCliente}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable
+                key={n}
+                disabled={Boolean(pedido.nota_cliente) || ocupado}
+                onPress={() => rodar('avaliar_cliente', () => avaliarCliente(chamarLogado, pedido.id, n),
+                  'Não foi possível salvar a nota.')}
+                accessibilityRole="button"
+                accessibilityLabel={`${n} ${n === 1 ? 'estrela' : 'estrelas'}`}
+                hitSlop={4}
+              >
+                <Ionicons
+                  name={n <= (pedido.nota_cliente ?? 0) ? 'star' : 'star-outline'}
+                  size={32}
+                  color={CORES.dourado}
+                />
+              </Pressable>
+            ))}
+          </View>
+          <Text style={estilos.explicacao}>
+            {pedido.nota_cliente
+              ? 'Obrigado! A nota ajuda outros profissionais.'
+              : 'Só a nota, sem comentário. Ela ajuda outros profissionais a saber com quem vão lidar.'}
+          </Text>
+        </View>
       ) : null}
 
       {/* Gostou? Pede o mesmo serviço de novo: o endereço já vem preenchido,
@@ -845,6 +890,8 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primariaClara, borderRadius: 16, padding: 16, marginTop: 16, gap: 8,
   },
   cartaoAlerta: { backgroundColor: CORES.alertaFundo },
+  estrelasCliente: { flexDirection: 'row', gap: 8 },
+  linhaReputacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tituloCartao: { fontSize: 17, fontWeight: '700', color: CORES.texto },
   explicacao: { fontSize: 14, color: CORES.texto, lineHeight: 20 },
   cartaoCodigo: {

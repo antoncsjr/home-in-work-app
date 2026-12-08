@@ -472,6 +472,15 @@ export function avaliarPedido(chamarLogado, id, dados) {
   });
 }
 
+// O profissional avalia o cliente (só a nota, de 1 a 5). Devolve o pedido atualizado.
+export function avaliarCliente(chamarLogado, id, nota) {
+  return chamarLogado(`/pedidos/${id}/avaliacao-cliente`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nota }),
+  });
+}
+
 // motivo: ao recusar ou cancelar, o porquê (aparece no pedido da outra pessoa)
 export function mudarStatusDoPedido(chamarLogado, id, novoStatus, motivo = null) {
   return chamarLogado(`/pedidos/${id}/status`, {
