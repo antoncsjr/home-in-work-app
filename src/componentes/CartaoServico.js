@@ -7,6 +7,7 @@ import { CORES } from '../config';
 import { cidadeEEstado } from '../estados';
 import { formatarNota, formatarPreco, formatarUnidade } from '../formatar';
 import Avatar from './Avatar';
+import SeloVerificado from './SeloVerificado';
 
 export default function CartaoServico({ servico }) {
   const router = useRouter();
@@ -21,7 +22,9 @@ export default function CartaoServico({ servico }) {
       <View style={{ flex: 1 }}>
         <Text style={estilos.titulo}>{servico.titulo}</Text>
         <Text style={estilos.detalhe}>
-          {prestador.nome} · {servico.categoria.nome}
+          {prestador.nome}
+          {prestador.verificado ? <Text> <SeloVerificado tamanho={13} /></Text> : null}
+          {' · '}{servico.categoria.nome}
           {prestador.cidade ? ` · ${cidadeEEstado(prestador)}` : ''}
         </Text>
         <Text style={estilos.detalhe}>

@@ -135,7 +135,7 @@ function montarConsulta(filtros) {
 }
 
 // filtros: { q: 'pintura', cidade: 'Recife', categoria_id: 2, ordenar: 'melhor_avaliados',
-//            preco_min, preco_max, nota_minima, pagina }
+//            preco_min, preco_max, nota_minima, verificados, pagina }
 // Vem de 20 em 20: a página 2, 3... é pedida quando a pessoa rola até o fim.
 export function buscarServicos(filtros = {}) {
   return chamar(`/servicos${montarConsulta(filtros)}`);
@@ -155,6 +155,16 @@ export function carregarTimeline({ cidade, uf, pagina = 1 }) {
 // contar=false quando o próprio profissional se vê: não infla as visitas do painel
 export function perfilDoPrestador(id, { contar = true } = {}) {
   return chamar(`/prestadores/${id}${contar ? '' : '?contar=false'}`);
+}
+
+// EQUIPE: dá (true) ou tira (false) o selo de perfil verificado.
+// A identidade é conferida por fora do app; aqui só se registra o resultado.
+export function marcarVerificacao(chamarLogado, usuarioId, verificado) {
+  return chamarLogado(`/admin/usuarios/${usuarioId}/verificacao`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verificado }),
+  });
 }
 
 // TODAS as avaliações do profissional (o perfil mostra só as 5 últimas)
