@@ -104,6 +104,7 @@ function Navegacao() {
           <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
           <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
           <Stack.Screen name="conta/aparencia" options={{ title: 'Aparência' }} />
+          <Stack.Screen name="conta/ajuda" options={{ title: 'Ajuda e contato' }} />
           {/* Guia rápido: cobre a tela toda, de baixo para cima, sem cabeçalho */}
           <Stack.Screen name="guia" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         {/* Área da equipe: as telas existem para todos, mas só a equipe chega até
@@ -128,6 +129,8 @@ function Navegacao() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="cadastro" options={{ title: '' }} />
           <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci minha senha' }} />
+          {/* "Fale com a gente" de quem não consegue entrar (ex.: conta invadida) */}
+          <Stack.Screen name="fale-conosco" options={{ title: 'Fale com a gente' }} />
           {/* Termos: abre pelo "Ler mais" do cadastro. Fica DENTRO deste portão:
               antes ficava fora, e o Expo Go, ao recarregar, podia reabrir o app
               direto nesta tela, sozinha, sem nada por baixo para voltar.
