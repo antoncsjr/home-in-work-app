@@ -15,13 +15,13 @@ App para celular do **Home In Work**, que conecta **clientes** a **profissionais
   5 ordens e rolagem infinita
 - Perfil do profissional com selo de verificado, cidades e bairros onde atende, serviços, fotos e
   avaliações (com as respostas do profissional); favoritos com o coração
-- Pedido escolhendo um horário livre da agenda do profissional; orçamento para aceitar ou recusar
+- Pedido escolhendo o dia num calendário (só os dias livres do profissional) e o horário; orçamento para aceitar ou recusar
 - Pagamento protegido, código de início, confirmação, contestação com fotos e avaliação
 - Chat do pedido com fotos; avisos no sininho e por push
 
 **Para quem oferece serviços**
 - Anunciar serviços (inclusive "sob orçamento"), com fotos de trabalhos feitos
-- Onde atendo (cidades e bairros), minha agenda (dias, horários e folgas)
+- Onde atendo (cidades e bairros), minha agenda (calendário: toque nos dias em que atende)
 - Mandar orçamento; responder às avaliações
 - Meu painel: ganhos de 6 meses, a receber, pedidos esperando, nota e visitas ao perfil
 
