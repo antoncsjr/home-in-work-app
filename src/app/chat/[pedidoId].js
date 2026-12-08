@@ -70,7 +70,7 @@ export default function TelaChat() {
     // Chegou mensagem da outra pessoa sem ler? Marca como lida (eu estou vendo)
     if (lista.some((m) => m.autor_id !== usuario.id && !m.lida_em)) {
       await marcarMensagensComoLidas(chamarLogado, pedidoId);
-      atualizarNaoLidas(); // some a bolinha da aba Pedidos
+      atualizarNaoLidas(); // some a bolinha da aba Serviços
     }
   }, [chamarLogado, pedidoId, usuario.id, atualizarNaoLidas]);
 
