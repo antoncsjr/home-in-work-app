@@ -20,10 +20,11 @@ import {
 } from 'react-native';
 
 import {
-  buscarServico, criarPedido, ErroDaApi, horariosLivres, verPedido,
+  buscarServico, criarPedido, ErroDaApi, horariosLivres, mandarFotosDoPedido, verPedido,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import Calendario, { deTexto, paraTexto } from '../../componentes/Calendario';
+import SeletorDeFotos from '../../componentes/SeletorDeFotos';
 import { CORES } from '../../config';
 import { textoDuracao } from '../../duracao';
 import {
@@ -57,6 +58,8 @@ export default function TelaNovoPedido() {
   const [hora, setHora] = useState(null);
   const [endereco, setEndereco] = useState('');
   const [observacoes, setObservacoes] = useState('');
+  // Fotos do que precisa ser feito (opcional, até 3): ficam no celular até confirmar
+  const [fotos, setFotos] = useState([]);
   const [etapa, setEtapa] = useState('formulario');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -129,6 +132,9 @@ export default function TelaNovoPedido() {
         endereco: endereco.trim(),
         observacoes: observacoes.trim() || null,
       });
+      // As fotos vão depois (o pedido é JSON; as fotos, arquivo). Se falharem,
+      // o pedido já existe: a pessoa pode mandar de novo pela tela do pedido.
+      if (fotos.length) await mandarFotosDoPedido(chamarLogado, pedido.id, fotos).catch(() => {});
       // replace (e não push): ao apertar "voltar" no pedido criado, a pessoa
       // não deve cair de novo no formulário e criar um pedido repetido
       router.replace(`/pedido/${pedido.id}`);
@@ -182,6 +188,12 @@ export default function TelaNovoPedido() {
           <Text style={estilos.cinza}>Onde</Text>
           <Text style={[estilos.valor, { flexShrink: 1, textAlign: 'right' }]}>{endereco.trim()}</Text>
         </View>
+        {fotos.length ? (
+          <View style={estilos.linha}>
+            <Text style={estilos.cinza}>Fotos</Text>
+            <Text style={estilos.valor}>{fotos.length}</Text>
+          </View>
+        ) : null}
         {observacoes.trim() ? (
           <View style={estilos.linha}>
             <Text style={estilos.cinza}>Observações</Text>
@@ -306,6 +318,13 @@ export default function TelaNovoPedido() {
           accessibilityLabel="Observações para o profissional"
           multiline
         />
+
+        <Text style={estilos.secao}>Fotos (opcional)</Text>
+        <SeletorDeFotos fotos={fotos} setFotos={setFotos} maximo={3} />
+        <Text style={estilos.dica}>
+          Mostre o que precisa ser feito: ajuda o profissional a entender e a dar um valor certo.
+          Só ele vê as fotos.
+        </Text>
 
         {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
 
