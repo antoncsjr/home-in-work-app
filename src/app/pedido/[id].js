@@ -6,14 +6,15 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
 import {
-  contestarPedido, ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, verPedido,
+  ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
+import FotoProtegida from '../../componentes/FotoProtegida';
 import { CORES } from '../../config';
 import { cidadeEEstado, mesmoLugar } from '../../estados';
 import {
@@ -38,8 +39,7 @@ export default function TelaDetalhePedido() {
   const [erro, setErro] = useState('');
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
   const [codigo, setCodigo] = useState('');
-  const [contestando, setContestando] = useState(false); // caixa do motivo aberta?
-  const [motivo, setMotivo] = useState('');
+  const [fotoAberta, setFotoAberta] = useState(null); // foto da contestação em tela cheia
 
   const carregar = useCallback(() => {
     verPedido(chamarLogado, id)
@@ -110,15 +110,6 @@ export default function TelaDetalhePedido() {
     } finally {
       setMudando(null);
       carregar();
-    }
-  }
-
-  async function enviarContestacao() {
-    const deuCerto = await rodar('contestar', () => contestarPedido(chamarLogado, pedido.id, motivo.trim()),
-      'Não foi possível enviar a contestação.');
-    if (deuCerto) {
-      setContestando(false);
-      setMotivo('');
     }
   }
 
@@ -270,10 +261,25 @@ export default function TelaDetalhePedido() {
         <View style={[estilos.cartao, estilos.cartaoAlerta]}>
           <Text style={estilos.tituloCartao}>Serviço contestado pelo cliente</Text>
           <Text style={estilos.motivo}>“{pedido.motivo_contestacao}”</Text>
+          {/* Fotos-prova: privadas, só os dois veem (a API exige login para entregar) */}
+          {pedido.fotos_contestacao?.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.fotosProva}>
+              {pedido.fotos_contestacao.map((foto, i) => (
+                <Pressable
+                  key={foto.id}
+                  onPress={() => setFotoAberta(foto.url)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Foto ${i + 1} do problema. Toque para ampliar`}
+                >
+                  <FotoProtegida url={foto.url} style={estilos.fotoProva} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
           <Text style={estilos.explicacao}>
             O pagamento fica retido até resolver. Conversem pelo chat: se der certo, o cliente confirma a
             conclusão; se não, o profissional pode devolver o pagamento. Sem acordo, nossa equipe analisa
-            os horários registrados, o motivo e a conversa.
+            os horários registrados, o motivo, as fotos e a conversa.
           </Text>
         </View>
       ) : null}
@@ -383,50 +389,16 @@ export default function TelaDetalhePedido() {
       ))}
 
       {/* CLIENTE, aguardando confirmação: contar um problema (com motivo obrigatório) */}
+      {/* A contestação abre numa tela própria: texto detalhado + fotos do problema */}
       {!souPrestador && pedido.status === 'aguardando_confirmacao' ? (
-        contestando ? (
-          <View style={[estilos.cartao, estilos.cartaoAlerta]}>
-            <Text style={estilos.tituloCartao}>O que não ficou certo?</Text>
-            <Text style={estilos.explicacao}>
-              Explique com detalhes. O pagamento fica retido enquanto vocês resolvem.
-            </Text>
-            <TextInput
-              style={estilos.campoMotivo}
-              value={motivo}
-              onChangeText={setMotivo}
-              multiline
-              maxLength={1000}
-              placeholder="Ex.: a tomada da cozinha continua sem funcionar"
-              placeholderTextColor={CORES.textoSecundario}
-              accessibilityLabel="Motivo da contestação"
-            />
-            <Pressable
-              style={({ pressed }) => [estilos.botaoPerigoso, (motivo.trim().length < 10 || ocupado) && estilos.desligado, pressed && { opacity: 0.85 }]}
-              onPress={enviarContestacao}
-              disabled={motivo.trim().length < 10 || ocupado}
-              accessibilityRole="button"
-            >
-              {mudando === 'contestar'
-                ? <ActivityIndicator color={CORES.erro} />
-                : <Text style={estilos.textoPerigoso}>Enviar contestação</Text>}
-            </Pressable>
-            {motivo.trim().length < 10 ? (
-              <Text style={estilos.nota}>Escreva pelo menos 10 letras.</Text>
-            ) : null}
-            <Pressable onPress={() => setContestando(false)} accessibilityRole="button">
-              <Text style={[estilos.link, { textAlign: 'center' }]}>Voltar</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [estilos.botaoPerigoso, pressed && { opacity: 0.85 }]}
-            onPress={() => setContestando(true)}
-            disabled={ocupado}
-            accessibilityRole="button"
-          >
-            <Text style={estilos.textoPerigoso}>Tenho um problema com o serviço</Text>
-          </Pressable>
-        )
+        <Pressable
+          style={({ pressed }) => [estilos.botaoPerigoso, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push(`/contestar/${pedido.id}`)}
+          disabled={ocupado}
+          accessibilityRole="button"
+        >
+          <Text style={estilos.textoPerigoso}>Tenho um problema com o serviço</Text>
+        </Pressable>
       ) : null}
 
       {STATUS_FINAIS.includes(pedido.status) ? null : (
@@ -434,6 +406,18 @@ export default function TelaDetalhePedido() {
           Esta tela se atualiza sozinha.
         </Text>
       )}
+
+      {/* Foto da contestação em tela cheia: toque em qualquer lugar para fechar */}
+      <Modal visible={fotoAberta !== null} transparent animationType="fade" onRequestClose={() => setFotoAberta(null)}>
+        <Pressable
+          style={estilos.fundoFoto}
+          onPress={() => setFotoAberta(null)}
+          accessibilityRole="button"
+          accessibilityLabel="Fechar foto"
+        >
+          {fotoAberta ? <FotoProtegida url={fotoAberta} style={estilos.fotoCheia} resizeMode="contain" /> : null}
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -509,6 +493,10 @@ const estilos = StyleSheet.create({
     fontSize: 32, fontWeight: '700', textAlign: 'center', letterSpacing: 10, paddingVertical: 10,
     color: CORES.texto,
   },
+  fotosProva: { gap: 8, marginVertical: 10 },
+  fotoProva: { width: 88, height: 88, borderRadius: 10, backgroundColor: CORES.borda },
+  fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
+  fotoCheia: { width: '100%', height: '80%' },
   campoMotivo: {
     backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     fontSize: 15, minHeight: 100, padding: 12, textAlignVertical: 'top', color: CORES.texto,
