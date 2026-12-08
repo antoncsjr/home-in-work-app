@@ -8,15 +8,17 @@ import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  enviarMensagem, ErroDaApi, listarMensagens, marcarMensagensComoLidas, verPedido,
+  enviarFotoNoChat, enviarMensagem, ErroDaApi, listarMensagens, marcarMensagensComoLidas, verPedido,
 } from '../../api';
+import FotoProtegida from '../../componentes/FotoProtegida';
 import { CORES } from '../../config';
 import { dataDaApi, horaDaMensagem } from '../../formatar';
+import { escolherFoto, SemPermissaoDeCamera } from '../../imagens';
 import { useNaoLidas } from '../../naoLidas';
 import { useSessao } from '../../sessao';
 
@@ -45,6 +47,7 @@ export default function TelaChat() {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [fotoAberta, setFotoAberta] = useState(null); // url da foto em tela cheia
 
   // Guardamos a lista também num ref: o "relógio" do polling precisa ler a
   // versão MAIS NOVA dela (um useState lido dentro do setInterval ficaria velho)
@@ -110,6 +113,32 @@ export default function TelaChat() {
     }
   }
 
+  // Foto: galeria ou câmera (o iPhone pergunta). A legenda é o que estiver escrito na caixa.
+  function perguntarFoto() {
+    Alert.alert('Mandar foto', 'Só você e a outra pessoa do pedido veem.', [
+      { text: 'Tirar foto', onPress: () => mandarFoto(true) },
+      { text: 'Escolher da galeria', onPress: () => mandarFoto(false) },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  }
+
+  async function mandarFoto(camera) {
+    setErro('');
+    try {
+      const foto = await escolherFoto({ camera, aoPreparar: () => setEnviando(true) });
+      if (!foto) return;
+      setEnviando(true);
+      const nova = await enviarFotoNoChat(chamarLogado, pedidoId, foto, texto.trim());
+      guardar(juntar(mensagensRef.current, [nova]));
+      setTexto('');
+    } catch (e) {
+      setErro(e instanceof SemPermissaoDeCamera || e instanceof ErroDaApi
+        ? e.message : 'Não foi possível mandar a foto.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   if (carregando) {
     return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
@@ -147,7 +176,9 @@ export default function TelaChat() {
             </Text>
           ) : null
         }
-        renderItem={({ item }) => <Balao mensagem={item} minha={item.autor_id === usuario.id} />}
+        renderItem={({ item }) => (
+          <Balao mensagem={item} minha={item.autor_id === usuario.id} aoAbrirFoto={setFotoAberta} />
+        )}
       />
 
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
@@ -160,6 +191,16 @@ export default function TelaChat() {
         </View>
       ) : (
         <View style={[estilos.barra, { paddingBottom: margens.bottom + 8 }]}>
+          <Pressable
+            onPress={perguntarFoto}
+            disabled={enviando}
+            hitSlop={8}
+            style={{ paddingBottom: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Mandar foto"
+          >
+            <Ionicons name="camera-outline" size={26} color={CORES.primaria} />
+          </Pressable>
           <TextInput
             style={estilos.entrada}
             value={texto}
@@ -181,15 +222,28 @@ export default function TelaChat() {
           </Pressable>
         </View>
       )}
+      {/* Foto em tela cheia: toque em qualquer lugar para fechar */}
+      <Modal visible={fotoAberta !== null} transparent animationType="fade" onRequestClose={() => setFotoAberta(null)}>
+        <Pressable style={estilos.fundoFoto} onPress={() => setFotoAberta(null)} accessibilityLabel="Fechar foto">
+          {fotoAberta ? <FotoProtegida url={fotoAberta} style={estilos.fotoCheia} resizeMode="contain" /> : null}
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
 // Um balão: as minhas à direita (verde), as da outra pessoa à esquerda (cinza)
-function Balao({ mensagem, minha }) {
+function Balao({ mensagem, minha, aoAbrirFoto }) {
   return (
     <View style={[estilos.balao, minha ? estilos.balaoMeu : estilos.balaoDele]}>
-      <Text style={[estilos.textoBalao, minha && { color: '#FFFFFF' }]}>{mensagem.texto}</Text>
+      {mensagem.foto_url ? (
+        <Pressable onPress={() => aoAbrirFoto(mensagem.foto_url)} accessibilityRole="imagebutton" accessibilityLabel="Abrir foto">
+          <FotoProtegida url={mensagem.foto_url} style={estilos.fotoBalao} />
+        </Pressable>
+      ) : null}
+      {mensagem.texto ? (
+        <Text style={[estilos.textoBalao, minha && { color: '#FFFFFF' }]}>{mensagem.texto}</Text>
+      ) : null}
       <Text style={[estilos.hora, minha && { color: 'rgba(255,255,255,0.8)' }]}>
         {horaDaMensagem(dataDaApi(mensagem.enviada_em))}
         {/* ✓ = enviada; ✓✓ = a outra pessoa já leu (só nas minhas) */}
@@ -208,6 +262,9 @@ const estilos = StyleSheet.create({
   lista: { padding: 12, gap: 6 },
   dica: { textAlign: 'center', color: CORES.textoSecundario, fontSize: 14, lineHeight: 20, marginVertical: 24, paddingHorizontal: 16 },
   balao: { maxWidth: '80%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
+  fotoBalao: { width: 220, height: 220, borderRadius: 12, marginBottom: 4, backgroundColor: CORES.borda },
+  fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
+  fotoCheia: { width: '100%', height: '80%' },
   balaoMeu: { alignSelf: 'flex-end', backgroundColor: CORES.primaria, borderBottomRightRadius: 4 },
   balaoDele: { alignSelf: 'flex-start', backgroundColor: '#F0F0F0', borderBottomLeftRadius: 4 },
   textoBalao: { fontSize: 16, color: CORES.texto, lineHeight: 21 },
