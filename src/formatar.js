@@ -10,6 +10,11 @@ export function calcularRecebimento(preco, percentual) {
   return { taxa: taxa / 100, recebe: (centavos - taxa) / 100 };
 }
 
+// Plural certo: contar(1, 'avaliação', 'avaliações') -> "1 avaliação"; contar(3, ...) -> "3 avaliações"
+export function contar(numero, singular, plural) {
+  return `${numero} ${numero === 1 ? singular : plural}`;
+}
+
 export function formatarPreco(preco) {
   const [inteiro, centavos] = Number(preco).toFixed(2).split('.');
   // Coloca ponto a cada 3 dígitos: 1500 -> 1.500

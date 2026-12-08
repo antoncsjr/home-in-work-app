@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 
 import { ErroDaApi, verPainel } from '../../api';
-import { CORES } from '../../config';
-import { formatarNota, formatarPreco } from '../../formatar';
+import { CORES, MODO_ESCURO } from '../../config';
+import { contar, formatarNota, formatarPreco } from '../../formatar';
 import { useSessao } from '../../sessao';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -63,7 +63,7 @@ export default function TelaPainel() {
         <Text style={estilos.rotulo}>Ganhos neste mês</Text>
         <Text style={estilos.numeroGrande}>{formatarPreco(mesAtual.ganhos)}</Text>
         <Text style={estilos.cinza}>
-          {mesAtual.servicos_concluidos === 1 ? '1 serviço concluído' : `${mesAtual.servicos_concluidos} serviços concluídos`}
+          {contar(mesAtual.servicos_concluidos, 'serviço concluído', 'serviços concluídos')}
           {' · já sem a taxa do app'}
         </Text>
 
@@ -155,7 +155,8 @@ const estilos = StyleSheet.create({
     height: ALTURA_GRAFICO + 24, marginTop: 14,
   },
   colunaGrafico: { flex: 1, alignItems: 'center', gap: 4 },
-  barra: { width: 22, borderRadius: 6, backgroundColor: CORES.primaria },
+  // Meses passados num tom apagado e o mês atual em dourado (assim ele se destaca nos dois temas)
+  barra: { width: 22, borderRadius: 6, backgroundColor: MODO_ESCURO ? CORES.textoSecundario : CORES.primaria },
   mes: { fontSize: 12, color: CORES.textoSecundario },
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   celula: { width: '47.5%' },

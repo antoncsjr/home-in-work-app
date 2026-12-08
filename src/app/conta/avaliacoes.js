@@ -9,7 +9,9 @@ import {
 
 import { avaliacoesDoPrestador, ErroDaApi, responderAvaliacao } from '../../api';
 import { CORES } from '../../config';
-import { dataDaApi, formatarNota, tempoAtras } from '../../formatar';
+import {
+  contar, dataDaApi, formatarNota, tempoAtras,
+} from '../../formatar';
 import { useSessao } from '../../sessao';
 
 const LIMITE = 1000; // o mesmo da API
@@ -65,7 +67,7 @@ export default function TelaMinhasAvaliacoes() {
         ListHeaderComponent={(
           <Text style={estilos.resumo}>
             {dados.total === 0 ? 'Você ainda não recebeu avaliações.'
-              : `★ ${formatarNota(dados.media)} · ${dados.total} avaliações`}
+              : `★ ${formatarNota(dados.media)} · ${contar(dados.total, 'avaliação', 'avaliações')}`}
           </Text>
         )}
         renderItem={({ item }) => (
