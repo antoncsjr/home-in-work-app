@@ -528,6 +528,13 @@ export function contestarPedido(chamarLogado, id, motivo, fotos) {
   return chamarLogado(`/pedidos/${id}/contestar`, { method: 'POST', body: formulario });
 }
 
+// Fotos do que precisa ser feito (o cliente manda depois de criar o pedido, até 3)
+export function mandarFotosDoPedido(chamarLogado, id, fotos) {
+  const formulario = new FormData();
+  fotos.forEach((foto, i) => formulario.append('fotos', { ...foto, name: `pedido-${i + 1}.jpg` }));
+  return chamarLogado(`/pedidos/${id}/fotos`, { method: 'POST', body: formulario });
+}
+
 // ---------- Orçamento (pedido pendente) ----------
 // O profissional propõe um valor e explica o que inclui. Mandar de novo substitui.
 export function enviarOrcamento(chamarLogado, pedidoId, valor, descricao) {
