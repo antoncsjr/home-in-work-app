@@ -31,15 +31,27 @@ function corDeTexto(cor) {
 // ACOES[tipo do usuário][status atual] = botões que essa pessoa pode apertar.
 // "perigosa: true" = botão vermelho e pede confirmação (não tem volta).
 // "pergunta" = botão normal, mas também pede confirmação com esse texto.
+// "motivo" = em vez da confirmação simples, abre a janela que pede o motivo
+//   (JanelaMotivo): chips prontos + texto livre. "obrigatorio" = precisa explicar.
 //
 // Repare no que NÃO está aqui:
 // - "Iniciar serviço" do prestador: agora ele precisa digitar o código do cliente
 //   (tela do pedido, caixa própria), não é um botão simples.
 // - "Concluir" do prestador: ele só avisa que terminou; quem confirma é o cliente.
+const CLIENTE_CANCELA = {
+  novo: 'cancelado',
+  rotulo: 'Cancelar pedido',
+  perigosa: true,
+  motivo: {
+    explicacao: 'Se quiser, conte o porquê ao profissional.',
+    opcoes: ['Não preciso mais', 'Encontrei outro profissional', 'Não posso nesse dia', 'O valor ficou alto'],
+  },
+};
+
 export const ACOES = {
   cliente: {
-    pendente: [{ novo: 'cancelado', rotulo: 'Cancelar pedido', perigosa: true }],
-    aceito: [{ novo: 'cancelado', rotulo: 'Cancelar pedido', perigosa: true }],
+    pendente: [CLIENTE_CANCELA],
+    aceito: [CLIENTE_CANCELA],
     aguardando_confirmacao: [{
       novo: 'concluido',
       rotulo: 'Confirmar: o serviço ficou pronto',
@@ -54,8 +66,27 @@ export const ACOES = {
   prestador: {
     pendente: [
       { novo: 'aceito', rotulo: 'Aceitar pedido' },
-      { novo: 'recusado', rotulo: 'Recusar', perigosa: true },
+      {
+        novo: 'recusado',
+        rotulo: 'Recusar',
+        perigosa: true,
+        motivo: {
+          explicacao: 'Contar o porquê ajuda o cliente a procurar outro profissional.',
+          opcoes: ['Não tenho horário nesse dia', 'Não atendo nessa região', 'Não faço esse tipo de serviço'],
+        },
+      },
     ],
+    // Imprevisto depois de aceitar: o cliente contava com ele, então o motivo é obrigatório
+    aceito: [{
+      novo: 'cancelado',
+      rotulo: 'Não vou poder ir',
+      perigosa: true,
+      motivo: {
+        obrigatorio: true,
+        explicacao: 'O cliente será avisado na hora e, se já pagou, o dinheiro volta para ele.',
+        opcoes: ['Fiquei doente', 'Imprevisto de família', 'Problema com o transporte', 'Faltou material'],
+      },
+    }],
     em_andamento: [{
       novo: 'aguardando_confirmacao',
       rotulo: 'Terminei o serviço',

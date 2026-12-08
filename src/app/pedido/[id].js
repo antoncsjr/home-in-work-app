@@ -18,6 +18,7 @@ import {
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import FotoProtegida from '../../componentes/FotoProtegida';
+import JanelaMotivo from '../../componentes/JanelaMotivo';
 import { CORES } from '../../config';
 import { textoDuracao } from '../../duracao';
 import { cidadeEEstado, mesmoLugar } from '../../estados';
@@ -43,6 +44,8 @@ export default function TelaDetalhePedido() {
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState('');
   const [mudando, setMudando] = useState(null); // qual botão está "carregando"
+  // Recusar/cancelar: a ação esperando o motivo (a janela fica aberta enquanto não for null)
+  const [acaoComMotivo, setAcaoComMotivo] = useState(null);
   const [codigo, setCodigo] = useState('');
   // O intermediador (Asaas) pede o CPF no primeiro pagamento: o campo só aparece quando a API pede
   const [pedirCpf, setPedirCpf] = useState(false);
@@ -88,7 +91,15 @@ export default function TelaDetalhePedido() {
       'Não foi possível atualizar o pedido.');
   }
 
+  function confirmarComMotivo(motivo) {
+    const acao = acaoComMotivo;
+    setAcaoComMotivo(null);
+    return rodar(acao.novo, () => mudarStatusDoPedido(chamarLogado, pedido.id, acao.novo, motivo),
+      'Não foi possível atualizar o pedido.');
+  }
+
   function aoApertar(acao) {
+    if (acao.motivo) return setAcaoComMotivo(acao);
     if (!acao.perigosa && !acao.pergunta) return executar(acao);
     // Ações importantes pedem confirmação, para evitar um toque sem querer
     Alert.alert(acao.rotulo, acao.pergunta ?? 'Tem certeza? Isso não pode ser desfeito.', [
@@ -175,6 +186,26 @@ export default function TelaDetalhePedido() {
       <EtiquetaStatus status={pedido.status} />
       <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
       <Text style={estilos.cinza}>Pedido nº {pedido.id}</Text>
+
+      {/* Recusado/cancelado com motivo: quem foi e por quê */}
+      {pedido.motivo_cancelamento && ['recusado', 'cancelado'].includes(pedido.status) ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>
+            {pedido.cancelado_por === papel
+              ? 'O motivo que você deu'
+              : `Por que ${primeiroNome} ${pedido.status === 'recusado' ? 'recusou' : 'cancelou'}`}
+          </Text>
+          <Text style={estilos.motivo}>“{pedido.motivo_cancelamento}”</Text>
+          {pedido.cancelado_por === 'prestador' && !souPrestador && pedido.status === 'cancelado' ? (
+            <Text style={estilos.explicacao}>
+              {['retido', 'devolvido'].includes(pedido.pagamento?.status)
+                ? 'O seu pagamento é devolvido. '
+                : ''}
+              Você pode procurar outro profissional na busca.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* PRESTADOR: aviso quando o cliente é de outra cidade/estado */}
       {clienteDeOutroLugar && localCliente && !STATUS_FINAIS.includes(pedido.status) ? (
@@ -702,6 +733,17 @@ export default function TelaDetalhePedido() {
           Esta tela se atualiza sozinha.
         </Text>
       )}
+
+      <JanelaMotivo
+        visivel={acaoComMotivo !== null}
+        titulo={acaoComMotivo?.rotulo ?? ''}
+        explicacao={acaoComMotivo?.motivo.explicacao}
+        motivos={acaoComMotivo?.motivo.opcoes}
+        obrigatorio={acaoComMotivo?.motivo.obrigatorio}
+        rotuloConfirmar={acaoComMotivo?.novo === 'recusado' ? 'Recusar pedido' : 'Cancelar pedido'}
+        aoConfirmar={confirmarComMotivo}
+        aoFechar={() => setAcaoComMotivo(null)}
+      />
 
       {/* Foto da contestação em tela cheia: toque em qualquer lugar para fechar */}
       <Modal visible={fotoAberta !== null} transparent animationType="fade" onRequestClose={() => setFotoAberta(null)}>
