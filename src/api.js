@@ -358,6 +358,33 @@ export function responderContestacao(chamarLogado, id, resposta, fotos) {
   return chamarLogado(`/pedidos/${id}/responder-contestacao`, { method: 'POST', body: formulario });
 }
 
+// ---------- Segurança: denunciar e bloquear ----------
+
+// Avisa a equipe sobre alguém. motivo: um da lista (golpe, assedio...);
+// descricao: o que aconteceu (mínimo 20 caracteres); pedidoId: opcional.
+// A pessoa denunciada nunca fica sabendo quem denunciou.
+export function denunciarUsuario(chamarLogado, usuarioId, { motivo, descricao, pedidoId }) {
+  return chamarLogado(`/usuarios/${usuarioId}/denunciar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motivo, descricao, pedido_id: pedidoId ?? null }),
+  });
+}
+
+// [{ usuario_id, nome, bloqueado_em }]
+export function listarBloqueios(chamarLogado) {
+  return chamarLogado('/me/bloqueios');
+}
+
+// Bloqueio vale para os dois lados: sem pedidos novos e sem mensagens entre vocês
+export function bloquearUsuario(chamarLogado, usuarioId) {
+  return chamarLogado(`/me/bloqueios/${usuarioId}`, { method: 'PUT' });
+}
+
+export function desbloquearUsuario(chamarLogado, usuarioId) {
+  return chamarLogado(`/me/bloqueios/${usuarioId}`, { method: 'DELETE' });
+}
+
 // Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo
 export function urlDaImagem(caminho) {
   return caminho ? `${API_URL}${caminho}` : null;

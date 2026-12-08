@@ -1,6 +1,7 @@
 // Perfil do prestador ("/prestador/7"). O [id] no nome do arquivo vira um
 // parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
 // Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,6 +15,7 @@ import { cidadeEEstado } from '../../estados';
 import {
   formatarNota, formatarPontoForte, formatarPreco, formatarUnidade,
 } from '../../formatar';
+import { abrirMenuDeSeguranca } from '../../seguranca';
 import { useSessao } from '../../sessao';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -25,7 +27,7 @@ function desdeQuando(data) {
 
 export default function TelaPerfilPrestador() {
   const { id } = useLocalSearchParams();
-  const { usuario } = useSessao();
+  const { usuario, chamarLogado } = useSessao();
   const router = useRouter();
   // Cada foto do álbum ocupa a largura do cartão:
   // tela - margens da tela (20+20) - espaço interno do cartão (14+14) - borda (1+1)
@@ -134,6 +136,21 @@ export default function TelaPerfilPrestador() {
           <Text style={estilos.cinzaPequeno}>{avaliacao.autor.nome}</Text>
         </View>
       ))}
+
+      {/* Segurança: discreto, no fim da página (como nos outros apps), mas sempre à mão.
+          Não aparece no próprio perfil: ninguém denuncia ou bloqueia a si mesmo. */}
+      {usuario.id !== perfil.id ? (
+        <Pressable
+          style={({ pressed }) => [estilos.linkSeguranca, pressed && { opacity: 0.6 }]}
+          onPress={() => abrirMenuDeSeguranca({
+            pessoa: { id: perfil.id, nome: perfil.nome }, router, chamarLogado, aoBloquear: () => router.back(),
+          })}
+          accessibilityRole="button"
+        >
+          <Ionicons name="flag-outline" size={16} color={CORES.textoSecundario} />
+          <Text style={estilos.textoSeguranca}>Denunciar ou bloquear</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -170,4 +187,8 @@ const estilos = StyleSheet.create({
   textoBotaoPedir: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
   erro: { color: CORES.erro, fontSize: 15 },
+  linkSeguranca: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28, paddingVertical: 10,
+  },
+  textoSeguranca: { fontSize: 14, color: CORES.textoSecundario },
 });
