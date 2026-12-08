@@ -132,7 +132,7 @@ const estilos = StyleSheet.create({
   titulo: { fontSize: 22, fontWeight: '700', color: CORES.texto, textAlign: 'center', marginTop: 8 },
   estrelas: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 20 },
   estrela: { fontSize: 44, color: CORES.borda },
-  estrelaAcesa: { color: '#EF9F27' },
+  estrelaAcesa: { color: CORES.dourado },
   textoNota: { textAlign: 'center', fontSize: 16, color: CORES.textoSecundario, marginTop: 6 },
   secao: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

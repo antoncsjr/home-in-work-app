@@ -586,7 +586,7 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center',
   },
   textoBolinha: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  estrelas: { fontSize: 20, color: '#EF9F27' },
+  estrelas: { fontSize: 20, color: CORES.dourado },
   comentario: { fontSize: 15, color: CORES.texto, lineHeight: 21, marginTop: 4 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },
   botao: {

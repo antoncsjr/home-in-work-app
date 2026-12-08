@@ -45,7 +45,7 @@ const estilos = StyleSheet.create({
   },
   titulo: { fontSize: 15, fontWeight: '600', color: CORES.texto },
   detalhe: { fontSize: 13, color: CORES.textoSecundario, marginTop: 2 },
-  estrela: { color: '#BA7517', fontWeight: '600' },
+  estrela: { color: CORES.douradoEscuro, fontWeight: '600' },
   preco: { fontSize: 15, fontWeight: '700', color: CORES.texto },
   unidade: { fontSize: 12, color: CORES.textoSecundario },
 });

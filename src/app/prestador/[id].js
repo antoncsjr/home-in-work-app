@@ -161,7 +161,7 @@ const estilos = StyleSheet.create({
   cabecalho: { alignItems: 'center', gap: 4, marginBottom: 16 },
   nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
   notaLinha: { fontSize: 15, marginTop: 4 },
-  estrela: { color: '#BA7517', fontWeight: '600' },
+  estrela: { color: CORES.douradoEscuro, fontWeight: '600' },
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   cinzaCentro: { fontSize: 14, color: CORES.textoSecundario, textAlign: 'center' },
   cinzaPequeno: { fontSize: 12, color: CORES.textoSecundario, marginTop: 4 },
