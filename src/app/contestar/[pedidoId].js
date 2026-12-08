@@ -1,39 +1,79 @@
-// "Contar um problema" ("/contestar/5"): o cliente contesta o "terminei" do prestador.
+// Contestação com provas, nos DOIS lados ("/contestar/5"):
 //
-// Contestar SEGURA o pagamento do prestador, então precisa de provas:
-//   - um texto bem explicado (mínimo 30 caracteres): o que, onde, como ficou;
-//   - de 1 a 5 FOTOS do problema (da câmera, na hora, ou da galeria).
-// As fotos são privadas: só o cliente e o prestador deste pedido veem.
-// A API confere tudo de novo (nunca confiamos só no app).
+// - CLIENTE ("/contestar/5"): contesta o "terminei" do prestador. Isso SEGURA o
+//   pagamento, então precisa de provas: texto bem explicado (mínimo 30
+//   caracteres) e de 1 a 5 FOTOS do problema.
+// - PRESTADOR ("/contestar/5?responder=1"): responde à contestação UMA vez, com
+//   a versão dele (mínimo 30 caracteres) e até 5 fotos opcionais.
+//
+// É a mesma tela nos dois casos (o formulário é igual); só mudam os textos e se
+// a foto é obrigatória. As fotos são privadas: só o cliente e o prestador deste
+// pedido veem. A API confere tudo de novo (nunca confiamos só no app).
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { contestarPedido, ErroDaApi } from '../../api';
+import { contestarPedido, ErroDaApi, responderContestacao } from '../../api';
 import { CORES } from '../../config';
 import { escolherFoto, SemPermissaoDeCamera } from '../../imagens';
 import { useSessao } from '../../sessao';
 
-const MOTIVO_MINIMO = 30; // as mesmas regras da API
-const MOTIVO_MAXIMO = 2000;
+const TEXTO_MINIMO = 30; // as mesmas regras da API
+const TEXTO_MAXIMO = 2000;
 const MAXIMO_FOTOS = 5;
 
+// Tudo o que muda entre "contestar" (cliente) e "responder" (prestador)
+const MODOS = {
+  contestar: {
+    tituloTela: 'Contar um problema',
+    titulo: 'O que não ficou certo?',
+    explicacao: 'Conte com detalhes: o que não foi feito ou ficou errado, em que lugar, e como está agora. '
+      + 'Quanto mais claro, mais rápido se resolve.',
+    exemplo: 'Ex.: o chuveiro continua sem esquentar e a fiação ficou exposta na parede do banheiro.',
+    rotuloCampo: 'Explique o problema',
+    tituloFotos: 'Fotos do problema',
+    explicacaoFotos: 'Pelo menos 1 foto é obrigatória. Mostre bem o problema. Só você e o profissional veem estas fotos.',
+    minimoFotos: 1,
+    botao: 'Enviar contestação',
+    pergunta: 'Enviar contestação?',
+    detalhePergunta: 'O pagamento do profissional fica retido até vocês resolverem. Ele verá seu texto e suas fotos.',
+    enviar: contestarPedido,
+  },
+  responder: {
+    tituloTela: 'Responder à contestação',
+    titulo: 'Qual é a sua versão?',
+    explicacao: 'Explique com calma o que foi feito, o que foi combinado e como o serviço ficou. '
+      + 'Você só pode responder uma vez; depois, a conversa continua pelo chat.',
+    exemplo: 'Ex.: troquei a resistência do chuveiro e testei na frente do cliente; a fiação já estava assim antes.',
+    rotuloCampo: 'Explique a sua versão',
+    tituloFotos: 'Fotos do serviço (opcional)',
+    explicacaoFotos: 'Se tiver, mostre como o serviço ficou. Só você e o cliente veem estas fotos.',
+    minimoFotos: 0,
+    botao: 'Enviar resposta',
+    pergunta: 'Enviar resposta?',
+    detalhePergunta: 'O cliente verá seu texto e suas fotos. Depois de enviada, a resposta não pode ser mudada.',
+    enviar: responderContestacao,
+  },
+};
+
 export default function TelaContestar() {
-  const { pedidoId } = useLocalSearchParams();
+  const { pedidoId, responder } = useLocalSearchParams();
+  const modo = responder ? MODOS.responder : MODOS.contestar;
   const { chamarLogado } = useSessao();
   const router = useRouter();
-  const [motivo, setMotivo] = useState('');
+  const [texto, setTexto] = useState('');
   const [fotos, setFotos] = useState([]); // [{ uri, name, type }]
   const [preparandoFoto, setPreparandoFoto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
 
-  const tamanho = motivo.trim().replace(/\s+/g, ' ').length; // conta como a API conta
-  const faltam = Math.max(0, MOTIVO_MINIMO - tamanho);
-  const pronto = faltam === 0 && fotos.length > 0 && !enviando && !preparandoFoto;
+  const tamanho = texto.trim().replace(/\s+/g, ' ').length; // conta como a API conta
+  const faltam = Math.max(0, TEXTO_MINIMO - tamanho);
+  const faltaFoto = fotos.length < modo.minimoFotos;
+  const pronto = faltam === 0 && !faltaFoto && !enviando && !preparandoFoto;
 
   async function adicionarFoto(camera) {
     setErro('');
@@ -52,61 +92,59 @@ export default function TelaContestar() {
   }
 
   function confirmarEnvio() {
-    // Contestar tem consequência séria (segura o pagamento): pedimos confirmação
-    Alert.alert(
-      'Enviar contestação?',
-      'O pagamento do profissional fica retido até vocês resolverem. Ele verá seu texto e suas fotos.',
-      [
-        { text: 'Voltar', style: 'cancel' },
-        { text: 'Enviar', style: 'destructive', onPress: enviar },
-      ],
-    );
+    // Os dois envios têm consequência séria e não voltam atrás: pedimos confirmação
+    Alert.alert(modo.pergunta, modo.detalhePergunta, [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Enviar', style: responder ? 'default' : 'destructive', onPress: enviar },
+    ]);
   }
 
   async function enviar() {
     setErro('');
     setEnviando(true);
     try {
-      await contestarPedido(chamarLogado, pedidoId, motivo.trim(), fotos);
-      router.back(); // a tela do pedido se atualiza sozinha e mostra "contestado"
+      await modo.enviar(chamarLogado, pedidoId, texto.trim(), fotos);
+      router.back(); // a tela do pedido se atualiza sozinha e mostra o que foi enviado
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível enviar. Confira a internet e tente de novo.');
       setEnviando(false);
     }
   }
 
+  let dica = '';
+  if (faltam > 0 && faltaFoto) dica = 'Escreva um pouco mais e adicione pelo menos 1 foto.';
+  else if (faltam > 0) dica = 'Escreva um pouco mais para explicar bem.';
+  else if (faltaFoto) dica = 'Adicione pelo menos 1 foto.';
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      {/* O título do topo muda conforme quem está usando a tela */}
+      <Stack.Screen options={{ title: modo.tituloTela }} />
       <ScrollView
         style={estilos.tela}
         contentContainerStyle={estilos.conteudo}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={estilos.titulo}>O que não ficou certo?</Text>
-        <Text style={estilos.explicacao}>
-          Conte com detalhes: o que não foi feito ou ficou errado, em que lugar, e como está agora. Quanto mais
-          claro, mais rápido se resolve.
-        </Text>
+        <Text style={estilos.titulo}>{modo.titulo}</Text>
+        <Text style={estilos.explicacao}>{modo.explicacao}</Text>
 
         <TextInput
-          style={estilos.campoMotivo}
-          value={motivo}
-          onChangeText={setMotivo}
+          style={estilos.campoTexto}
+          value={texto}
+          onChangeText={setTexto}
           multiline
-          maxLength={MOTIVO_MAXIMO}
-          placeholder="Ex.: o chuveiro continua sem esquentar e a fiação ficou exposta na parede do banheiro."
+          maxLength={TEXTO_MAXIMO}
+          placeholder={modo.exemplo}
           placeholderTextColor={CORES.textoSecundario}
-          accessibilityLabel="Explique o problema"
+          accessibilityLabel={modo.rotuloCampo}
         />
         <Text style={[estilos.contador, faltam > 0 && { color: CORES.erro }]}>
-          {faltam > 0 ? `Faltam ${faltam} caracteres` : `${tamanho}/${MOTIVO_MAXIMO}`}
+          {faltam > 0 ? `Faltam ${faltam} caracteres` : `${tamanho}/${TEXTO_MAXIMO}`}
         </Text>
 
-        <Text style={estilos.subtitulo}>Fotos do problema ({fotos.length}/{MAXIMO_FOTOS})</Text>
-        <Text style={estilos.explicacao}>
-          Pelo menos 1 foto é obrigatória. Mostre bem o problema. Só você e o profissional veem estas fotos.
-        </Text>
+        <Text style={estilos.subtitulo}>{modo.tituloFotos} ({fotos.length}/{MAXIMO_FOTOS})</Text>
+        <Text style={estilos.explicacao}>{modo.explicacaoFotos}</Text>
 
         <View style={estilos.grade}>
           {fotos.map((foto, i) => (
@@ -140,21 +178,18 @@ export default function TelaContestar() {
         {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
 
         <Pressable
-          style={({ pressed }) => [estilos.botaoEnviar, !pronto && estilos.desligado, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [
+            estilos.botaoEnviar, responder && { backgroundColor: CORES.primaria },
+            !pronto && estilos.desligado, pressed && { opacity: 0.85 },
+          ]}
           onPress={confirmarEnvio}
           disabled={!pronto}
           accessibilityRole="button"
           accessibilityState={{ disabled: !pronto }}
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoEnviar}>Enviar contestação</Text>}
+          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoEnviar}>{modo.botao}</Text>}
         </Pressable>
-        {!pronto && !enviando ? (
-          <Text style={estilos.nota}>
-            {faltam > 0 && fotos.length === 0
-              ? 'Explique o problema e adicione pelo menos 1 foto.'
-              : faltam > 0 ? 'Explique um pouco mais o problema.' : 'Adicione pelo menos 1 foto.'}
-          </Text>
-        ) : null}
+        {!pronto && !enviando && dica ? <Text style={estilos.nota}>{dica}</Text> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -180,7 +215,7 @@ const estilos = StyleSheet.create({
   titulo: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginBottom: 6 },
   subtitulo: { fontSize: 17, fontWeight: '700', color: CORES.texto, marginTop: 20, marginBottom: 4 },
   explicacao: { fontSize: 14, color: CORES.textoSecundario, lineHeight: 20, marginBottom: 12 },
-  campoMotivo: {
+  campoTexto: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, padding: 14,
     minHeight: 140, fontSize: 16, color: CORES.texto, textAlignVertical: 'top',
   },
