@@ -145,6 +145,12 @@ export default function TelaPerfil() {
           <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas e denúncias" onPress={() => router.push('/equipe')} />
         ) : null}
         <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
+        <ItemMenu
+          icone={usuario.email_confirmado ? 'mail-outline' : 'mail-unread-outline'}
+          texto="E-mail"
+          detalhe={usuario.email_confirmado ? 'Trocar o e-mail de acesso' : 'Confirme seu e-mail'}
+          onPress={() => router.push('/conta/email')}
+        />
         <ItemMenu icone="lock-closed-outline" texto="Trocar senha" onPress={() => router.push('/conta/senha')} />
         <ItemMenu icone="ban-outline" texto="Pessoas bloqueadas" onPress={() => router.push('/conta/bloqueados')} />
         <ItemMenu icone="shield-checkmark-outline" texto="Privacidade e dados" detalhe="Baixar seus dados, excluir conta" onPress={() => router.push('/conta/privacidade')} ultimo />
