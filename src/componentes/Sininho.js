@@ -33,5 +33,5 @@ const estilos = StyleSheet.create({
     position: 'absolute', top: -4, right: -6, minWidth: 18, height: 18, borderRadius: 9,
     backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
   },
-  numero: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  numero: { color: CORES.sobreCor, fontSize: 11, fontWeight: '700' },
 });

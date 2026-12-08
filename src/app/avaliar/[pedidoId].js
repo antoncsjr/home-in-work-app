@@ -106,6 +106,7 @@ export default function TelaAvaliar() {
           value={comentario}
           onChangeText={setComentario}
           placeholder="Conte como foi para ajudar outros clientes"
+          accessibilityLabel="Comentário (opcional)"
           multiline
           maxLength={1000} // o mesmo limite da API
         />
@@ -119,7 +120,7 @@ export default function TelaAvaliar() {
           disabled={enviando}
           accessibilityRole="button"
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Enviar avaliação</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Enviar avaliação</Text>}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -153,5 +154,5 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16,
     alignItems: 'center', marginTop: 24,
   },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
 });

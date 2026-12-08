@@ -7,16 +7,33 @@
 //
 // Stack = telas empilhadas: abrir um perfil "empilha" por cima do Início,
 // e o botão voltar "desempilha".
-import { Stack } from 'expo-router';
+import {
+  DarkTheme, DefaultTheme, Stack, ThemeProvider,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ProvedorApresentacao, useApresentacao } from '../apresentacao';
 import { ProvedorAvisos } from '../avisos';
 import AvisoSemInternet from '../componentes/AvisoSemInternet';
-import { CORES } from '../config';
+import { CORES, MODO_ESCURO } from '../config';
 import { ProvedorNaoLidas } from '../naoLidas';
 import { ProvedorDeSessao, useSessao } from '../sessao';
+
+// Tema da navegação (cabeçalhos, fundo entre as telas, menus) com as cores do app.
+// Sem isto, no modo escuro os cabeçalhos ficariam brancos no meio do app escuro.
+const BASE = MODO_ESCURO ? DarkTheme : DefaultTheme;
+const TEMA = {
+  ...BASE,
+  colors: {
+    ...BASE.colors,
+    primary: CORES.primaria,
+    background: CORES.fundo,
+    card: CORES.fundo,
+    text: CORES.texto,
+    border: CORES.borda,
+  },
+};
 
 function Navegacao() {
   const { usuario, carregando } = useSessao();
@@ -40,8 +57,9 @@ function Navegacao() {
   const apresentar = !logado && !viuApresentacao;
   return (
     <>
-      {/* Relógio e bateria: letras brancas na apresentação (fundo azul), pretas no resto */}
-      <StatusBar style={apresentar ? 'light' : 'dark'} />
+      {/* Relógio e bateria: letras brancas na apresentação (fundo azul).
+          "auto" = letras escuras no tema claro e claras no escuro */}
+      <StatusBar style={apresentar ? 'light' : 'auto'} />
       <Stack
         screenOptions={{
           headerTintColor: CORES.primaria, // cor do botão "voltar"
@@ -121,7 +139,9 @@ export default function LayoutRaiz() {
         <ProvedorNaoLidas>
           {/* Avisos (sininho e banners): também precisa saber quem está logado */}
           <ProvedorAvisos>
-            <Navegacao />
+            <ThemeProvider value={TEMA}>
+              <Navegacao />
+            </ThemeProvider>
             {/* Por cima de tudo: aparece em qualquer tela quando a internet cai */}
             <AvisoSemInternet />
           </ProvedorAvisos>

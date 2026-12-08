@@ -71,7 +71,7 @@ export default function TelaBloqueados() {
       ListFooterComponent={
         <Text style={estilos.nota}>
           Quem você bloqueia não é avisado. Para bloquear alguém, abra o perfil ou o pedido dessa pessoa e toque em
-          "Denunciar ou bloquear".
+          “Denunciar ou bloquear”.
         </Text>
       }
       renderItem={({ item }) => (

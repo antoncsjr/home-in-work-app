@@ -322,7 +322,7 @@ export default function TelaServico() {
             value={titulo}
             onChangeText={setTitulo}
             placeholder="Ex.: Pintura de apartamento"
-            placeholderTextColor="#9A9A9A"
+            placeholderTextColor={CORES.textoSecundario}
             maxLength={120}
             multiline // título comprido quebra a linha em vez de sumir pela lateral
             accessibilityLabel="Título"
@@ -371,7 +371,7 @@ export default function TelaServico() {
           </View>
           {unidade === 'sob_orcamento' ? (
             <Text style={{ fontSize: 13, color: CORES.textoSecundario, marginTop: 8, lineHeight: 18 }}>
-              O preço acima vira só uma referência ("a partir de"). Em cada pedido você manda um orçamento com o
+              O preço acima vira só uma referência (“a partir de”). Em cada pedido você manda um orçamento com o
               valor certo, e o cliente aceita.
             </Text>
           ) : null}
@@ -402,7 +402,7 @@ export default function TelaServico() {
             accessibilityRole="button"
           >
             {salvando ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={CORES.sobreCor} />
             ) : (
               <Text style={estilos.textoBotao}>{editando ? 'Salvar alterações' : 'Criar serviço'}</Text>
             )}
@@ -468,12 +468,12 @@ const estilos = StyleSheet.create({
   },
   chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoChip: { fontSize: 14, color: CORES.texto },
-  textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
+  textoChipAtivo: { color: CORES.sobreCor, fontWeight: '600' },
   linhaAtivo: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, padding: 14, marginBottom: 16,
   },
   erro: { color: CORES.erro, marginBottom: 12 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
-  textoBotao: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
 });

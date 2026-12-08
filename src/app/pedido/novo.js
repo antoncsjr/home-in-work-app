@@ -52,7 +52,7 @@ export default function TelaNovoPedido() {
   const [livres, setLivres] = useState(null);
 
   // useMemo: calcula a lista de dias uma vez só, e não a cada redesenho
-  const diasPadrao = useMemo(proximosDias, []);
+  const diasPadrao = useMemo(() => proximosDias(), []);
 
   useEffect(() => {
     buscarServico(servicoId)
@@ -182,7 +182,7 @@ export default function TelaNovoPedido() {
           disabled={enviando}
           accessibilityRole="button"
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Confirmar pedido</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Confirmar pedido</Text>}
         </Pressable>
         <Pressable style={estilos.botaoSecundario} onPress={() => setEtapa('formulario')} accessibilityRole="button">
           <Text style={estilos.textoSecundario}>Voltar e alterar</Text>
@@ -252,6 +252,7 @@ export default function TelaNovoPedido() {
           value={endereco}
           onChangeText={setEndereco}
           placeholder="Rua, número, bairro"
+          accessibilityLabel="Endereço do serviço"
           autoComplete="street-address"
           textContentType="fullStreetAddress"
         />
@@ -264,6 +265,7 @@ export default function TelaNovoPedido() {
           value={observacoes}
           onChangeText={setObservacoes}
           placeholder="Ex.: o chuveiro fica no banheiro do 2º andar"
+          accessibilityLabel="Observações para o profissional"
           multiline
         />
 
@@ -305,7 +307,7 @@ const estilos = StyleSheet.create({
   },
   textoHorario: { fontSize: 15, color: CORES.texto },
   ativo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
-  textoAtivo: { color: '#FFFFFF' },
+  textoAtivo: { color: CORES.sobreCor },
   campo: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16,
@@ -316,7 +318,7 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16,
     alignItems: 'center', marginTop: 24,
   },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   botaoSecundario: { alignItems: 'center', paddingVertical: 14 },
   textoSecundario: { color: CORES.primaria, fontSize: 15 },
   linha: {

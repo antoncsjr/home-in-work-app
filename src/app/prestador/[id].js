@@ -289,7 +289,7 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 13,
     alignItems: 'center', marginTop: 12,
   },
-  textoBotaoPedir: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoBotaoPedir: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
   avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
   resposta: { marginTop: 6, marginLeft: 12, padding: 10, borderRadius: 8, backgroundColor: CORES.primariaClara, gap: 2 },
   rotuloResposta: { fontSize: 13, fontWeight: '600', color: CORES.primaria },

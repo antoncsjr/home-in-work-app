@@ -24,5 +24,5 @@ const estilos = StyleSheet.create({
   },
   chipAtivo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoChip: { fontSize: 14, color: CORES.texto },
-  textoChipAtivo: { color: '#FFFFFF', fontWeight: '600' },
+  textoChipAtivo: { color: CORES.sobreCor, fontWeight: '600' },
 });

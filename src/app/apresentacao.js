@@ -8,7 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApresentacao } from '../apresentacao';
-import { CORES } from '../config';
+import { MARCA } from '../config';
 
 const TELAS = [
   {
@@ -66,7 +66,7 @@ export default function TelaApresentacao() {
         {TELAS.map((tela) => (
           <View key={tela.titulo} style={[estilos.pagina, { width: largura }]}>
             <View style={estilos.circulo}>
-              <Ionicons name={tela.icone} size={64} color={CORES.dourado} />
+              <Ionicons name={tela.icone} size={64} color={MARCA.dourado} />
             </View>
             <Text style={estilos.titulo} accessibilityRole="header">{tela.titulo}</Text>
             <Text style={estilos.texto}>{tela.texto}</Text>
@@ -92,7 +92,7 @@ export default function TelaApresentacao() {
 }
 
 const estilos = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: CORES.primaria },
+  tela: { flex: 1, backgroundColor: MARCA.azul },
   topo: { height: 44, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 24 },
   pular: { color: '#FFFFFF', fontSize: 16, opacity: 0.85 },
   pagina: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, gap: 18 },
@@ -104,10 +104,10 @@ const estilos = StyleSheet.create({
   texto: { color: '#FFFFFF', fontSize: 16, lineHeight: 24, textAlign: 'center', opacity: 0.9 },
   pontos: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 24 },
   ponto: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
-  pontoAtual: { width: 24, backgroundColor: CORES.dourado },
+  pontoAtual: { width: 24, backgroundColor: MARCA.dourado },
   botao: {
-    marginHorizontal: 24, backgroundColor: CORES.dourado, borderRadius: 12,
+    marginHorizontal: 24, backgroundColor: MARCA.dourado, borderRadius: 12,
     paddingVertical: 16, alignItems: 'center',
   },
-  textoBotao: { color: CORES.primaria, fontSize: 17, fontWeight: '700' },
+  textoBotao: { color: MARCA.azul, fontSize: 17, fontWeight: '700' },
 });

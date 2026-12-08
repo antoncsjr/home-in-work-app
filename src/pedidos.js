@@ -5,6 +5,8 @@
 // só para o app não mostrar um botão que a API vai recusar. Se alguém burlar o
 // app, a API continua barrando. Se a regra mudar lá, atualize aqui também.
 
+import { MODO_ESCURO } from './config';
+
 export const STATUS = {
   pendente: { rotulo: 'Aguardando resposta', cor: '#854F0B', fundo: '#FAEEDA' },
   aceito: { rotulo: 'Aceito', cor: '#0C447C', fundo: '#E6F1FB' },
@@ -15,6 +17,16 @@ export const STATUS = {
   recusado: { rotulo: 'Recusado', cor: '#791F1F', fundo: '#FCEBEB' },
   cancelado: { rotulo: 'Cancelado', cor: '#444441', fundo: '#F1EFE8' },
 };
+
+// Textos coloridos sobre o cartão (ex.: situação do pagamento). No modo escuro,
+// o marrom e o vinho somem no fundo: trocamos pelas versões claras da mesma cor.
+// (As ETIQUETAS acima não mudam: têm fundo próprio, clarinho, e continuam legíveis.)
+const VERSAO_CLARA = {
+  '#854F0B': '#E0A45C', '#5F5E5A': '#A3AAB5', '#791F1F': '#F08A8A', '#0C447C': '#7DB4EA', '#085041': '#5FC9A8',
+};
+function corDeTexto(cor) {
+  return MODO_ESCURO ? (VERSAO_CLARA[cor] ?? cor) : cor;
+}
 
 // ACOES[tipo do usuário][status atual] = botões que essa pessoa pode apertar.
 // "perigosa: true" = botão vermelho e pede confirmação (não tem volta).
@@ -65,23 +77,23 @@ export const STATUS_FINAIS = ['concluido', 'recusado', 'cancelado'];
 export function situacaoPagamento(pedido) {
   const pagamento = pedido.pagamento;
   if (!pagamento) {
-    if (pedido.status === 'aceito') return { texto: 'Aguardando pagamento do cliente', cor: '#854F0B' };
-    return { texto: 'Nenhuma cobrança', cor: '#5F5E5A' };
+    if (pedido.status === 'aceito') return { texto: 'Aguardando pagamento do cliente', cor: corDeTexto('#854F0B') };
+    return { texto: 'Nenhuma cobrança', cor: corDeTexto('#5F5E5A') };
   }
   switch (pagamento.status) {
     case 'aguardando':
-      return { texto: 'Aguardando pagamento do cliente', cor: '#854F0B' };
+      return { texto: 'Aguardando pagamento do cliente', cor: corDeTexto('#854F0B') };
     case 'retido':
       return pedido.status === 'em_disputa'
-        ? { texto: 'Retido até resolver', cor: '#791F1F' }
+        ? { texto: 'Retido até resolver', cor: corDeTexto('#791F1F') }
         // Guardado pelo app: nem com o cliente, nem com o prestador
-        : { texto: 'Pago, retido com segurança', cor: '#0C447C' };
+        : { texto: 'Pago, retido com segurança', cor: corDeTexto('#0C447C') };
     case 'liberado':
-      return { texto: 'Liberado ao profissional', cor: '#085041' };
+      return { texto: 'Liberado ao profissional', cor: corDeTexto('#085041') };
     case 'devolvido':
-      return { texto: 'Devolvido ao cliente', cor: '#791F1F' };
+      return { texto: 'Devolvido ao cliente', cor: corDeTexto('#791F1F') };
     default:
-      return { texto: 'Cobrança cancelada', cor: '#5F5E5A' };
+      return { texto: 'Cobrança cancelada', cor: corDeTexto('#5F5E5A') };
   }
 }
 
