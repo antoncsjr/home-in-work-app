@@ -252,6 +252,7 @@ export default function TelaNovoPedido() {
           value={endereco}
           onChangeText={setEndereco}
           placeholder="Rua, número, bairro"
+          placeholderTextColor={CORES.textoSecundario}
           accessibilityLabel="Endereço do serviço"
           autoComplete="street-address"
           textContentType="fullStreetAddress"
@@ -265,6 +266,7 @@ export default function TelaNovoPedido() {
           value={observacoes}
           onChangeText={setObservacoes}
           placeholder="Ex.: o chuveiro fica no banheiro do 2º andar"
+          placeholderTextColor={CORES.textoSecundario}
           accessibilityLabel="Observações para o profissional"
           multiline
         />
@@ -310,7 +312,7 @@ const estilos = StyleSheet.create({
   textoAtivo: { color: CORES.sobreCor },
   campo: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto,
   },
   dica: { fontSize: 12, color: CORES.textoSecundario, marginTop: 6 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },

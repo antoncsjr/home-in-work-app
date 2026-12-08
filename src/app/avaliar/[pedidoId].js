@@ -106,6 +106,7 @@ export default function TelaAvaliar() {
           value={comentario}
           onChangeText={setComentario}
           placeholder="Conte como foi para ajudar outros clientes"
+          placeholderTextColor={CORES.textoSecundario}
           accessibilityLabel="Comentário (opcional)"
           multiline
           maxLength={1000} // o mesmo limite da API
@@ -146,7 +147,7 @@ const estilos = StyleSheet.create({
   textoChipMarcado: { color: CORES.primaria, fontWeight: '600' },
   campo: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, minHeight: 100,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, textAlignVertical: 'top',
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto, textAlignVertical: 'top',
   },
   dica: { fontSize: 12, color: CORES.textoSecundario, marginTop: 6 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },
