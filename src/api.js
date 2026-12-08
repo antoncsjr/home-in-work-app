@@ -311,6 +311,28 @@ export function trocarSenhaNaApi(chamarLogado, senhaAtual, novaSenha) {
   });
 }
 
+// E-mail da conta: trocar exige a senha atual e um código mandado para o e-mail NOVO
+export function pedirTrocaDeEmail(chamarLogado, senhaAtual, emailNovo) {
+  return chamarLogado('/me/email/trocar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ senha_atual: senhaAtual, email_novo: emailNovo }),
+  });
+}
+
+// Confere o código (do cadastro ou da troca). Devolve o usuário atualizado.
+export function confirmarEmailNaApi(chamarLogado, codigo) {
+  return chamarLogado('/me/email/confirmar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codigo }),
+  });
+}
+
+export function reenviarConfirmacaoDeEmail(chamarLogado) {
+  return chamarLogado('/me/email/reenviar-confirmacao', { method: 'POST' });
+}
+
 // LGPD art. 18: direito de acesso e portabilidade (uma cópia de todos os seus dados)
 export function exportarMeusDados(chamarLogado) {
   return chamarLogado('/me/exportar');
