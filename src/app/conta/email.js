@@ -52,7 +52,9 @@ export default function TelaEmail() {
         trocou ? 'E-mail trocado' : 'E-mail confirmado',
         trocou ? `Agora você entra com ${atualizado.email}.` : 'Obrigado! Seu e-mail está confirmado.',
       );
-      router.back();
+      // Aberta por um link (sem tela anterior)? Vai para o Perfil em vez de dar erro
+      if (router.canGoBack()) router.back();
+      else router.replace('/perfil');
     });
   }
 
