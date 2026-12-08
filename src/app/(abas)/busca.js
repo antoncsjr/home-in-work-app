@@ -14,6 +14,7 @@ import { buscarServicos, ErroDaApi, listarCategorias } from '../../api';
 import CartaoServico from '../../componentes/CartaoServico';
 import Chip from '../../componentes/Chip';
 import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
+import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { useSessao } from '../../sessao';
 
@@ -279,7 +280,7 @@ export default function TelaBusca() {
       ListHeaderComponent={cabecalho}
       ListEmptyComponent={
         carregando ? (
-          <ActivityIndicator color={CORES.primaria} style={{ marginTop: 24 }} />
+          <Esqueleto formato="cartao" quantidade={6} style={{ padding: 0 }} />
         ) : !erro ? (
           <Text style={estilos.vazio}>
             Nada encontrado. Tente outras palavras ou procure em todas as cidades.

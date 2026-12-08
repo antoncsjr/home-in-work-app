@@ -4,12 +4,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View,
+  Alert, FlatList, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 
 import { desfavoritar, ErroDaApi, listarFavoritos } from '../../api';
 import Avatar from '../../componentes/Avatar';
 import SeloVerificado from '../../componentes/SeloVerificado';
+import Esqueleto from '../../componentes/Esqueleto';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
 import { formatarNota } from '../../formatar';
@@ -43,7 +44,7 @@ export default function TelaFavoritos() {
   if (!lista) {
     return erro
       ? <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>
-      : <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
+      : <Esqueleto formato="cartao" quantidade={4} />;
   }
 
   return (
