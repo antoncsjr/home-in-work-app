@@ -56,6 +56,7 @@ export default function TelaOrcamento() {
           value={valor}
           onChangeText={setValor}
           placeholder="R$ 0,00"
+          accessibilityLabel="Valor total"
           keyboardType="decimal-pad"
         />
 
@@ -65,6 +66,7 @@ export default function TelaOrcamento() {
           value={descricao}
           onChangeText={setDescricao}
           placeholder="Ex.: pintura de 2 quartos, tinta acrílica branca e material inclusos, 3 dias de trabalho."
+          accessibilityLabel="O que está incluído"
           multiline
           maxLength={2000}
         />
@@ -77,7 +79,7 @@ export default function TelaOrcamento() {
           disabled={enviando}
           accessibilityRole="button"
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Mandar orçamento</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Mandar orçamento</Text>}
         </Pressable>
         <Text style={estilos.nota}>A taxa do Home In Work é descontada deste valor, como nos outros pedidos.</Text>
       </ScrollView>
@@ -98,6 +100,6 @@ const estilos = StyleSheet.create({
   campoDescricao: { minHeight: 120, textAlignVertical: 'top' },
   erro: { color: CORES.erro, marginTop: 12, fontSize: 14 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 20 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   nota: { fontSize: 12, color: CORES.textoSecundario, marginTop: 8, textAlign: 'center' },
 });

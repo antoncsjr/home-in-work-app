@@ -187,7 +187,7 @@ export default function TelaContestar() {
           accessibilityRole="button"
           accessibilityState={{ disabled: !pronto }}
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoEnviar}>{modo.botao}</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoEnviar}>{modo.botao}</Text>}
         </Pressable>
         {!pronto && !enviando && dica ? <Text style={estilos.nota}>{dica}</Text> : null}
       </ScrollView>
@@ -238,7 +238,7 @@ const estilos = StyleSheet.create({
   botaoEnviar: {
     backgroundColor: CORES.erro, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 24,
   },
-  textoEnviar: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoEnviar: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   desligado: { opacity: 0.45 },
   nota: { fontSize: 13, color: CORES.textoSecundario, textAlign: 'center', marginTop: 8 },
 });

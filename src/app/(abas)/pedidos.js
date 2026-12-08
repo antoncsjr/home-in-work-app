@@ -167,14 +167,14 @@ function BotaoLado({ texto, ativo, aviso, onPress }) {
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   divisoria: {
-    flexDirection: 'row', backgroundColor: '#F1EFE8', borderRadius: 12, padding: 4, marginBottom: 14,
+    flexDirection: 'row', backgroundColor: CORES.campo, borderRadius: 12, padding: 4, marginBottom: 14,
   },
   botaoLado: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 9, borderRadius: 9,
   },
   botaoLadoAtivo: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: CORES.cartao,
     boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
   },
   textoLado: { fontSize: 15, fontWeight: '600', color: CORES.textoSecundario },
@@ -183,7 +183,7 @@ const estilos = StyleSheet.create({
     minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
     backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center',
   },
-  textoBolinha: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  textoBolinha: { color: CORES.sobreCor, fontSize: 11, fontWeight: '700' },
   lista: { padding: 20, paddingBottom: 40, flexGrow: 1 },
   cartao: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10, gap: 2 },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

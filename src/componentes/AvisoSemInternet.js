@@ -9,7 +9,6 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CORES } from '../config';
 
 export default function AvisoSemInternet() {
   const { isConnected } = useNetInfo();
@@ -33,7 +32,8 @@ const estilos = StyleSheet.create({
   faixa: {
     position: 'absolute', left: 16, right: 16,
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: CORES.texto, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14,
+    backgroundColor: '#2A2F36', // escuro nos dois temas: chama atenção sem assustar
+    borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   texto: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', flex: 1 },

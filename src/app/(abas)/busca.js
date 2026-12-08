@@ -160,7 +160,7 @@ export default function TelaBusca() {
           value={texto}
           onChangeText={setTexto}
           placeholder="Ex.: pintura, chuveiro, diarista..."
-          placeholderTextColor="#9A9A9A"
+          placeholderTextColor={CORES.textoSecundario}
           returnKeyType="search"
           onSubmitEditing={() => setPalavras(texto.trim())} // "Buscar" do teclado: busca na hora
           autoCorrect={false}
@@ -211,14 +211,14 @@ export default function TelaBusca() {
         accessibilityRole="button"
         accessibilityState={{ expanded: verFiltros }}
       >
-        <Ionicons name="options-outline" size={18} color={filtrosLigados > 0 ? '#FFFFFF' : CORES.primaria} />
-        <Text style={[estilos.textoFiltros, filtrosLigados > 0 && { color: '#FFFFFF' }]}>
+        <Ionicons name="options-outline" size={18} color={filtrosLigados > 0 ? CORES.sobreCor : CORES.primaria} />
+        <Text style={[estilos.textoFiltros, filtrosLigados > 0 && { color: CORES.sobreCor }]}>
           Filtros e ordem{filtrosLigados > 0 ? ` (${filtrosLigados})` : ''}
         </Text>
         <Ionicons
           name={verFiltros ? 'chevron-up' : 'chevron-down'}
           size={16}
-          color={filtrosLigados > 0 ? '#FFFFFF' : CORES.primaria}
+          color={filtrosLigados > 0 ? CORES.sobreCor : CORES.primaria}
         />
       </Pressable>
 
@@ -303,7 +303,7 @@ const estilos = StyleSheet.create({
   lista: { padding: 16, paddingBottom: 32 },
   caixaBusca: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#F3F3F3', borderRadius: 12, paddingHorizontal: 12,
+    backgroundColor: CORES.campo, borderRadius: 12, paddingHorizontal: 12,
   },
   entradaBusca: { flex: 1, fontSize: 16, paddingVertical: 12, color: CORES.texto },
   rotulo: { fontSize: 13, fontWeight: '600', color: CORES.texto, marginTop: 16, marginBottom: 8 },

@@ -36,7 +36,7 @@ export default function SeloVerificado({ comTexto = false, tamanho = 16 }) {
 const estilos = StyleSheet.create({
   selo: {
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'center',
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F6EEDC',
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: CORES.douradoClaro,
   },
   texto: { fontSize: 13, fontWeight: '600', color: CORES.douradoEscuro },
 });

@@ -74,6 +74,7 @@ export default function TelaEsqueciSenha() {
               value={email}
               onChangeText={setEmail}
               placeholder="Seu e-mail"
+              accessibilityLabel="E-mail"
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -90,6 +91,7 @@ export default function TelaEsqueciSenha() {
               value={codigo}
               onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
               placeholder="000000"
+              accessibilityLabel="Código de 6 números"
               keyboardType="number-pad"
               // iPhone: sugere o código que chegou por e-mail/SMS em cima do teclado
               textContentType="oneTimeCode"
@@ -102,12 +104,14 @@ export default function TelaEsqueciSenha() {
               value={nova}
               onChangeText={setNova}
               placeholder={`Pelo menos ${MINIMO} caracteres`}
+              accessibilityLabel="Senha nova"
               secureTextEntry
               textContentType="newPassword"
               autoComplete="new-password"
             />
             <Text style={estilos.rotulo}>Repita a senha nova</Text>
             <TextInput
+              accessibilityLabel="Repita a senha nova"
               style={estilos.campo}
               value={repetida}
               onChangeText={setRepetida}
@@ -127,7 +131,7 @@ export default function TelaEsqueciSenha() {
           accessibilityRole="button"
         >
           {enviando ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={CORES.sobreCor} />
           ) : (
             <Text style={estilos.textoBotao}>{passo === 'email' ? 'Enviar código' : 'Salvar e entrar'}</Text>
           )}
@@ -159,7 +163,7 @@ const estilos = StyleSheet.create({
   campoCodigo: { fontSize: 24, letterSpacing: 8, textAlign: 'center', fontWeight: '600' },
   erro: { color: CORES.erro, marginBottom: 12, fontSize: 14 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   link: { paddingVertical: 16, alignItems: 'center' },
   textoLink: { fontSize: 15, color: CORES.primaria },
 });

@@ -14,7 +14,7 @@ export default function Campo({ rotulo, valor, aoMudar, multiline, ...resto }) {
         value={valor}
         onChangeText={aoMudar}
         multiline={multiline}
-        placeholderTextColor="#9A9A9A"
+        placeholderTextColor={CORES.textoSecundario}
         accessibilityLabel={rotulo}
         {...resto}
       />
