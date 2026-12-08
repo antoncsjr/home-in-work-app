@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { carregarTimeline, ErroDaApi, urlDaImagem } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import Sininho from '../../componentes/Sininho';
 import { CORES } from '../../config';
 import {
   dataDaApi, formatarNota, formatarPreco, formatarUnidade, tempoAtras,
@@ -68,7 +69,10 @@ export default function TelaInicio() {
 
   const cabecalho = (
     <View style={estilos.topo}>
-      <Text style={estilos.ola}>Olá, {usuario.nome.split(' ')[0]}</Text>
+      <View style={estilos.linhaOla}>
+        <Text style={estilos.ola}>Olá, {usuario.nome.split(' ')[0]}</Text>
+        <Sininho />
+      </View>
       <Text style={estilos.titulo}>
         {cidade ? `Trabalhos recentes em ${cidade}` : 'Trabalhos recentes'}
       </Text>
@@ -171,6 +175,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   lista: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
   topo: { paddingTop: 12, paddingBottom: 8 },
+  linhaOla: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ola: { fontSize: 15, color: CORES.textoSecundario },
   titulo: { fontSize: 24, fontWeight: '700', color: CORES.texto, marginTop: 4 },
   aviso: { backgroundColor: CORES.primariaClara, borderRadius: 12, padding: 12, marginTop: 12 },

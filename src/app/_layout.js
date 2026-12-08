@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
+import { ProvedorAvisos } from '../avisos';
 import { CORES } from '../config';
 import { ProvedorNaoLidas } from '../naoLidas';
 import { ProvedorDeSessao, useSessao } from '../sessao';
@@ -57,6 +58,7 @@ function Navegacao() {
         <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
         <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
         <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
+        <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
         <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
         <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
         <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
@@ -88,8 +90,11 @@ export default function LayoutRaiz() {
     <ProvedorDeSessao>
       {/* Dentro da sessão, porque precisa saber quem está logado */}
       <ProvedorNaoLidas>
-        <Navegacao />
-        <StatusBar style="dark" />
+        {/* Avisos (sininho e banners): também precisa saber quem está logado */}
+        <ProvedorAvisos>
+          <Navegacao />
+          <StatusBar style="dark" />
+        </ProvedorAvisos>
       </ProvedorNaoLidas>
     </ProvedorDeSessao>
   );
