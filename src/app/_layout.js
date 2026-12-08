@@ -16,6 +16,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { ProvedorApresentacao, useApresentacao } from '../apresentacao';
 import { ProvedorAvisos } from '../avisos';
 import AvisoSemInternet from '../componentes/AvisoSemInternet';
+import { TituloComMarca } from '../componentes/Marca';
 import { CORES, MODO_ESCURO } from '../config';
 import { ProvedorNaoLidas } from '../naoLidas';
 import { ProvedorDeSessao, useSessao } from '../sessao';
@@ -64,6 +65,8 @@ function Navegacao() {
         screenOptions={{
           headerTintColor: CORES.primaria, // cor do botão "voltar"
           headerTitleStyle: { color: CORES.texto },
+          // Logo pequena ao lado do título, em todas as telas (a marca sempre à vista)
+          headerTitle: (props) => <TituloComMarca {...props} />,
           headerBackButtonDisplayMode: 'minimal', // só a setinha, sem texto ao lado
           // Cabeçalho "sólido": o conteúdo da tela começa ABAIXO dele, e não por
           // baixo (no iPhone, o padrão novo é um cabeçalho transparente, "de vidro",
@@ -97,6 +100,7 @@ function Navegacao() {
           <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
           <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
           <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
+          <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
         {/* Área da equipe: as telas existem para todos, mas só a equipe chega até
             elas pelo menu, e a API recusa (403) quem não é da equipe */}
         <Stack.Screen name="equipe/index" options={{ title: 'Área da equipe' }} />
