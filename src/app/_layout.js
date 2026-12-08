@@ -100,6 +100,7 @@ function Navegacao() {
           <Stack.Screen name="conta/onde-atendo" options={{ title: 'Onde atendo' }} />
           <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
           <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
+          <Stack.Screen name="conta/carteira" options={{ title: 'Minha carteira' }} />
           <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
           <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
           <Stack.Screen name="historico" options={{ title: 'Histórico' }} />

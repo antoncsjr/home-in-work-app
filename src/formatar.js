@@ -147,3 +147,19 @@ export function iniciais(nome) {
     .map((parte) => parte[0].toUpperCase())
     .join('');
 }
+
+// "2027-03-31" -> "31/03/2027" (data sem hora, como a API manda)
+export function formatarDataCurta(texto) {
+  const [ano, mes, dia] = texto.split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+// Frase da taxa para mostrar ao profissional. No lançamento a API manda também
+// "gratis_ate" e "percentual_depois": avisamos a data para ninguém ser pego de surpresa.
+export function textoTaxa(taxa) {
+  if (taxa.gratis_ate) {
+    return `Sem taxa do Home In Work até ${formatarDataCurta(taxa.gratis_ate)}`
+      + ` (depois, ${Number(taxa.percentual_depois)}%).`;
+  }
+  return `Taxa do Home In Work: ${Number(taxa.percentual)}% de cada serviço.`;
+}
