@@ -2,7 +2,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
 import { ErroDaApi } from '../api';
@@ -44,8 +44,15 @@ export default function TelaLogin() {
       style={estilos.tela}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {/* Marca: a logo (a mesma do ícone do app) em cima, o nome embaixo, tudo no centro */}
       <View style={estilos.cabecalho}>
-        <Text style={estilos.marca}>Home In Work</Text>
+        <Image
+          source={require('../../assets/icon.png')}
+          style={estilos.logo}
+          accessibilityIgnoresInvertColors
+          accessible={false} // o nome logo abaixo já diz tudo para o leitor de tela
+        />
+        <Text style={estilos.marca} accessibilityRole="header">Home In Work</Text>
         <Text style={estilos.slogan}>Profissionais de confiança para a sua casa</Text>
       </View>
 
@@ -121,9 +128,10 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 24,
     justifyContent: 'center',
   },
-  cabecalho: { marginBottom: 40 },
-  marca: { fontSize: 32, fontWeight: '700', color: CORES.primaria },
-  slogan: { fontSize: 16, color: CORES.textoSecundario, marginTop: 6 },
+  cabecalho: { marginBottom: 40, alignItems: 'center' },
+  logo: { width: 96, height: 96, borderRadius: 22, marginBottom: 16 },
+  marca: { fontSize: 32, fontWeight: '700', color: CORES.primaria, textAlign: 'center' },
+  slogan: { fontSize: 16, color: CORES.textoSecundario, marginTop: 6, textAlign: 'center' },
   rotulo: { fontSize: 14, color: CORES.texto, marginBottom: 6 },
   campo: {
     borderWidth: 1,
