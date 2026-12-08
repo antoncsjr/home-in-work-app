@@ -558,7 +558,8 @@ export function responderAvaliacao(chamarLogado, avaliacaoId, texto) {
 }
 
 // ---------- Agenda ----------
-// { faixas: [{ dia_semana (0 = segunda ... 6 = domingo), inicio, fim }], folgas: ['2027-01-15'] }
+// { padrao: { inicio, fim, pausa_inicio, pausa_fim } | null,
+//   dias: [{ data: '2027-01-15', inicio, fim, pausa_inicio, pausa_fim }] }  (minutos: 8h30 = 510)
 export function lerAgenda(chamarLogado) {
   return chamarLogado('/me/agenda');
 }
@@ -571,7 +572,7 @@ export function salvarAgenda(chamarLogado, agenda) {
   });
 }
 
-// Pública: { tem_agenda, dias: [{ data: '2027-01-15', horas: [8, 9, 10] }] }
+// Pública: { tem_agenda, dias: [{ data: '2027-01-15', horarios: ['08:00', '08:30'] }] }
 export function horariosLivres(prestadorId) {
   return chamar(`/prestadores/${prestadorId}/horarios-livres`);
 }
