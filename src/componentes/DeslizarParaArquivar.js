@@ -8,16 +8,20 @@
 // biblioteca a mais (a de gestos instalada é de outra versão que a do Expo Go).
 //
 // Acessibilidade: quem usa leitor de tela não consegue "arrastar"; por isso o
-// cartão também oferece a ação "Arquivar" no menu de ações do leitor.
+// cartão (em quem usa este componente) oferece a ação "Arquivar" no menu de
+// ações do leitor.
+//
+// demonstrar: na primeira vez, o cartão dá um "empurrãozinho" sozinho para a
+// direita e volta, mostrando a faixa "Arquivar" (junto com o balão de dica).
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Animated, PanResponder, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 
 import { CORES } from '../config';
 
-export default function DeslizarParaArquivar({ children, aoArquivar, ativo = true }) {
+export default function DeslizarParaArquivar({ children, aoArquivar, ativo = true, demonstrar = false }) {
   const { width: largura } = useWindowDimensions();
   const [x] = useState(() => new Animated.Value(0));
 
@@ -46,6 +50,16 @@ export default function DeslizarParaArquivar({ children, aoArquivar, ativo = tru
     });
   }, [x, largura, aoArquivar]);
 
+  useEffect(() => {
+    if (!demonstrar) return undefined;
+    // Espera a tela aparecer, anda um pouco para a direita e volta (duas vezes)
+    const ida = Animated.timing(x, { toValue: 90, duration: 350, useNativeDriver: true });
+    const volta = Animated.timing(x, { toValue: 0, duration: 300, useNativeDriver: true });
+    const animacao = Animated.sequence([Animated.delay(700), ida, volta, Animated.delay(250), ida, volta]);
+    animacao.start();
+    return () => animacao.stop();
+  }, [demonstrar, x]);
+
   if (!ativo) return children;
 
   // A faixa de trás aparece aos poucos conforme o cartão anda
@@ -62,12 +76,7 @@ export default function DeslizarParaArquivar({ children, aoArquivar, ativo = tru
         <Ionicons name="archive" size={22} color={CORES.sobreCor} />
         <Text style={estilos.textoFundo}>Arquivar</Text>
       </Animated.View>
-      <Animated.View
-        style={[estilos.frente, { transform: [{ translateX: x }] }]}
-        {...gesto.panHandlers}
-        accessibilityActions={[{ name: 'arquivar', label: 'Arquivar' }]}
-        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'arquivar') aoArquivar(); }}
-      >
+      <Animated.View style={[estilos.frente, { transform: [{ translateX: x }] }]} {...gesto.panHandlers}>
         {children}
       </Animated.View>
     </View>
