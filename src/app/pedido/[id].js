@@ -15,6 +15,7 @@ import {
   avaliarCliente, ErroDaApi, estenderTempo, mandarFotosDoPedido, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
   verificarPagamento, verPedido,
 } from '../../api';
+import { adicionarNaAgenda, agendaDisponivel } from '../../agenda';
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import FotoProtegida from '../../componentes/FotoProtegida';
@@ -190,6 +191,15 @@ export default function TelaDetalhePedido() {
   // Fotos da disputa separadas por quem mandou (provas do cliente x do prestador)
   const podeMandarFotos = !souPrestador && ['pendente', 'aceito'].includes(pedido.status)
     && (pedido.fotos?.length ?? 0) < 3;
+  // Agenda do celular: só com o horário já fechado (aceito e sem proposta pendente)
+  const podeIrParaAgenda = agendaDisponivel && pedido.status === 'aceito' && !horarioEsperando;
+  async function irParaAgenda() {
+    try {
+      await adicionarNaAgenda(pedido, souPrestador);
+    } catch {
+      Alert.alert('Não deu para abrir a agenda', 'Confira se o celular tem um app de agenda e tente de novo.');
+    }
+  }
   const fotosDoLado = (lado) => (pedido.fotos_contestacao ?? []).filter((f) => (f.lado ?? 'cliente') === lado);
 
   return (
@@ -605,6 +615,16 @@ export default function TelaDetalhePedido() {
             ? 'a combinar'
             : `cerca de ${textoDuracao(pedido.duracao_minutos)}`}
         />
+        {podeIrParaAgenda ? (
+          <Pressable
+            style={({ pressed }) => [estilos.linkAgenda, pressed && { opacity: 0.6 }]}
+            onPress={irParaAgenda}
+            accessibilityRole="button"
+          >
+            <Ionicons name="calendar-outline" size={16} color={CORES.primaria} />
+            <Text style={estilos.textoLinkAgenda}>Adicionar à agenda do celular</Text>
+          </Pressable>
+        ) : null}
         {localCliente ? <Linha rotulo="Cidade do cliente" valor={localCliente} /> : null}
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
@@ -967,6 +987,8 @@ const estilos = StyleSheet.create({
   valorEvento: { fontSize: 15, color: CORES.texto },
   nome: { fontSize: 16, fontWeight: '600', color: CORES.texto, paddingTop: 8 },
   link: { fontSize: 15, color: CORES.primaria, paddingVertical: 8 },
+  linkAgenda: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  textoLinkAgenda: { fontSize: 14, color: CORES.primaria, fontWeight: '600' },
   botaoConversar: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6,
     backgroundColor: CORES.primariaClara, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11,
