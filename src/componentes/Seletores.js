@@ -45,13 +45,17 @@ function CampoQueAbre({ rotulo, texto, vazio, desligado, aoTocar, semRotulo }) {
 function Lista({ visivel, titulo, aoFechar, children }) {
   return (
     <Modal visible={visivel} animationType="slide" presentationStyle="pageSheet" onRequestClose={aoFechar}>
-      <View style={estilos.cabecalhoLista}>
-        <Text style={estilos.tituloLista}>{titulo}</Text>
-        <Pressable onPress={aoFechar} hitSlop={10} accessibilityRole="button">
-          <Text style={estilos.fechar}>Fechar</Text>
-        </Pressable>
+      {/* O fundo do Modal é sempre BRANCO no iPhone: sem esta View com a cor do
+          tema, no modo escuro as letras claras sumiam no fundo branco */}
+      <View style={estilos.janelaLista}>
+        <View style={estilos.cabecalhoLista}>
+          <Text style={estilos.tituloLista}>{titulo}</Text>
+          <Pressable onPress={aoFechar} hitSlop={10} accessibilityRole="button">
+            <Text style={estilos.fechar}>Fechar</Text>
+          </Pressable>
+        </View>
+        {children}
       </View>
-      {children}
     </Modal>
   );
 }
@@ -215,6 +219,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 12,
   },
   textoSeletor: { flex: 1, fontSize: 16, color: CORES.texto },
+  janelaLista: { flex: 1, backgroundColor: CORES.fundo },
   cabecalhoLista: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     padding: 20, borderBottomWidth: 1, borderBottomColor: CORES.borda,
