@@ -16,8 +16,10 @@
 // prestou), mas o arquivo e o endereço continuam "pedidos": é o nome que a API
 // usa. Trocar só o rótulo evita mexer em todos os links do app.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 
+import { useDicaVista } from '../../componentes/BalaoDica';
 import { SetaDasAbas, TituloComMarca } from '../../componentes/Marca';
 import { CORES } from '../../config';
 import { useNaoLidas } from '../../naoLidas';
@@ -33,6 +35,18 @@ function icone(nome) {
 export default function LayoutAbas() {
   const { total } = useNaoLidas();
   const { usuario } = useSessao();
+  const router = useRouter();
+
+  // Primeira vez que a pessoa chega às abas: abre o guia rápido por cima.
+  // Já marca como visto ao abrir (se fechar no meio, não volta a cada vez);
+  // dá para rever em Perfil > Como usar o app.
+  const [abrirGuia, marcarGuiaVisto] = useDicaVista('ja_viu_guia');
+  useEffect(() => {
+    if (!abrirGuia) return;
+    marcarGuiaVisto();
+    router.push('/guia');
+  }, [abrirGuia, marcarGuiaVisto, router]);
+
   return (
     <Tabs
       // "history": o voltar (seta do topo e botão do Android) leva para a aba
