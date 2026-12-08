@@ -144,10 +144,11 @@ export default function TelaPerfil() {
           </>
         ) : null}
         {usuario.eh_admin ? (
-          <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas e denúncias" onPress={() => router.push('/equipe')} />
+          <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas, denúncias e mensagens" onPress={() => router.push('/equipe')} />
         ) : null}
         <ItemMenu icone="contrast-outline" texto="Aparência" detalhe={NOME_DO_TEMA[TEMA_ESCOLHIDO]} onPress={() => router.push('/conta/aparencia')} />
         <ItemMenu icone="help-circle-outline" texto="Como usar o app" detalhe="Guia rápido com o principal" onPress={() => router.push('/guia')} />
+        <ItemMenu icone="chatbubbles-outline" texto="Ajuda e contato" detalhe="Dúvidas e fale com a equipe" onPress={() => router.push('/conta/ajuda')} />
         <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
         <ItemMenu
           icone={usuario.email_confirmado ? 'mail-outline' : 'mail-unread-outline'}

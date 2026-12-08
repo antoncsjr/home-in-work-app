@@ -122,6 +122,11 @@ export default function TelaLogin() {
           Não tem conta? <Text style={{ fontWeight: '700' }}>Criar conta</Text>
         </Text>
       </Pressable>
+
+      {/* Para quem não consegue entrar (ex.: alguém trocou a senha): fala com a equipe sem login */}
+      <Pressable onPress={() => router.push('/fale-conosco')} accessibilityRole="button" style={estilos.botaoAjuda}>
+        <Text style={estilos.textoAjuda}>Problemas para entrar? Fale com a gente</Text>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
@@ -173,4 +178,6 @@ const estilos = StyleSheet.create({
   textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   botaoCriar: { paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   textoCriar: { fontSize: 15, color: CORES.primaria },
+  botaoAjuda: { paddingVertical: 8, alignItems: 'center' },
+  textoAjuda: { fontSize: 14, color: CORES.textoSecundario, textDecorationLine: 'underline' },
 });

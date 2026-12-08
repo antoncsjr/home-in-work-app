@@ -1,5 +1,6 @@
 // Área da EQUIPE ("/equipe"): só aparece para quem tem eh_admin.
-// Duas filas: disputas sem acordo (pagamento retido) e denúncias.
+// Três filas: disputas sem acordo (pagamento retido), denúncias e as mensagens
+// do "Fale com a gente" (a equipe responde por aqui).
 // Esconder no app é só conforto: quem protege de verdade é a API (403).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -9,8 +10,11 @@ import {
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { analisarDenuncia, ErroDaApi, listarDenuncias, listarDisputas } from '../../api';
+import {
+  analisarDenuncia, ErroDaApi, listarDenuncias, listarDisputas, listarMensagensDeSuporte, responderMensagemDeSuporte,
+} from '../../api';
 import Chip from '../../componentes/Chip';
+import { textoDoAssunto } from '../../componentes/FormularioContato';
 import { CORES } from '../../config';
 import { dataDaApi, formatarPreco, tempoAtras } from '../../formatar';
 import { MOTIVOS_DENUNCIA } from '../../seguranca';
@@ -29,6 +33,7 @@ export default function TelaEquipe() {
   const [abertas, setAbertas] = useState(true); // denúncias: só as não analisadas
   const [disputas, setDisputas] = useState(null);
   const [denuncias, setDenuncias] = useState(null);
+  const [mensagens, setMensagens] = useState(null);
   const [erro, setErro] = useState('');
   const [atualizando, setAtualizando] = useState(false);
   const [analisando, setAnalisando] = useState(null); // id da denúncia com a caixa aberta
@@ -38,9 +43,12 @@ export default function TelaEquipe() {
   const carregar = useCallback(async () => {
     setErro('');
     try {
-      const [d, n] = await Promise.all([listarDisputas(chamarLogado), listarDenuncias(chamarLogado, abertas)]);
+      const [d, n, m] = await Promise.all([
+        listarDisputas(chamarLogado), listarDenuncias(chamarLogado, abertas), listarMensagensDeSuporte(chamarLogado),
+      ]);
       setDisputas(d);
       setDenuncias(n);
+      setMensagens(m);
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar a área da equipe.');
     }
@@ -70,8 +78,21 @@ export default function TelaEquipe() {
     }
   }
 
+  async function responder(mensagem) {
+    setEnviando(true);
+    try {
+      const respondida = await responderMensagemDeSuporte(chamarLogado, mensagem.id, observacao.trim());
+      setMensagens((atual) => atual.map((m) => (m.id === mensagem.id ? respondida : m)));
+      setAnalisando(null);
+    } catch (e) {
+      Alert.alert('Não deu para responder', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   if (erro && !disputas) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
-  if (!disputas || !denuncias) {
+  if (!disputas || !denuncias || !mensagens) {
     return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
 
@@ -83,6 +104,11 @@ export default function TelaEquipe() {
           texto={abertas ? `Denúncias (${denuncias.length})` : 'Denúncias'}
           ativo={aba === 'denuncias'}
           onPress={() => setAba('denuncias')}
+        />
+        <BotaoAba
+          texto={`Mensagens (${mensagens.filter((m) => !m.respondido_em).length})`}
+          ativo={aba === 'mensagens'}
+          onPress={() => { setAba('mensagens'); setAnalisando(null); }}
         />
       </View>
       {aba === 'denuncias' ? (
@@ -125,6 +151,78 @@ export default function TelaEquipe() {
           </Pressable>
         )}
       />
+    );
+  }
+
+  if (aba === 'mensagens') {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <FlatList
+          data={mensagens}
+          keyExtractor={(m) => String(m.id)}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={estilos.conteudo}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={atualizando} onRefresh={puxar} />}
+          ListHeaderComponent={topo}
+          ListEmptyComponent={<Text style={estilos.vazio}>Nenhuma mensagem.</Text>}
+          renderItem={({ item }) => (
+            <View style={estilos.cartao}>
+              <Text style={estilos.titulo}>{textoDoAssunto(item.assunto)}</Text>
+              <Text style={estilos.cinza}>
+                {item.usuario ? item.usuario.nome : `Sem login · responder em ${item.email_contato}`}
+                {' · '}{tempoAtras(dataDaApi(item.criado_em))}
+                {item.pedido_id ? ` · pedido nº ${item.pedido_id}` : ''}
+              </Text>
+              <Text style={estilos.texto}>{item.mensagem}</Text>
+              {item.respondido_em ? (
+                <View style={estilos.analise}>
+                  <Text style={estilos.rotuloAnalise}>Respondida {tempoAtras(dataDaApi(item.respondido_em))}</Text>
+                  <Text style={estilos.texto}>{item.resposta}</Text>
+                </View>
+              ) : analisando === item.id ? (
+                <View style={{ gap: 8, marginTop: 6 }}>
+                  <TextInput
+                    style={estilos.caixa}
+                    value={observacao}
+                    onChangeText={setObservacao}
+                    placeholder={item.usuario ? 'A resposta aparece no app da pessoa' : 'A resposta vai por e-mail'}
+                    placeholderTextColor={CORES.textoSecundario}
+                    multiline
+                    maxLength={2000}
+                    autoFocus
+                    accessibilityLabel="Resposta da equipe"
+                  />
+                  <View style={estilos.linha}>
+                    <Pressable onPress={() => setAnalisando(null)} hitSlop={8} accessibilityRole="button">
+                      <Text style={estilos.link}>Cancelar</Text>
+                    </Pressable>
+                    <View style={{ flex: 1 }} />
+                    <Pressable
+                      style={[estilos.botao, (enviando || observacao.trim().length < MINIMO_OBSERVACAO) && { opacity: 0.5 }]}
+                      onPress={() => responder(item)}
+                      disabled={enviando || observacao.trim().length < MINIMO_OBSERVACAO}
+                      accessibilityRole="button"
+                    >
+                      {enviando ? <ActivityIndicator color={CORES.sobreCor} />
+                        : <Text style={estilos.textoBotao}>Enviar resposta</Text>}
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => { setAnalisando(item.id); setObservacao(''); }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  style={{ marginTop: 6 }}
+                >
+                  <Text style={estilos.link}>Responder</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+        />
+      </KeyboardAvoidingView>
     );
   }
 
