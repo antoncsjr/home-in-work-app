@@ -349,6 +349,15 @@ export function contestarPedido(chamarLogado, id, motivo, fotos) {
   return chamarLogado(`/pedidos/${id}/contestar`, { method: 'POST', body: formulario });
 }
 
+// O prestador responde à contestação (uma vez só): a versão dele, com o mesmo
+// mínimo de 30 caracteres, e de 0 a 5 fotos (ex.: o serviço pronto).
+export function responderContestacao(chamarLogado, id, resposta, fotos) {
+  const formulario = new FormData();
+  formulario.append('resposta', resposta);
+  fotos.forEach((foto, i) => formulario.append('fotos', { ...foto, name: `resposta-${i + 1}.jpg` }));
+  return chamarLogado(`/pedidos/${id}/responder-contestacao`, { method: 'POST', body: formulario });
+}
+
 // Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo
 export function urlDaImagem(caminho) {
   return caminho ? `${API_URL}${caminho}` : null;
