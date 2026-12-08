@@ -22,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   buscarServicos, carregarTimeline, listarCategorias, listarFavoritos, listarMeusPedidos, urlDaImagem,
 } from '../../api';
+import AvisoAgenda from '../../componentes/AvisoAgenda';
 import Avatar from '../../componentes/Avatar';
 import Busca from '../../componentes/Busca';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
@@ -174,6 +175,9 @@ export default function TelaInicio() {
         <Ionicons name="search" size={20} color={CORES.textoSecundario} />
         <Text style={estilos.textoBusca}>Nome do profissional ou serviço</Text>
       </Pressable>
+
+      {/* Só para o profissional sem dias marcados: sem agenda, ninguém consegue contratá-lo */}
+      <AvisoAgenda />
 
       {pedidos.length > 0 ? (
         <View style={estilos.cartaoPedidos}>

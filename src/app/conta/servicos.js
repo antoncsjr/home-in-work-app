@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { ErroDaApi, listarMeusServicos, urlDaImagem } from '../../api';
+import AvisoAgenda from '../../componentes/AvisoAgenda';
 import { CORES } from '../../config';
 import { formatarPreco, formatarUnidade } from '../../formatar';
 import { useSessao } from '../../sessao';
@@ -47,6 +48,7 @@ export default function TelaMeusAnuncios() {
         <Ionicons name="add-circle" size={22} color={CORES.sobreCor} />
         <Text style={estilos.textoAnunciar}>Anunciar um serviço</Text>
       </Pressable>
+      <AvisoAgenda />
       {servicos.length > 0 ? (
         <Text style={estilos.resumo}>
           {ativos} {ativos === 1 ? 'ativo' : 'ativos'} de {servicos.length} · toque num anúncio para editar ou pausar
