@@ -83,8 +83,14 @@ export default function TelaAgenda() {
   }, [chamarLogado]);
 
   // O painel do dia: confirma (marca com este horário) ou desmarca
-  function guardarDia(texto, horario) {
-    setDias((atuais) => new Map(atuais).set(texto, horario));
+  // emTodos = true: o mesmo horário vale para TODOS os dias marcados (de todos os meses),
+  // para quem trabalha sempre no mesmo horário não precisar acertar dia por dia
+  function guardarDia(texto, horario, emTodos = false) {
+    setDias((atuais) => {
+      const novos = new Map(atuais).set(texto, horario);
+      if (emTodos) for (const dia of novos.keys()) novos.set(dia, horario);
+      return novos;
+    });
     setPadrao(horario); // o próximo dia marcado já vem com este horário
     setDiaAberto(null);
   }
@@ -233,7 +239,8 @@ export default function TelaAgenda() {
           texto={diaAberto}
           marcado={dias.has(diaAberto)}
           horarioInicial={dias.get(diaAberto) ?? padrao}
-          aoGuardar={(horario) => guardarDia(diaAberto, horario)}
+          outrosMarcados={[...dias.keys()].filter((t) => t !== diaAberto).length}
+          aoGuardar={(horario, emTodos) => guardarDia(diaAberto, horario, emTodos)}
           aoDesmarcar={() => desmarcarDia(diaAberto)}
           aoFechar={() => setDiaAberto(null)}
         />
@@ -243,8 +250,9 @@ export default function TelaAgenda() {
 }
 
 // Painel que sobe de baixo ao tocar num dia: o horário DAQUELE dia
-function PainelDoDia({ texto, marcado, horarioInicial, aoGuardar, aoDesmarcar, aoFechar }) {
+function PainelDoDia({ texto, marcado, horarioInicial, outrosMarcados, aoGuardar, aoDesmarcar, aoFechar }) {
   const [horario, setHorario] = useState(horarioInicial);
+  const [emTodos, setEmTodos] = useState(false); // "usar este horário em todos os dias"
   const comPausa = horario.pausa_inicio !== null;
   const problema = problemaNoHorario(horario);
   const data = deTexto(texto);
@@ -300,15 +308,32 @@ function PainelDoDia({ texto, marcado, horarioInicial, aoGuardar, aoDesmarcar, a
           </View>
         ) : null}
 
+        {/* Só aparece se houver outros dias marcados para receber o horário */}
+        {outrosMarcados > 0 ? (
+          <Pressable
+            style={estilos.linhaPausa}
+            onPress={() => setEmTodos((v) => !v)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: emTodos }}
+          >
+            <Ionicons name={emTodos ? 'checkbox' : 'square-outline'} size={22} color={CORES.primaria} />
+            <Text style={[estilos.textoPausa, { flex: 1 }]}>
+              Usar este horário em todos os dias marcados ({outrosMarcados + 1} dias)
+            </Text>
+          </Pressable>
+        ) : null}
+
         {problema ? <Text style={estilos.erro}>{problema}</Text> : null}
 
         <Pressable
           style={({ pressed }) => [estilos.botao, { marginTop: 16 }, (pressed || problema) && { opacity: 0.6 }]}
-          onPress={() => aoGuardar(horario)}
+          onPress={() => aoGuardar(horario, emTodos)}
           disabled={Boolean(problema)}
           accessibilityRole="button"
         >
-          <Text style={estilos.textoBotao}>{marcado ? 'Guardar horário' : 'Marcar este dia'}</Text>
+          <Text style={estilos.textoBotao}>
+            {emTodos ? 'Guardar em todos os dias' : marcado ? 'Guardar horário' : 'Marcar este dia'}
+          </Text>
         </Pressable>
         {marcado ? (
           <Pressable
