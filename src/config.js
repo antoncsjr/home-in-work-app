@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import { Appearance } from 'react-native';
 
 // Endereço da API Home In Work.
@@ -9,12 +10,39 @@ import { Appearance } from 'react-native';
 export const API_URL = 'http://192.168.0.66:8000';
 
 // ---------- Cores ----------
-// Duas paletas: CLARA e ESCURA. O app segue o tema do iPhone (Ajustes >
-// Tela e Brilho), lido quando o app ABRE: trocou o tema com o app aberto,
-// feche e abra de novo. (Por quê? As telas guardam os estilos prontos ao
-// carregar, o que deixa o app mais leve; trocar ao vivo exigiria refazer todos.)
+// Duas paletas: CLARA e ESCURA. A pessoa escolhe no Perfil > Aparência:
+// 'sistema' (segue o tema do celular, o padrão), 'claro' ou 'escuro'.
+// A escolha é lida quando o app ABRE; ao trocar, o app reinicia sozinho.
+// (Por quê? As telas guardam os estilos prontos ao carregar, o que deixa o
+// app mais leve; trocar ao vivo exigiria refazer todos.)
+//
+// A escolha fica guardada só no celular (não vai para a API): é preferência
+// de tela, não dado pessoal. getItem (sem Async) lê na hora, antes de
+// qualquer tela montar seus estilos.
 
-export const MODO_ESCURO = Appearance.getColorScheme() === 'dark';
+export const CHAVE_TEMA = 'tema_escolhido';
+export const TEMAS = ['sistema', 'claro', 'escuro'];
+
+function lerTemaEscolhido() {
+  try {
+    const valor = SecureStore.getItem(CHAVE_TEMA);
+    return TEMAS.includes(valor) ? valor : 'sistema';
+  } catch {
+    return 'sistema'; // não deu para ler: segue o celular
+  }
+}
+
+export const TEMA_ESCOLHIDO = lerTemaEscolhido();
+
+// Avisa o sistema também: assim teclado, alertas e seletores de data
+// ficam da mesma cor do app (no navegador essa função não existe)
+if (TEMA_ESCOLHIDO !== 'sistema' && typeof Appearance.setColorScheme === 'function') {
+  Appearance.setColorScheme(TEMA_ESCOLHIDO === 'escuro' ? 'dark' : 'light');
+}
+
+export const MODO_ESCURO = TEMA_ESCOLHIDO === 'sistema'
+  ? Appearance.getColorScheme() === 'dark'
+  : TEMA_ESCOLHIDO === 'escuro';
 
 // As cores FIXAS da marca (não mudam com o tema): ícone, apresentação, selo.
 // São as mesmas da logo (assets/fonte/logo.svg): marinho profundo e ouro vivo.

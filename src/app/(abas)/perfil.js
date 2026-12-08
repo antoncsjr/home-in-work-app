@@ -14,12 +14,14 @@ import {
   enviarFotoPerfil, ErroDaApi, listarMeusServicos, removerFotoPerfil,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
-import { CORES } from '../../config';
+import { CORES, TEMA_ESCOLHIDO } from '../../config';
 import {
   contar, formatarNota,
 } from '../../formatar';
 import { escolherFoto, formularioComFoto } from '../../imagens';
 import { useSessao } from '../../sessao';
+
+const NOME_DO_TEMA = { sistema: 'Igual ao celular', claro: 'Tema claro', escuro: 'Tema escuro' };
 
 export default function TelaPerfil() {
   const { usuario, chamarLogado, atualizarUsuario, sair } = useSessao();
@@ -144,6 +146,8 @@ export default function TelaPerfil() {
         {usuario.eh_admin ? (
           <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas e denúncias" onPress={() => router.push('/equipe')} />
         ) : null}
+        <ItemMenu icone="contrast-outline" texto="Aparência" detalhe={NOME_DO_TEMA[TEMA_ESCOLHIDO]} onPress={() => router.push('/conta/aparencia')} />
+        <ItemMenu icone="help-circle-outline" texto="Como usar o app" detalhe="Guia rápido com o principal" onPress={() => router.push('/guia')} />
         <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
         <ItemMenu
           icone={usuario.email_confirmado ? 'mail-outline' : 'mail-unread-outline'}
