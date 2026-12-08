@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 
 import { ErroDaApi } from '../api';
-import { CORES } from '../config';
+import { CORES, MODO_ESCURO } from '../config';
 import { useSessao } from '../sessao';
 
 export default function TelaLogin() {
@@ -52,7 +52,11 @@ export default function TelaLogin() {
           accessibilityIgnoresInvertColors
           accessible={false} // o nome logo abaixo já diz tudo para o leitor de tela
         />
-        <Text style={estilos.marca} accessibilityRole="header">Home In Work</Text>
+        {/* O nome como na logo: tudo minúsculo, com o "in" em dourado. O leitor de tela
+            lê o accessibilityLabel (senão soletraria as partes separadas). */}
+        <Text style={estilos.marca} accessibilityRole="header" accessibilityLabel="Home In Work">
+          home <Text style={estilos.marcaDestaque}>in</Text> work
+        </Text>
         <Text style={estilos.slogan}>Profissionais de confiança para a sua casa</Text>
       </View>
 
@@ -130,7 +134,17 @@ const estilos = StyleSheet.create({
   },
   cabecalho: { marginBottom: 40, alignItems: 'center' },
   logo: { width: 96, height: 96, borderRadius: 22, marginBottom: 16 },
-  marca: { fontSize: 32, fontWeight: '700', color: CORES.primaria, textAlign: 'center' },
+  // No escuro a "primaria" é dourada: aí "home" e "work" vão na cor do texto, para o
+  // "in" dourado continuar se destacando. (Logo pode ter contraste menor: a regra de
+  // contraste mínimo da acessibilidade não vale para logotipos.)
+  marca: {
+    fontSize: 34,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    color: MODO_ESCURO ? CORES.texto : CORES.primaria,
+    textAlign: 'center',
+  },
+  marcaDestaque: { color: CORES.dourado },
   slogan: { fontSize: 16, color: CORES.textoSecundario, marginTop: 6, textAlign: 'center' },
   rotulo: { fontSize: 14, color: CORES.texto, marginBottom: 6 },
   campo: {
