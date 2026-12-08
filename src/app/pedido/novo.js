@@ -2,13 +2,18 @@
 //   1. "formulario": escolher dia, horário e endereço
 //   2. "confirmar":  resumo com o preço, e o botão que envia para a API
 // Ficam na mesma tela para não perder o que a pessoa já preencheu ao voltar.
+//
+// Se o profissional montou a AGENDA, só aparecem os dias e horários livres dela.
+// Se não montou, aparecem os próximos 14 dias com os horários de sempre.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { buscarServico, criarPedido, ErroDaApi } from '../../api';
+import {
+  buscarServico, criarPedido, ErroDaApi, horariosLivres,
+} from '../../api';
 import Avatar from '../../componentes/Avatar';
 import { CORES } from '../../config';
 import {
@@ -43,15 +48,37 @@ export default function TelaNovoPedido() {
   const [etapa, setEtapa] = useState('formulario');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  // Horários livres da agenda do profissional (null = ainda carregando)
+  const [livres, setLivres] = useState(null);
 
   // useMemo: calcula a lista de dias uma vez só, e não a cada redesenho
-  const dias = useMemo(proximosDias, []);
+  const diasPadrao = useMemo(proximosDias, []);
 
   useEffect(() => {
     buscarServico(servicoId)
       .then(setServico)
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar o serviço.'));
   }, [servicoId]);
+
+  const prestadorId = servico?.prestador.id;
+  const carregarLivres = useCallback(() => {
+    if (!prestadorId) return;
+    horariosLivres(prestadorId)
+      .then(setLivres)
+      // Sem resposta da agenda: deixa escolher como antes (a API confere de qualquer jeito)
+      .catch(() => setLivres({ tem_agenda: false, dias: [] }));
+  }, [prestadorId]);
+  useEffect(carregarLivres, [carregarLivres]);
+
+  const comAgenda = Boolean(livres?.tem_agenda);
+  // "2027-01-15" -> Date local (new Date("2027-01-15") seria meia-noite em UTC: o dia errado no Brasil!)
+  const dias = comAgenda
+    ? livres.dias.map((d) => { const [a, m, di] = d.data.split('-').map(Number); return new Date(a, m - 1, di); })
+    : diasPadrao;
+  const horasDoDia = !comAgenda
+    ? HORARIOS
+    : (livres.dias.find((d, i) => dia && dias[i].getTime() === dia.getTime())?.horas ?? []);
+  const amanha = diasPadrao[0];
 
   // Junta o dia e a hora escolhidos numa data só (ou null se faltar algum)
   const dataEscolhida = dia && hora !== null
@@ -82,10 +109,16 @@ export default function TelaNovoPedido() {
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível enviar o pedido.');
       setEnviando(false);
+      // Alguém pegou o horário nesse meio tempo? Atualiza os livres e volta ao formulário
+      if (e instanceof ErroDaApi && e.status === 409) {
+        carregarLivres();
+        setHora(null);
+        setEtapa('formulario');
+      }
     }
   }
 
-  if (!servico) {
+  if (!servico || !livres) {
     return erro
       ? <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>
       : <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
@@ -170,13 +203,16 @@ export default function TelaNovoPedido() {
             return (
               <Pressable
                 key={d.toDateString()}
-                onPress={() => setDia(d)}
+                onPress={() => {
+                  setDia(d);
+                  setHora(null); // as horas livres mudam de um dia para o outro
+                }}
                 style={[estilos.dia, ativo && estilos.ativo]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: ativo }}
               >
                 <Text style={[estilos.diaSemana, ativo && estilos.textoAtivo]}>
-                  {i === 0 ? 'Amanhã' : DIAS_SEMANA[d.getDay()]}
+                  {d.getTime() === amanha.getTime() ? 'Amanhã' : DIAS_SEMANA[d.getDay()]}
                 </Text>
                 <Text style={[estilos.diaNumero, ativo && estilos.textoAtivo]}>{d.getDate()}</Text>
               </Pressable>
@@ -185,8 +221,16 @@ export default function TelaNovoPedido() {
         </ScrollView>
 
         <Text style={estilos.secao}>Qual horário?</Text>
+        {comAgenda && dias.length === 0 ? (
+          <Text style={estilos.cinza}>
+            O profissional não tem horário livre nas próximas 2 semanas. Volte em alguns dias.
+          </Text>
+        ) : null}
+        {comAgenda && dias.length > 0 && !dia ? (
+          <Text style={estilos.cinza}>Escolha o dia para ver os horários livres.</Text>
+        ) : null}
         <View style={estilos.horarios}>
-          {HORARIOS.map((h) => {
+          {(comAgenda && !dia ? [] : horasDoDia).map((h) => {
             const ativo = hora === h;
             return (
               <Pressable
