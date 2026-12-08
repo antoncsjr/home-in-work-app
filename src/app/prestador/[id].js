@@ -9,9 +9,10 @@ import {
 } from 'react-native';
 
 import {
-  desfavoritar, ErroDaApi, favoritar, listarFavoritos, perfilDoPrestador, urlDaImagem,
+  desfavoritar, ErroDaApi, favoritar, listarFavoritos, marcarVerificacao, perfilDoPrestador, urlDaImagem,
 } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import SeloVerificado from '../../componentes/SeloVerificado';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
 import {
@@ -64,6 +65,32 @@ export default function TelaPerfilPrestador() {
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o perfil.'));
   }, [id, ehEuMesmo]);
 
+  // EQUIPE: dar ou tirar o selo. Pergunta antes, porque o selo diz aos clientes
+  // que a identidade foi conferida: só marque depois de conferir o documento.
+  function alternarSelo() {
+    const dar = !perfil.verificado;
+    Alert.alert(
+      dar ? 'Dar o selo de verificado?' : 'Tirar o selo de verificado?',
+      dar ? 'Só confirme se a equipe já conferiu o documento com foto desta pessoa.'
+        : 'O perfil deixa de mostrar o selo.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: dar ? 'Dar o selo' : 'Tirar o selo',
+          style: dar ? 'default' : 'destructive',
+          onPress: async () => {
+            try {
+              const r = await marcarVerificacao(chamarLogado, perfil.id, dar);
+              setPerfil((atual) => ({ ...atual, verificado: r.verificado }));
+            } catch (e) {
+              Alert.alert('Não deu certo', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+            }
+          },
+        },
+      ],
+    );
+  }
+
   if (erro) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
   if (!perfil) return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
 
@@ -88,6 +115,7 @@ export default function TelaPerfilPrestador() {
       <View style={estilos.cabecalho}>
         <Avatar nome={perfil.nome} foto={perfil.foto_perfil} tamanho={88} />
         <Text style={estilos.nome}>{perfil.nome}</Text>
+        {perfil.verificado ? <SeloVerificado comTexto /> : null}
         {perfil.cidade ? <Text style={estilos.cinzaCentro}>{cidadeEEstado(perfil)}</Text> : null}
         <Text style={estilos.notaLinha}>
           <Text style={estilos.estrela}>★ {formatarNota(perfil.media_avaliacoes)}</Text>
@@ -211,6 +239,20 @@ export default function TelaPerfilPrestador() {
         >
           <Ionicons name="flag-outline" size={16} color={CORES.textoSecundario} />
           <Text style={estilos.textoSeguranca}>Denunciar ou bloquear</Text>
+        </Pressable>
+      ) : null}
+
+      {/* Só a equipe vê (e a API confere de novo: o app esconder não basta) */}
+      {usuario.eh_admin && !ehEuMesmo ? (
+        <Pressable
+          style={({ pressed }) => [estilos.linkSeguranca, pressed && { opacity: 0.6 }]}
+          onPress={alternarSelo}
+          accessibilityRole="button"
+        >
+          <Ionicons name="shield-checkmark-outline" size={16} color={CORES.textoSecundario} />
+          <Text style={estilos.textoSeguranca}>
+            Equipe: {perfil.verificado ? 'tirar o selo de verificado' : 'dar o selo de verificado'}
+          </Text>
         </Pressable>
       ) : null}
     </ScrollView>
