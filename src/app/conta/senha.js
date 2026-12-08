@@ -77,7 +77,7 @@ export default function TelaTrocarSenha() {
           disabled={salvando}
           accessibilityRole="button"
         >
-          {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Trocar senha</Text>}
+          {salvando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Trocar senha</Text>}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -89,5 +89,5 @@ const estilos = StyleSheet.create({
   dica: { fontSize: 13, color: CORES.textoSecundario, marginBottom: 16, lineHeight: 19 },
   erro: { color: CORES.erro, marginBottom: 12 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
-  textoBotao: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
 });

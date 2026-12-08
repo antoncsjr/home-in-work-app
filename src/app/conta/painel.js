@@ -142,7 +142,7 @@ function Numero({ icone, titulo, valor, dica, onPress }) {
 
 const estilos = StyleSheet.create({
   conteudo: { padding: 20, gap: 12 },
-  cartao: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
+  cartao: { backgroundColor: CORES.cartao, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
   linha: { flexDirection: 'row', alignItems: 'center' },
   rotulo: { fontSize: 14, fontWeight: '600', color: CORES.texto },
   numeroGrande: { fontSize: 30, fontWeight: '700', color: CORES.primaria },

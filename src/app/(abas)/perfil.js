@@ -87,11 +87,11 @@ export default function TelaPerfil() {
           <Avatar nome={usuario.nome} foto={usuario.foto_perfil} tamanho={96} />
           {enviandoFoto ? (
             <View style={estilos.carregandoFoto}>
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={CORES.sobreCor} />
             </View>
           ) : (
             <View style={estilos.iconeCamera}>
-              <Ionicons name="camera" size={16} color="#FFFFFF" />
+              <Ionicons name="camera" size={16} color={CORES.sobreCor} />
             </View>
           )}
         </Pressable>
@@ -121,7 +121,7 @@ export default function TelaPerfil() {
             onPress={() => router.push('/servico/editar')}
             accessibilityRole="button"
           >
-            <Ionicons name="add-circle" size={22} color="#FFFFFF" />
+            <Ionicons name="add-circle" size={22} color={CORES.sobreCor} />
             <Text style={estilos.textoAnunciar}>Oferecer meus serviços</Text>
           </Pressable>
         </View>
@@ -189,7 +189,7 @@ function MeusServicos() {
         onPress={() => router.push('/servico/editar')}
         accessibilityRole="button"
       >
-        <Ionicons name="add-circle" size={22} color="#FFFFFF" />
+        <Ionicons name="add-circle" size={22} color={CORES.sobreCor} />
         <Text style={estilos.textoAnunciar}>Anunciar um serviço</Text>
       </Pressable>
 
@@ -236,7 +236,7 @@ function MeusServicos() {
 function ItemMenu({ icone, texto, detalhe, onPress, ultimo }) {
   return (
     <Pressable
-      style={({ pressed }) => [estilos.item, !ultimo && estilos.itemComLinha, pressed && { backgroundColor: '#F5F5F5' }]}
+      style={({ pressed }) => [estilos.item, !ultimo && estilos.itemComLinha, pressed && { backgroundColor: CORES.pressionado }]}
       onPress={onPress}
       accessibilityRole="button"
     >
@@ -260,7 +260,7 @@ const estilos = StyleSheet.create({
   },
   iconeCamera: {
     position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15,
-    backgroundColor: CORES.primaria, borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: CORES.primaria, borderWidth: 2, borderColor: CORES.fundo,
     alignItems: 'center', justifyContent: 'center',
   },
   nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
@@ -276,7 +276,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 13, marginBottom: 12,
   },
-  textoAnunciar: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoAnunciar: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
   convite: {
     marginTop: 20, padding: 18, borderRadius: 16, backgroundColor: CORES.primariaClara,
     alignItems: 'center', gap: 6,
@@ -296,7 +296,7 @@ const estilos = StyleSheet.create({
     fontSize: 12, fontWeight: '600', color: CORES.primaria, backgroundColor: CORES.primariaClara,
     paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: 'hidden',
   },
-  etiquetaInativa: { color: CORES.textoSecundario, backgroundColor: '#EEEEEE' },
+  etiquetaInativa: { color: CORES.textoSecundario, backgroundColor: CORES.campo },
   botaoSair: {
     marginTop: 24, paddingVertical: 14, borderRadius: 12, alignItems: 'center',
     borderWidth: 1, borderColor: CORES.borda,

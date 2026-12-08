@@ -110,7 +110,7 @@ export default function TelaPrivacidade() {
               disabled={excluindo}
               accessibilityRole="button"
             >
-              {excluindo ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotaoPerigo}>Excluir minha conta</Text>}
+              {excluindo ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotaoPerigo}>Excluir minha conta</Text>}
             </Pressable>
           </>
         )}
@@ -129,5 +129,5 @@ const estilos = StyleSheet.create({
   textoPerigo: { color: CORES.erro, fontSize: 15, fontWeight: '600' },
   erro: { color: CORES.erro, marginBottom: 12 },
   botaoPerigo: { backgroundColor: CORES.erro, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
-  textoBotaoPerigo: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoBotaoPerigo: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
 });

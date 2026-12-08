@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput,
 } from 'react-native';
 
 import { denunciarUsuario, ErroDaApi } from '../../api';
@@ -121,7 +121,7 @@ export default function TelaDenunciar() {
           accessibilityRole="button"
           accessibilityState={{ disabled: !pronto }}
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Enviar denúncia</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Enviar denúncia</Text>}
         </Pressable>
         {!pronto && !enviando ? (
           <Text style={estilos.nota}>
@@ -152,7 +152,7 @@ const estilos = StyleSheet.create({
   contador: { fontSize: 13, color: CORES.textoSecundario, textAlign: 'right', marginTop: 6 },
   erro: { color: CORES.erro, fontSize: 14, marginTop: 14 },
   botao: { backgroundColor: CORES.erro, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   desligado: { opacity: 0.45 },
   nota: { fontSize: 13, color: CORES.textoSecundario, textAlign: 'center', marginTop: 8 },
 });

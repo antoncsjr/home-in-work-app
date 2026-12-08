@@ -201,5 +201,5 @@ const estilos = StyleSheet.create({
   rodape: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
   preco: { fontSize: 17, fontWeight: '700', color: CORES.texto },
   botao: { backgroundColor: CORES.primaria, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  textoBotao: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 14, fontWeight: '600' },
 });

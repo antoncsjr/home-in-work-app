@@ -115,6 +115,7 @@ export default function TelaOndeAtendo() {
         value={bairros}
         onChangeText={setBairros}
         placeholder="Ex.: Zona Norte, Centro e Boa Viagem"
+        accessibilityLabel="Bairros e regiões onde você atende"
         maxLength={200}
       />
 
@@ -126,7 +127,7 @@ export default function TelaOndeAtendo() {
         disabled={salvando}
         accessibilityRole="button"
       >
-        {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Salvar</Text>}
+        {salvando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Salvar</Text>}
       </Pressable>
     </ScrollView>
   );
@@ -153,5 +154,5 @@ const estilos = StyleSheet.create({
   },
   erro: { color: CORES.erro, marginTop: 12, fontSize: 14 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
 });

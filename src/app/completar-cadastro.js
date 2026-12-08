@@ -70,7 +70,7 @@ export default function TelaCompletarCadastro() {
           disabled={salvando}
           accessibilityRole="button"
         >
-          {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Continuar</Text>}
+          {salvando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Continuar</Text>}
         </Pressable>
 
         {/* Saída: a pessoa pode não querer informar agora (ou entrou na conta errada) */}
@@ -90,6 +90,6 @@ const estilos = StyleSheet.create({
   botao: {
     backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 8,
   },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   sair: { color: CORES.textoSecundario, fontSize: 15, textAlign: 'center' },
 });

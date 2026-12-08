@@ -94,7 +94,7 @@ export default function TelaEditarPerfil() {
           disabled={salvando}
           accessibilityRole="button"
         >
-          {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Salvar</Text>}
+          {salvando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Salvar</Text>}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -108,5 +108,5 @@ const estilos = StyleSheet.create({
     backgroundColor: CORES.primaria, borderRadius: 12,
     paddingVertical: 15, alignItems: 'center',
   },
-  textoBotao: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 16, fontWeight: '600' },
 });

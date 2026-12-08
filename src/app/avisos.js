@@ -113,7 +113,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingHorizontal: 20, paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: CORES.borda,
   },
-  novo: { backgroundColor: '#F1F7FF' },
+  novo: { backgroundColor: CORES.primariaClara },
   titulo: { fontSize: 15, fontWeight: '700', color: CORES.texto },
   texto: { fontSize: 14, color: CORES.texto, marginTop: 2, lineHeight: 20 },
   quando: { fontSize: 12, color: CORES.textoSecundario, marginTop: 4 },

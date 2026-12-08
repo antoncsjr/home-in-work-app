@@ -2,7 +2,7 @@
 // chegar (em vez de uma bolinha girando). A pessoa já vê COMO a tela vai ser,
 // e a espera parece menor. Os blocos "respiram" (ficam mais claros e mais
 // escuros); quem pediu menos movimento no iPhone (Acessibilidade) vê parado.
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 
 import { CORES } from '../config';
@@ -11,7 +11,8 @@ import { CORES } from '../config';
 const Pulso = createContext(null);
 
 function ProvedorPulso({ children }) {
-  const opacidade = useRef(new Animated.Value(1)).current;
+  // useState com função: cria o valor animado UMA vez só (e não a cada desenho)
+  const [opacidade] = useState(() => new Animated.Value(1));
   const [semMovimento, setSemMovimento] = useState(false);
 
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function Esqueleto({ formato = 'cartao', quantidade = 5, style })
 }
 
 const estilos = StyleSheet.create({
-  bloco: { backgroundColor: '#E6E8EC', borderRadius: 6 },
+  bloco: { backgroundColor: CORES.esqueleto, borderRadius: 6 },
   cartao: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14, marginBottom: 10,

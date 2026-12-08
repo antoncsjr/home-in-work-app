@@ -32,7 +32,7 @@ function CampoQueAbre({ rotulo, texto, vazio, desligado, aoTocar, semRotulo }) {
         accessibilityLabel={texto ? `${rotulo}: ${texto}. Toque para trocar` : vazio}
         accessibilityState={{ disabled: !!desligado }}
       >
-        <Text style={[estilos.textoSeletor, !texto && { color: '#9A9A9A' }]} numberOfLines={1}>
+        <Text style={[estilos.textoSeletor, !texto && { color: CORES.textoSecundario }]} numberOfLines={1}>
           {texto || vazio}
         </Text>
         <Ionicons name="chevron-down" size={20} color={CORES.textoSecundario} />
@@ -167,7 +167,7 @@ export function SeletorCidade({ uf, cidade, aoEscolher, vazio = 'Escolha sua cid
             value={busca}
             onChangeText={setBusca}
             placeholder="Digite o nome da cidade"
-            placeholderTextColor="#9A9A9A"
+            placeholderTextColor={CORES.textoSecundario}
             autoCorrect={false}
             autoFocus
             clearButtonMode="while-editing"
@@ -223,7 +223,7 @@ const estilos = StyleSheet.create({
   fechar: { fontSize: 16, color: CORES.primaria, fontWeight: '600' },
   caixaBusca: {
     flexDirection: 'row', alignItems: 'center', gap: 8, margin: 16, marginBottom: 8,
-    backgroundColor: '#F3F3F3', borderRadius: 12, paddingHorizontal: 12,
+    backgroundColor: CORES.campo, borderRadius: 12, paddingHorizontal: 12,
   },
   entradaBusca: { flex: 1, fontSize: 16, paddingVertical: 11, color: CORES.texto },
   itemLista: {

@@ -201,7 +201,7 @@ export default function TelaDetalhePedido() {
                 accessibilityRole="button"
               >
                 {mudando === 'orcamento-sim'
-                  ? <ActivityIndicator color="#FFFFFF" />
+                  ? <ActivityIndicator color={CORES.sobreCor} />
                   : <Text style={estilos.textoBotao}>Aceitar orçamento</Text>}
               </Pressable>
               <Pressable
@@ -256,7 +256,7 @@ export default function TelaDetalhePedido() {
             accessibilityRole="button"
           >
             {mudando === 'pagar'
-              ? <ActivityIndicator color="#FFFFFF" />
+              ? <ActivityIndicator color={CORES.sobreCor} />
               : <Text style={estilos.textoBotao}>Pagar {formatarPreco(pedido.preco_no_pedido)}</Text>}
           </Pressable>
           <Text style={estilos.nota}>Pague só pelo app: fora dele você perde essa proteção.</Text>
@@ -313,7 +313,7 @@ export default function TelaDetalhePedido() {
             accessibilityRole="button"
           >
             {mudando === 'iniciar'
-              ? <ActivityIndicator color="#FFFFFF" />
+              ? <ActivityIndicator color={CORES.sobreCor} />
               : <Text style={estilos.textoBotao}>Cheguei, iniciar serviço</Text>}
           </Pressable>
         </View>
@@ -501,7 +501,7 @@ export default function TelaDetalhePedido() {
           accessibilityRole="button"
         >
           {mudando === acao.novo ? (
-            <ActivityIndicator color={acao.perigosa ? CORES.erro : '#FFFFFF'} />
+            <ActivityIndicator color={acao.perigosa ? CORES.erro : CORES.sobreCor} />
           ) : (
             <Text style={acao.perigosa ? estilos.textoPerigoso : estilos.textoBotao}>{acao.rotulo}</Text>
           )}
@@ -626,7 +626,7 @@ const estilos = StyleSheet.create({
   cartao: {
     backgroundColor: CORES.primariaClara, borderRadius: 16, padding: 16, marginTop: 16, gap: 8,
   },
-  cartaoAlerta: { backgroundColor: '#FCEBEB' },
+  cartaoAlerta: { backgroundColor: CORES.alertaFundo },
   tituloCartao: { fontSize: 17, fontWeight: '700', color: CORES.texto },
   explicacao: { fontSize: 14, color: CORES.texto, lineHeight: 20 },
   cartaoCodigo: {
@@ -636,7 +636,7 @@ const estilos = StyleSheet.create({
   rotuloCodigo: { fontSize: 14, fontWeight: '600', color: CORES.primaria, textTransform: 'uppercase', letterSpacing: 1 },
   codigo: { fontSize: 48, fontWeight: '800', color: CORES.texto, letterSpacing: 12, fontVariant: ['tabular-nums'] },
   campoCodigo: {
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    backgroundColor: CORES.cartao, borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     fontSize: 32, fontWeight: '700', textAlign: 'center', letterSpacing: 10, paddingVertical: 10,
     color: CORES.texto,
   },
@@ -645,7 +645,7 @@ const estilos = StyleSheet.create({
   fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
   fotoCheia: { width: '100%', height: '80%' },
   campoMotivo: {
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+    backgroundColor: CORES.cartao, borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     fontSize: 15, minHeight: 100, padding: 12, textAlignVertical: 'top', color: CORES.texto,
   },
   motivo: { fontSize: 15, color: CORES.texto, fontStyle: 'italic', lineHeight: 21 },
@@ -663,7 +663,7 @@ const estilos = StyleSheet.create({
     minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6,
     backgroundColor: CORES.erro, alignItems: 'center', justifyContent: 'center',
   },
-  textoBolinha: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  textoBolinha: { color: CORES.sobreCor, fontSize: 12, fontWeight: '700' },
   estrelas: { fontSize: 20, color: CORES.dourado },
   comentario: { fontSize: 15, color: CORES.texto, lineHeight: 21, marginTop: 4 },
   erro: { color: CORES.erro, marginTop: 16, fontSize: 14 },
@@ -672,7 +672,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center', marginTop: 16,
   },
   desligado: { opacity: 0.45 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   botaoPerigoso: {
     borderWidth: 1, borderColor: CORES.erro, borderRadius: 12, paddingVertical: 15,
     alignItems: 'center', marginTop: 12,
@@ -680,7 +680,7 @@ const estilos = StyleSheet.create({
   textoPerigoso: { color: CORES.erro, fontSize: 16, fontWeight: '600' },
   linkSeguranca: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   textoSeguranca: { fontSize: 14, color: CORES.textoSecundario },
-  cartaoDecisao: { backgroundColor: '#EEF2F7' },
+  cartaoDecisao: { backgroundColor: CORES.primariaClara },
   valorOrcamento: { fontSize: 28, fontWeight: '800', color: CORES.texto },
   botaoSecundario: {
     borderWidth: 1, borderColor: CORES.primaria, borderRadius: 12, paddingVertical: 15,

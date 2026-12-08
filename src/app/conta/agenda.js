@@ -194,7 +194,7 @@ export default function TelaAgenda() {
         disabled={salvando}
         accessibilityRole="button"
       >
-        {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Salvar agenda</Text>}
+        {salvando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Salvar agenda</Text>}
       </Pressable>
     </ScrollView>
   );
@@ -248,8 +248,8 @@ const estilos = StyleSheet.create({
   diaFolgaAtivo: { backgroundColor: CORES.erro, borderColor: CORES.erro },
   semanaFolga: { fontSize: 12, color: CORES.textoSecundario },
   numeroFolga: { fontSize: 17, fontWeight: '700', color: CORES.texto },
-  textoAtivo: { color: '#FFFFFF' },
+  textoAtivo: { color: CORES.sobreCor },
   erro: { color: CORES.erro, marginTop: 12, fontSize: 14 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 20 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
 });

@@ -142,13 +142,13 @@ export default function TelaDisputa() {
             disabled={!podeDecidir}
             accessibilityRole="button"
           >
-            {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Registrar decisão</Text>}
+            {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Registrar decisão</Text>}
           </Pressable>
         </View>
       </ScrollView>
 
       <Modal visible={fotoAberta !== null} transparent animationType="fade" onRequestClose={() => setFotoAberta(null)}>
-        <Pressable style={estilos.fundoFoto} onPress={() => setFotoAberta(null)} accessibilityLabel="Fechar foto">
+        <Pressable style={estilos.fundoFoto} onPress={() => setFotoAberta(null)} accessibilityRole="button" accessibilityLabel="Fechar foto">
           {fotoAberta ? <FotoProtegida url={fotoAberta} style={estilos.fotoCheia} resizeMode="contain" /> : null}
         </Pressable>
       </Modal>
@@ -180,7 +180,7 @@ function Fotos({ fotos, aoAbrir }) {
 
 const estilos = StyleSheet.create({
   conteudo: { padding: 20, gap: 10, paddingBottom: 40 },
-  cartao: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 6 },
+  cartao: { backgroundColor: CORES.cartao, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 6 },
   titulo: { fontSize: 18, fontWeight: '700', color: CORES.texto },
   secao: { fontSize: 16, fontWeight: '700', color: CORES.texto, marginTop: 8 },
   texto: { fontSize: 15, color: CORES.texto, lineHeight: 21 },
@@ -198,7 +198,7 @@ const estilos = StyleSheet.create({
     fontSize: 15, color: CORES.texto, textAlignVertical: 'top',
   },
   botao: { backgroundColor: CORES.primaria, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  textoBotao: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  textoBotao: { color: CORES.sobreCor, fontWeight: '700', fontSize: 16 },
   fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
   fotoCheia: { width: '100%', height: '80%' },
   erro: { color: CORES.erro, fontSize: 15 },
