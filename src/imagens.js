@@ -17,10 +17,18 @@ const LARGURA_MAXIMA = 1280;
 // não começa. Sem isso, tocar duas vezes abria a galeria DE NOVO por cima.
 let escolhaEmAndamento = false;
 
+// A pessoa não deixou o app usar a câmera: a tela mostra como liberar
+export class SemPermissaoDeCamera extends Error {
+  constructor() {
+    super('Sem permissão para usar a câmera. Libere em Ajustes > Expo Go (ou Home In Work) > Câmera, ou escolha da galeria.');
+  }
+}
+
 // Devolve { uri, name, type } pronto para o FormData, ou null se a pessoa desistir.
 // aoPreparar: chamada logo depois que a pessoa escolhe a foto, para a tela mostrar
 // "carregando" enquanto a foto é diminuída (leva 1 a 2 segundos em foto grande).
-export async function escolherFoto({ quadrada = false, aoPreparar } = {}) {
+// camera: true = abre a CÂMERA para tirar a foto na hora (em vez da galeria).
+export async function escolherFoto({ quadrada = false, aoPreparar, camera = false } = {}) {
   if (escolhaEmAndamento) return null;
   escolhaEmAndamento = true;
   try {
@@ -28,11 +36,19 @@ export async function escolherFoto({ quadrada = false, aoPreparar } = {}) {
     // galeria abre e volta quando ela fecha, e a tela "pula" para cima e para baixo.
     Keyboard.dismiss();
 
-    const escolha = await ImagePicker.launchImageLibraryAsync({
+    const opcoes = {
       mediaTypes: ['images'],
       allowsEditing: quadrada, // no iPhone, abre um recorte quadrado (bom para foto de rosto)
       quality: 1, // a compressão quem faz é o passo seguinte
-    });
+    };
+    if (camera) {
+      // A câmera precisa de permissão (o iPhone pergunta uma vez)
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      if (!granted) throw new SemPermissaoDeCamera();
+    }
+    const escolha = camera
+      ? await ImagePicker.launchCameraAsync(opcoes)
+      : await ImagePicker.launchImageLibraryAsync(opcoes);
     if (escolha.canceled) return null;
 
     aoPreparar?.(); // "?.()" = só chama se a tela tiver passado essa função
@@ -47,6 +63,7 @@ export async function escolherFoto({ quadrada = false, aoPreparar } = {}) {
 
     return { uri: pronta.uri, name: 'foto.jpg', type: 'image/jpeg' };
   } catch (erro) {
+    if (erro instanceof SemPermissaoDeCamera) throw erro; // não é bug: a pessoa disse "não"
     // Aparece no terminal do Expo (no computador): ajuda a achar a causa de um problema
     console.error('Erro ao escolher/preparar a foto:', erro);
     throw erro;

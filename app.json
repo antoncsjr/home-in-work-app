@@ -28,8 +28,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Home In Work usa suas fotos para você mostrar seu rosto no perfil e os trabalhos que já fez.",
-          "cameraPermission": false,
+          "photosPermission": "O Home In Work usa suas fotos para você mostrar seu rosto no perfil, os trabalhos que já fez e, se precisar, provas de um problema no serviço.",
+          "cameraPermission": "O Home In Work usa a câmera para você fotografar um problema no serviço, como prova numa contestação.",
           "microphonePermission": false
         }
       ],

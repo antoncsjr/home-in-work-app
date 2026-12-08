@@ -78,6 +78,13 @@ export function ProvedorDeSessao({ children }) {
     }
   }, [renovar]);
 
+  // Cabeçalho de login para quem NÃO passa pelo chamarLogado: ex.: uma <Image>
+  // de foto privada, que o próprio celular baixa (e precisa provar quem é).
+  const cabecalhoDeLogin = useCallback(
+    () => ({ Authorization: `Bearer ${tokens.current?.access_token}` }),
+    [],
+  );
+
   // Ao abrir o app: tem refresh token guardado? Então tenta entrar sozinho.
   useEffect(() => {
     async function restaurar() {
@@ -153,10 +160,10 @@ export function ProvedorDeSessao({ children }) {
   const valor = useMemo(
     () => ({
       usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir, aoSair,
+      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin,
     }),
     [usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir, aoSair],
+      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;
