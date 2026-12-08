@@ -1,0 +1,11 @@
+# Dependabot: o GitHub confere toda semana se alguma biblioteca do app ganhou
+# correção de segurança e abre um pull request com a atualização.
+# Atenção: pacotes do Expo devem andar JUNTOS com a versão do SDK. Na dúvida,
+# atualize com "npx expo install --fix" em vez de aceitar o pull request direto.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
