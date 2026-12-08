@@ -1,6 +1,10 @@
 // "Onde atendo" ("/conta/onde-atendo"): o profissional diz em quais cidades,
 // ALÉM da que mora, ele vai atender, e (se quiser) os bairros ou regiões.
 // Assim ele aparece na busca de quem está nessas cidades.
+//
+// E a "busca por distância": se ele quiser, liga a localização APROXIMADA
+// (~1 km, nunca o endereço) para aparecer quando um cliente procura "perto de mim".
+// Liga e desliga na hora, sem precisar do botão Salvar.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -8,10 +12,14 @@ import {
   ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
-import { ErroDaApi, lerAreaDeAtendimento, salvarAreaDeAtendimento } from '../../api';
+import {
+  apagarMinhaLocalizacao, ErroDaApi, lerAreaDeAtendimento, lerMinhaLocalizacao, salvarAreaDeAtendimento,
+  salvarMinhaLocalizacao,
+} from '../../api';
 import { SeletorCidade, SeletorEstado } from '../../componentes/Seletores';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
+import { ErroLocalizacao, pegarPosicaoAproximada } from '../../localizacao';
 import { useSessao } from '../../sessao';
 
 const MAXIMO = 30; // a mesma regra da API
@@ -25,6 +33,40 @@ export default function TelaOndeAtendo() {
   const [novaCidade, setNovaCidade] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  // Localização: undefined = carregando | { latitude, longitude, atualizada_em } (null = desligada)
+  const [local, setLocal] = useState(undefined);
+  const [mexendoLocal, setMexendoLocal] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
+
+  useEffect(() => {
+    lerMinhaLocalizacao(chamarLogado).then(setLocal).catch(() => setLocal(null));
+  }, [chamarLogado]);
+
+  async function ligarLocalizacao() {
+    setErroLocal('');
+    setMexendoLocal(true);
+    try {
+      const posicao = await pegarPosicaoAproximada();
+      setLocal(await salvarMinhaLocalizacao(chamarLogado, posicao));
+    } catch (e) {
+      setErroLocal(e instanceof ErroLocalizacao || e instanceof ErroDaApi ? e.message : 'Não foi possível salvar.');
+    } finally {
+      setMexendoLocal(false);
+    }
+  }
+
+  async function desligarLocalizacao() {
+    setErroLocal('');
+    setMexendoLocal(true);
+    try {
+      await apagarMinhaLocalizacao(chamarLogado);
+      setLocal({ latitude: null, longitude: null, atualizada_em: null });
+    } catch (e) {
+      setErroLocal(e instanceof ErroDaApi ? e.message : 'Não foi possível desligar.');
+    } finally {
+      setMexendoLocal(false);
+    }
+  }
 
   useEffect(() => {
     lerAreaDeAtendimento(chamarLogado)
@@ -109,6 +151,54 @@ export default function TelaOndeAtendo() {
         </>
       ) : null}
 
+      <Text style={estilos.secao}>Busca por distância</Text>
+      <View style={estilos.cartaoLocal}>
+        <View style={estilos.linhaTitulo}>
+          <Ionicons
+            name={local?.latitude != null ? 'navigate' : 'navigate-outline'}
+            size={20}
+            color={local?.latitude != null ? CORES.primaria : CORES.textoSecundario}
+          />
+          <Text style={estilos.tituloLocal}>
+            {local === undefined ? 'Carregando...' : local?.latitude != null ? 'Ativada' : 'Desativada'}
+          </Text>
+        </View>
+        <Text style={estilos.textoLocal}>
+          {local?.latitude != null
+            ? 'Clientes que procuram "perto de mim" veem você e a distância (ex.: "a 3 km"). '
+              + 'Guardamos só um ponto aproximado, de cerca de 1 km, nunca o seu endereço. '
+              + 'Mudou de lugar? Atualize.'
+            : 'Ative para aparecer quando um cliente procurar profissionais "perto de mim". '
+              + 'Usamos sua localização aproximada (cerca de 1 km), nunca o seu endereço, e você desliga quando quiser.'}
+        </Text>
+        {erroLocal ? <Text style={estilos.erro}>{erroLocal}</Text> : null}
+        <View style={estilos.linhaBotoesLocal}>
+          <Pressable
+            style={[estilos.botaoLocal, mexendoLocal && { opacity: 0.5 }]}
+            onPress={ligarLocalizacao}
+            disabled={mexendoLocal || local === undefined}
+            accessibilityRole="button"
+          >
+            {mexendoLocal ? <ActivityIndicator color={CORES.primaria} /> : (
+              <Text style={estilos.textoBotaoLocal}>
+                {local?.latitude != null ? 'Atualizar localização' : 'Ativar com minha localização'}
+              </Text>
+            )}
+          </Pressable>
+          {local?.latitude != null ? (
+            <Pressable
+              style={estilos.botaoDesligar}
+              onPress={desligarLocalizacao}
+              disabled={mexendoLocal}
+              accessibilityRole="button"
+              accessibilityHint="Apaga sua localização e tira você da busca por distância"
+            >
+              <Text style={estilos.textoDesligar}>Desativar</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
       <Text style={estilos.secao}>Bairros ou regiões (opcional)</Text>
       <TextInput
         style={estilos.campo}
@@ -153,6 +243,17 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto,
   },
   erro: { color: CORES.erro, marginTop: 12, fontSize: 14 },
+  cartaoLocal: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, padding: 14 },
+  linhaTitulo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tituloLocal: { fontSize: 16, fontWeight: '600', color: CORES.texto },
+  textoLocal: { fontSize: 14, lineHeight: 20, color: CORES.textoSecundario, marginTop: 6 },
+  linhaBotoesLocal: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  botaoLocal: {
+    flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 10, borderWidth: 1, borderColor: CORES.primaria,
+  },
+  textoBotaoLocal: { fontSize: 15, fontWeight: '600', color: CORES.primaria },
+  botaoDesligar: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  textoDesligar: { fontSize: 15, fontWeight: '600', color: CORES.erro },
   botao: { backgroundColor: CORES.primaria, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
   textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
 });
