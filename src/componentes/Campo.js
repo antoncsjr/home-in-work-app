@@ -4,8 +4,25 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CORES } from '../config';
+import EntradaSenha from './EntradaSenha';
 
 export default function Campo({ rotulo, valor, aoMudar, multiline, ...resto }) {
+  // Campo de senha: ganha o botão de "olho" para mostrar o que foi digitado
+  if (resto.secureTextEntry) {
+    const { secureTextEntry: _escondida, ...outros } = resto;
+    return (
+      <View style={{ marginBottom: 16 }}>
+        <Text style={estilos.rotulo}>{rotulo}</Text>
+        <EntradaSenha
+          estilo={estilos.entrada}
+          value={valor}
+          onChangeText={aoMudar}
+          accessibilityLabel={rotulo}
+          {...outros}
+        />
+      </View>
+    );
+  }
   return (
     <View style={{ marginBottom: 16 }}>
       <Text style={estilos.rotulo}>{rotulo}</Text>

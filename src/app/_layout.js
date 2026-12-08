@@ -101,6 +101,7 @@ function Navegacao() {
           <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
           <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
           <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
+          <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
         {/* Área da equipe: as telas existem para todos, mas só a equipe chega até
             elas pelo menu, e a API recusa (403) quem não é da equipe */}
         <Stack.Screen name="equipe/index" options={{ title: 'Área da equipe' }} />
