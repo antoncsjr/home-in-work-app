@@ -9,7 +9,7 @@ import {
 
 import { avaliacoesDoPrestador, ErroDaApi, responderAvaliacao } from '../../api';
 import { CORES } from '../../config';
-import { formatarNota, tempoAtras } from '../../formatar';
+import { dataDaApi, formatarNota, tempoAtras } from '../../formatar';
 import { useSessao } from '../../sessao';
 
 const LIMITE = 1000; // o mesmo da API
@@ -74,7 +74,7 @@ export default function TelaMinhasAvaliacoes() {
               {'★'.repeat(item.nota)}{'☆'.repeat(5 - item.nota)}
             </Text>
             {item.comentario ? <Text style={estilos.texto}>“{item.comentario}”</Text> : null}
-            <Text style={estilos.cinza}>{item.autor.nome} · {tempoAtras(item.criado_em)}</Text>
+            <Text style={estilos.cinza}>{item.autor.nome} · {tempoAtras(dataDaApi(item.criado_em))}</Text>
 
             {item.resposta ? (
               <View style={estilos.resposta}>
