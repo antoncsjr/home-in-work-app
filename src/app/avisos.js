@@ -26,6 +26,7 @@ const ICONES = {
   pedido_concluido: 'trophy-outline',
   servico_contestado: 'alert-circle-outline',
   contestacao_respondida: 'chatbox-ellipses-outline',
+  disputa_decidida: 'shield-checkmark-outline',
   mensagem: 'chatbubble-outline',
 };
 
