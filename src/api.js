@@ -450,8 +450,19 @@ export function iniciarPedido(chamarLogado, id, codigo) {
 
 // O cliente quer pagar: a API cria a cobrança e devolve { link_pagamento, pedido }.
 // Repare: o app NÃO manda o valor. Quem sabe quanto custa é a API.
-export function pagarPedido(chamarLogado, id) {
-  return chamarLogado(`/pedidos/${id}/pagamento`, { method: 'POST' });
+// cpf: só no primeiro pagamento (o intermediador exige; a API responde 428 quando falta).
+// Ele vai direto para o intermediador: a API não guarda o CPF.
+export function pagarPedido(chamarLogado, id, cpf) {
+  return chamarLogado(`/pedidos/${id}/pagamento`, {
+    method: 'POST',
+    ...(cpf ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cpf }) } : {}),
+  });
+}
+
+// Voltou da página de pagamento: a API PERGUNTA ao intermediador se foi pago
+// (o app nunca diz "paguei"). Devolve o pedido atualizado.
+export function verificarPagamento(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/pagamento/verificar`, { method: 'POST' });
 }
 
 // O cliente diz que o serviço NÃO ficou certo: motivo bem explicado (mínimo 30
