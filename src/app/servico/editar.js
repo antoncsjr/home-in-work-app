@@ -378,9 +378,9 @@ export default function TelaServico() {
           {/* Transparência: o prestador vê ANTES quanto vai receber de verdade */}
           {taxa !== null && lerPreco(preco) ? (
             <Text style={estilos.dica}>
-              Você recebe {formatarPreco(calcularRecebimento(lerPreco(preco), taxa.percentual).recebe)}.{' '}
-              {taxa.gratis_ate ? textoTaxa(taxa)
-                : `(taxa do Home In Work de ${Number(taxa.percentual)}%: ${formatarPreco(calcularRecebimento(lerPreco(preco), taxa.percentual).taxa)})`}
+              Você recebe {formatarPreco(calcularRecebimento(lerPreco(preco), taxa.percentual, taxa.minimo).recebe)}
+              {' '}(taxa de {formatarPreco(calcularRecebimento(lerPreco(preco), taxa.percentual, taxa.minimo).taxa)}).{' '}
+              {textoTaxa(taxa)}
             </Text>
           ) : null}
           <Text style={estilos.rotulo}>Cobrado</Text>
