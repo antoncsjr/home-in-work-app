@@ -65,7 +65,7 @@ function Navegacao() {
         screenOptions={{
           headerTintColor: CORES.primaria, // cor do botão "voltar"
           headerTitleStyle: { color: CORES.texto },
-          // Logo pequena ao lado do título, em todas as telas (a marca sempre à vista)
+          // Só o título, no centro (sem a logo, que empurrava o texto para o lado)
           headerTitle: (props) => <TituloComMarca {...props} />,
           headerBackButtonDisplayMode: 'minimal', // só a setinha, sem texto ao lado
           // Cabeçalho "sólido": o conteúdo da tela começa ABAIXO dele, e não por

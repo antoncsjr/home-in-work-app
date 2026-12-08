@@ -47,7 +47,7 @@ export default function LayoutAbas() {
         headerTitleStyle: { color: CORES.texto, fontSize: 18, fontWeight: '700' },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: CORES.fundo },
-        // Logo pequena ao lado do título, igual às outras telas
+        // Só o título, no centro (sem a logo, que empurrava o texto para o lado)
         headerTitle: (props) => <TituloComMarca {...props} />,
         // Seta de voltar: leva à aba anterior (ou ao Início). O Início não tem
         // cabeçalho nem seta: ele é a "casa" do app, de onde tudo parte.

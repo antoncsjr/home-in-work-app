@@ -1,35 +1,32 @@
 // A marca "home in work" espalhada pelo app, como fazem Instagram e YouTube:
 //
 // - No Início (a "vitrine" do app), a marca completa no canto de cima à
-//   esquerda: logo + "home in work", com o "in" dourado igual ao do login.
-// - Em todas as outras telas, a logo pequena ao lado do título do cabeçalho.
-//   Discreta (do tamanho do texto), mas sempre à vista, sem roubar espaço.
+//   esquerda: "home in work", com o "in" dourado igual ao do login.
+// - Nas outras telas, só o título no cabeçalho. A logo saiu dali: ela ocupava
+//   espaço de um lado só e empurrava o título para fora do centro (e o ícone
+//   do app vai ser redesenhado).
 //
 // Também moram aqui a seta de voltar das abas (BotaoVoltar), que usa o mesmo
 // lugar do cabeçalho.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CORES, MODO_ESCURO } from '../config';
 
-const LOGO = require('../../assets/icon.png');
-
-// Título do cabeçalho com a logo pequena à esquerda.
+// Título do cabeçalho (só o texto, centralizado pelo próprio cabeçalho).
 // O React Navigation chama com { children } = o título da tela.
 export function TituloComMarca({ children }) {
   return (
     <View style={estilos.linhaTitulo}>
-      <Image source={LOGO} style={estilos.logoPequena} accessibilityIgnoresInvertColors />
       <Text style={estilos.titulo} numberOfLines={1}>{children}</Text>
     </View>
   );
 }
 
-// Marca completa (logo + nome), usada no topo do Início
+// Marca (o nome "home in work"), usada no topo do Início
 export function MarcaCompleta() {
   return (
     <View style={estilos.linhaMarca} accessibilityRole="header" accessibilityLabel="Home In Work">
-      <Image source={LOGO} style={estilos.logoMedia} accessibilityIgnoresInvertColors />
       <Text style={estilos.nome}>
         home <Text style={estilos.destaque}>in</Text> work
       </Text>
@@ -68,11 +65,9 @@ export function SetaDasAbas({ navigation }) {
 }
 
 const estilos = StyleSheet.create({
-  linhaTitulo: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 260 },
-  logoPequena: { width: 24, height: 24, borderRadius: 6 },
+  linhaTitulo: { flexDirection: 'row', alignItems: 'center', maxWidth: 260 },
   titulo: { fontSize: 17, fontWeight: '700', color: CORES.texto, flexShrink: 1 },
-  linhaMarca: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logoMedia: { width: 32, height: 32, borderRadius: 8 },
+  linhaMarca: { flexDirection: 'row', alignItems: 'center' },
   // Mesmas cores do nome no login (no escuro, o azul sumiria no fundo)
   nome: {
     fontSize: 22, fontWeight: '600', letterSpacing: 0.3,
