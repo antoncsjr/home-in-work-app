@@ -16,7 +16,11 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "blockedPermissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -41,6 +45,15 @@
         }
       ],
       "expo-notifications",
+      [
+        "expo-calendar",
+        {
+          "writeOnlyAccess": true,
+          "writeOnlyCalendarPermission": "O Home In Work só adiciona à sua agenda o horário de um serviço, quando você pede. Ele não lê seus outros compromissos.",
+          "calendarPermission": "O Home In Work só adiciona à sua agenda o horário de um serviço, quando você pede. Ele não lê seus outros compromissos.",
+          "remindersPermission": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
