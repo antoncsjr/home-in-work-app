@@ -53,6 +53,7 @@ export default function TelaOrcamento() {
         <Text style={estilos.rotulo}>Valor total</Text>
         <TextInput
           style={[estilos.campo, estilos.campoValor]}
+          placeholderTextColor={CORES.textoSecundario}
           value={valor}
           onChangeText={setValor}
           placeholder="R$ 0,00"
@@ -63,6 +64,7 @@ export default function TelaOrcamento() {
         <Text style={estilos.rotulo}>O que está incluído</Text>
         <TextInput
           style={[estilos.campo, estilos.campoDescricao]}
+          placeholderTextColor={CORES.textoSecundario}
           value={descricao}
           onChangeText={setDescricao}
           placeholder="Ex.: pintura de 2 quartos, tinta acrílica branca e material inclusos, 3 dias de trabalho."
