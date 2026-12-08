@@ -394,6 +394,21 @@ export function denunciarUsuario(chamarLogado, usuarioId, { motivo, descricao, p
 }
 
 // [{ usuario_id, nome, bloqueado_em }]
+// ---------- Onde atendo ----------
+// { cidades: [{ cidade, uf }], bairros_atendidos }: cidades EXTRAS além da que mora
+export function lerAreaDeAtendimento(chamarLogado) {
+  return chamarLogado('/me/area-atendimento');
+}
+
+// PUT: manda a lista INTEIRA (substitui a anterior)
+export function salvarAreaDeAtendimento(chamarLogado, area) {
+  return chamarLogado('/me/area-atendimento', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(area),
+  });
+}
+
 // ---------- Favoritos ----------
 // Os profissionais que a pessoa salvou (só ela vê; o profissional não é avisado)
 export function listarFavoritos(chamarLogado) {
