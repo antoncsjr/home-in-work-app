@@ -1,4 +1,4 @@
-// Aba "Pedidos" ("/pedidos").
+// Aba "Serviços" ("/pedidos"): os serviços que a pessoa contratou ou prestou.
 // A conta é uma só: a mesma pessoa pode ter pedidos que FEZ e pedidos que RECEBEU.
 // A API devolve todos juntos; aqui separamos em "Contratei" e "Recebi" olhando
 // quem é o cliente de cada pedido. ("Recebi" só aparece para quem oferece serviços.)
@@ -99,7 +99,7 @@ export default function TelaMeusPedidos() {
         !erro ? (
           <View style={estilos.vazio}>
             <Text style={estilos.vazioTitulo}>
-              {souPrestador ? 'Nenhum pedido recebido ainda' : 'Você ainda não contratou nada'}
+              {souPrestador ? 'Nenhum serviço recebido ainda' : 'Você ainda não contratou nada'}
             </Text>
             <Text style={estilos.cinza}>
               {souPrestador
