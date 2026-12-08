@@ -134,6 +134,7 @@ export default function TelaPerfil() {
         {ofereceServicos ? (
           <ItemMenu icone="eye-outline" texto="Ver meu perfil público" detalhe="Como os clientes te veem" onPress={() => router.push(`/prestador/${usuario.id}`)} />
         ) : null}
+        <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
         <ItemMenu icone="lock-closed-outline" texto="Trocar senha" onPress={() => router.push('/conta/senha')} />
         <ItemMenu icone="ban-outline" texto="Pessoas bloqueadas" onPress={() => router.push('/conta/bloqueados')} />
         <ItemMenu icone="shield-checkmark-outline" texto="Privacidade e dados" detalhe="Baixar seus dados, excluir conta" onPress={() => router.push('/conta/privacidade')} ultimo />
