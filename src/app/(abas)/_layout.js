@@ -1,14 +1,18 @@
-// Barra de abas lá embaixo: Início, Busca, Pedidos e Perfil.
+// Barra de abas lá embaixo: Início, Busca, Serviços e Perfil.
 //
 // No Expo Router, uma pasta com nome entre parênteses, como "(abas)", é um GRUPO:
 // ela organiza os arquivos mas NÃO aparece no endereço. Então:
 //   src/app/(abas)/index.js   -> "/"        (Início)
 //   src/app/(abas)/busca.js   -> "/busca"
-//   src/app/(abas)/pedidos.js -> "/pedidos"
+//   src/app/(abas)/pedidos.js -> "/pedidos"  (Serviços)
 //   src/app/(abas)/perfil.js  -> "/perfil"
 //
 // Por que abas? É o jeito que a pessoa já conhece dos apps que usa todo dia:
 // as 4 coisas principais sempre a um toque, em qualquer tela.
+//
+// A aba se chama "Serviços" para a pessoa (é o serviço que ela contratou ou
+// prestou), mas o arquivo e o endereço continuam "pedidos": é o nome que a API
+// usa. Trocar só o rótulo evita mexer em todos os links do app.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
@@ -44,7 +48,7 @@ export default function LayoutAbas() {
           undefined = sem bolinha (zero não aparece). */}
       <Tabs.Screen
         name="pedidos"
-        options={{ title: 'Pedidos', tabBarIcon: icone('receipt'), tabBarBadge: total > 0 ? total : undefined }}
+        options={{ title: 'Serviços', tabBarIcon: icone('receipt'), tabBarBadge: total > 0 ? total : undefined }}
       />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person') }} />
     </Tabs>

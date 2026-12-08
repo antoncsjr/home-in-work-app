@@ -1,6 +1,6 @@
 // Contador de mensagens NÃO LIDAS, compartilhado pelo app inteiro.
 //
-// Quem usa: a "bolinha" na aba Pedidos, a bolinha em cada pedido da lista e
+// Quem usa: a "bolinha" na aba Serviços, a bolinha em cada pedido da lista e
 // o botão "Conversar" do pedido. Fica num contexto (como a sessão) para todas
 // essas telas verem o MESMO número, e para o chat poder dizer "acabei de ler,
 // atualiza aí" e a bolinha sumir na hora.
