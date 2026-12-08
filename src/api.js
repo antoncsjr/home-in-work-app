@@ -220,8 +220,18 @@ export function criarPedido(chamarLogado, dados) {
   });
 }
 
-export function listarMeusPedidos(chamarLogado) {
-  return chamarLogado('/pedidos');
+// historico: true = só os pedidos que a pessoa tirou da lista (tela Histórico)
+export function listarMeusPedidos(chamarLogado, { historico = false } = {}) {
+  return chamarLogado(historico ? '/pedidos?historico=true' : '/pedidos');
+}
+
+// "Tirar da lista": o pedido terminado vai para o Histórico (só para quem tirou)
+export function arquivarPedido(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/arquivar`, { method: 'POST' });
+}
+
+export function desarquivarPedido(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/desarquivar`, { method: 'POST' });
 }
 
 export function verPedido(chamarLogado, id) {
@@ -400,6 +410,11 @@ export function editarServico(chamarLogado, id, alteracoes) {
 
 export function enviarFotoServico(chamarLogado, servicoId, formulario) {
   return chamarLogado(`/servicos/${servicoId}/fotos`, { method: 'POST', body: formulario });
+}
+
+// Exclui o anúncio de vez (diferente de pausar). A API recusa se houver pedido em aberto.
+export function excluirServico(chamarLogado, id) {
+  return chamarLogado(`/servicos/${id}`, { method: 'DELETE' });
 }
 
 export function apagarFotoServico(chamarLogado, servicoId, fotoId) {
