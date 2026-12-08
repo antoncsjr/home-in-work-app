@@ -135,6 +135,7 @@ export default function TelaPerfil() {
           <>
             <ItemMenu icone="eye-outline" texto="Ver meu perfil público" detalhe="Como os clientes te veem" onPress={() => router.push(`/prestador/${usuario.id}`)} />
             <ItemMenu icone="map-outline" texto="Onde atendo" detalhe="Outras cidades e bairros" onPress={() => router.push('/conta/onde-atendo')} />
+            <ItemMenu icone="calendar-outline" texto="Minha agenda" detalhe="Dias, horários e folgas" onPress={() => router.push('/conta/agenda')} />
           </>
         ) : null}
         <ItemMenu icone="heart-outline" texto="Profissionais favoritos" detalhe="Quem você salvou para chamar de novo" onPress={() => router.push('/conta/favoritos')} />
