@@ -16,17 +16,19 @@ export const API_URL = 'http://192.168.0.66:8000';
 
 export const MODO_ESCURO = Appearance.getColorScheme() === 'dark';
 
-// As cores FIXAS da marca (não mudam com o tema): ícone, apresentação, selo
-export const MARCA = { azul: '#1E2B3C', dourado: '#C9A35A' };
+// As cores FIXAS da marca (não mudam com o tema): ícone, apresentação, selo.
+// São as mesmas da logo (assets/fonte/logo.svg): marinho profundo e ouro vivo.
+// Todas as combinações de texto foram conferidas: contraste de 4,5:1 ou mais.
+export const MARCA = { azul: '#0F1E3D', dourado: '#E5A93B' };
 
 const CLARA = {
-  primaria: '#1E2B3C', // azul-marinho da marca: botões, links e abas
-  primariaClara: '#EEF1F5', // azul bem clarinho: fundo dos "chips" e avatares
+  primaria: '#0F1E3D', // azul-marinho da marca: botões, links e abas
+  primariaClara: '#ECF0F8', // azul bem clarinho: fundo dos "chips" e avatares
   // Dourado da marca. O claro é para desenhos (estrelas grandes); o escuro
   // é para TEXTO, porque o dourado claro some no fundo branco (contraste baixo).
-  dourado: '#C9A35A',
-  douradoEscuro: '#8C6C2F',
-  douradoClaro: '#F6EEDC', // fundo do selo de verificado
+  dourado: '#E5A93B',
+  douradoEscuro: '#8A5A00',
+  douradoClaro: '#FCF1DC', // fundo do selo de verificado
   texto: '#1F1F1F',
   textoSecundario: '#6B6B6B',
   // Texto e ícones POR CIMA de uma cor forte (botão azul, bolinha vermelha)
@@ -41,25 +43,26 @@ const CLARA = {
   esqueleto: '#E6E8EC', // blocos do carregamento
 };
 
-// No escuro, o azul-marinho sumiria no fundo: o DOURADO vira a cor de destaque
+// No escuro, o fundo puxa para o marinho da logo, e o azul-marinho dos botões
+// sumiria nele: o DOURADO vira a cor de destaque
 // (botões dourados com texto azul-marinho: contraste alto, e continua sendo a marca)
 const ESCURA = {
-  primaria: '#C9A35A',
-  primariaClara: '#26303D',
-  dourado: '#C9A35A',
-  douradoEscuro: '#D9B877', // no escuro, o "dourado de texto" precisa ser MAIS claro
-  douradoClaro: '#3A3224',
+  primaria: '#E5A93B',
+  primariaClara: '#1D2A47',
+  dourado: '#E5A93B',
+  douradoEscuro: '#F0BE5E', // no escuro, o "dourado de texto" precisa ser MAIS claro
+  douradoClaro: '#3D3020',
   texto: '#ECEEF1',
   textoSecundario: '#A3AAB5',
-  sobreCor: '#12171F',
-  borda: '#333C48',
+  sobreCor: '#0F1E3D',
+  borda: '#2A3857',
   erro: '#FF7B72',
   alertaFundo: '#3A2224',
-  fundo: '#12171F',
-  cartao: '#1B222C',
-  campo: '#222A35',
-  pressionado: '#1F2731',
-  esqueleto: '#29313C',
+  fundo: '#0C1427',
+  cartao: '#15203A',
+  campo: '#1B2742',
+  pressionado: '#18233D',
+  esqueleto: '#222F4D',
 };
 
 export const CORES = MODO_ESCURO ? ESCURA : CLARA;
