@@ -66,6 +66,7 @@ export default function TelaLogin() {
         value={email}
         onChangeText={setEmail}
         placeholder="Seu e-mail"
+        placeholderTextColor={CORES.textoSecundario}
         accessibilityLabel="E-mail"
         keyboardType="email-address" // teclado com @ à mão
         autoCapitalize="none" // não colocar a 1ª letra maiúscula no e-mail
@@ -79,6 +80,7 @@ export default function TelaLogin() {
         value={senha}
         onChangeText={setSenha}
         placeholder="Sua senha"
+        placeholderTextColor={CORES.textoSecundario}
         accessibilityLabel="Senha"
         secureTextEntry // mostra bolinhas no lugar das letras
         autoComplete="password"
@@ -154,6 +156,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
+    color: CORES.texto,
     marginBottom: 16,
   },
   erro: { color: CORES.erro, marginBottom: 12, fontSize: 14 },

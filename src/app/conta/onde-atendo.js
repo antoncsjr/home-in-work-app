@@ -202,6 +202,7 @@ export default function TelaOndeAtendo() {
       <Text style={estilos.secao}>Bairros ou regiões (opcional)</Text>
       <TextInput
         style={estilos.campo}
+        placeholderTextColor={CORES.textoSecundario}
         value={bairros}
         onChangeText={setBairros}
         placeholder="Ex.: Zona Norte, Centro e Boa Viagem"

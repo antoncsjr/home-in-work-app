@@ -71,6 +71,7 @@ export default function TelaEsqueciSenha() {
             <Text style={estilos.rotulo}>E-mail</Text>
             <TextInput
               style={estilos.campo}
+              placeholderTextColor={CORES.textoSecundario}
               value={email}
               onChangeText={setEmail}
               placeholder="Seu e-mail"
@@ -88,6 +89,7 @@ export default function TelaEsqueciSenha() {
             <Text style={estilos.rotulo}>Código</Text>
             <TextInput
               style={[estilos.campo, estilos.campoCodigo]}
+              placeholderTextColor={CORES.textoSecundario}
               value={codigo}
               onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
               placeholder="000000"
@@ -101,6 +103,7 @@ export default function TelaEsqueciSenha() {
             <Text style={estilos.rotulo}>Senha nova</Text>
             <TextInput
               style={estilos.campo}
+              placeholderTextColor={CORES.textoSecundario}
               value={nova}
               onChangeText={setNova}
               placeholder={`Pelo menos ${MINIMO} caracteres`}
@@ -113,6 +116,7 @@ export default function TelaEsqueciSenha() {
             <TextInput
               accessibilityLabel="Repita a senha nova"
               style={estilos.campo}
+              placeholderTextColor={CORES.textoSecundario}
               value={repetida}
               onChangeText={setRepetida}
               secureTextEntry
