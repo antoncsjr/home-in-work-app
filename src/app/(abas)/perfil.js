@@ -146,6 +146,7 @@ export default function TelaPerfil() {
         {usuario.eh_admin ? (
           <ItemMenu icone="shield-half-outline" texto="Área da equipe" detalhe="Disputas, denúncias e mensagens" onPress={() => router.push('/equipe')} />
         ) : null}
+        <ItemMenu icone="notifications-outline" texto="Avisos no celular" detalhe="O que faz o celular tocar" onPress={() => router.push('/conta/avisos')} />
         <ItemMenu icone="contrast-outline" texto="Aparência" detalhe={NOME_DO_TEMA[TEMA_ESCOLHIDO]} onPress={() => router.push('/conta/aparencia')} />
         <ItemMenu icone="help-circle-outline" texto="Como usar o app" detalhe="Guia rápido com o principal" onPress={() => router.push('/guia')} />
         <ItemMenu icone="chatbubbles-outline" texto="Ajuda e contato" detalhe="Dúvidas e fale com a equipe" onPress={() => router.push('/conta/ajuda')} />
