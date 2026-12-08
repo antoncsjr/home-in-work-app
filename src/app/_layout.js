@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
+import { ProvedorApresentacao, useApresentacao } from '../apresentacao';
 import { ProvedorAvisos } from '../avisos';
 import { CORES } from '../config';
 import { ProvedorNaoLidas } from '../naoLidas';
@@ -18,10 +19,11 @@ import { ProvedorDeSessao, useSessao } from '../sessao';
 
 function Navegacao() {
   const { usuario, carregando } = useSessao();
+  const { viu: viuApresentacao } = useApresentacao();
 
   // Enquanto confere se já tem alguém logado, mostra só um "carregando"
   // (senão a tela de login piscaria por um instante antes do Início)
-  if (carregando) {
+  if (carregando || viuApresentacao === null) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: CORES.fundo }}>
         <ActivityIndicator size="large" color={CORES.primaria} />
@@ -33,64 +35,74 @@ function Navegacao() {
   // Estado, cidade e telefone são obrigatórios. Quem não tem (conta antiga)
   // passa primeiro por "Complete seu cadastro". Quem calcula isso é a API.
   const completo = logado && usuario.cadastro_completo;
+  // Primeira vez no app (e sem conta logada): as 3 telas de apresentação antes do login
+  const apresentar = !logado && !viuApresentacao;
   return (
-    <Stack
-      screenOptions={{
-        headerTintColor: CORES.primaria, // cor do botão "voltar"
-        headerTitleStyle: { color: CORES.texto },
-        headerBackButtonDisplayMode: 'minimal', // só a setinha, sem texto ao lado
-        // Cabeçalho "sólido": o conteúdo da tela começa ABAIXO dele, e não por
-        // baixo (no iPhone, o padrão novo é um cabeçalho transparente, "de vidro",
-        // que deixava o primeiro item da lista escondido atrás do título)
-        headerTransparent: false,
-        headerStyle: { backgroundColor: CORES.fundo },
-        contentStyle: { backgroundColor: CORES.fundo },
-      }}
-    >
-      {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
-          Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
-      <Stack.Protected guard={completo}>
-        {/* As 4 abas (Início, Busca, Serviços, Perfil) ficam num grupo só.
-            As outras telas abrem POR CIMA das abas, com o botão voltar. */}
-        <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
-        <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
-        <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
-        <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
-        <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
-        <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
-        <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
-        <Stack.Screen name="contestar/[pedidoId]" options={{ title: 'Contar um problema' }} />
-        <Stack.Screen name="orcamento/[pedidoId]" options={{ title: 'Mandar orçamento' }} />
-        <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
-        <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
-        <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
-        <Stack.Screen name="conta/bloqueados" options={{ title: 'Pessoas bloqueadas' }} />
-        <Stack.Screen name="conta/favoritos" options={{ title: 'Favoritos' }} />
-        <Stack.Screen name="conta/onde-atendo" options={{ title: 'Onde atendo' }} />
-        <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
-        <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
-        <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
-        <Stack.Screen name="denunciar/[usuarioId]" options={{ title: 'Denunciar' }} />
-        {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
-        <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
-      </Stack.Protected>
+    <>
+      {/* Relógio e bateria: letras brancas na apresentação (fundo azul), pretas no resto */}
+      <StatusBar style={apresentar ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerTintColor: CORES.primaria, // cor do botão "voltar"
+          headerTitleStyle: { color: CORES.texto },
+          headerBackButtonDisplayMode: 'minimal', // só a setinha, sem texto ao lado
+          // Cabeçalho "sólido": o conteúdo da tela começa ABAIXO dele, e não por
+          // baixo (no iPhone, o padrão novo é um cabeçalho transparente, "de vidro",
+          // que deixava o primeiro item da lista escondido atrás do título)
+          headerTransparent: false,
+          headerStyle: { backgroundColor: CORES.fundo },
+          contentStyle: { backgroundColor: CORES.fundo },
+        }}
+      >
+        {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
+            Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
+        <Stack.Protected guard={completo}>
+          {/* As 4 abas (Início, Busca, Serviços, Perfil) ficam num grupo só.
+              As outras telas abrem POR CIMA das abas, com o botão voltar. */}
+          <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
+          <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
+          <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
+          <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
+          <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
+          <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
+          <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
+          <Stack.Screen name="contestar/[pedidoId]" options={{ title: 'Contar um problema' }} />
+          <Stack.Screen name="orcamento/[pedidoId]" options={{ title: 'Mandar orçamento' }} />
+          <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
+          <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
+          <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
+          <Stack.Screen name="conta/bloqueados" options={{ title: 'Pessoas bloqueadas' }} />
+          <Stack.Screen name="conta/favoritos" options={{ title: 'Favoritos' }} />
+          <Stack.Screen name="conta/onde-atendo" options={{ title: 'Onde atendo' }} />
+          <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
+          <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
+          <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
+          <Stack.Screen name="denunciar/[usuarioId]" options={{ title: 'Denunciar' }} />
+          {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
+          <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
+        </Stack.Protected>
 
-      {/* Logado, mas faltando dados: só esta tela existe até completar */}
-      <Stack.Protected guard={logado && !completo}>
-        <Stack.Screen name="completar-cadastro" options={{ headerShown: false }} />
-      </Stack.Protected>
+        {/* Logado, mas faltando dados: só esta tela existe até completar */}
+        <Stack.Protected guard={logado && !completo}>
+          <Stack.Screen name="completar-cadastro" options={{ headerShown: false }} />
+        </Stack.Protected>
 
-      <Stack.Protected guard={!logado}>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="cadastro" options={{ title: '' }} />
-        <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci minha senha' }} />
-        {/* Termos: abre pelo "Ler mais" do cadastro. Fica DENTRO deste portão:
-            antes ficava fora, e o Expo Go, ao recarregar, podia reabrir o app
-            direto nesta tela, sozinha, sem nada por baixo para voltar.
-            "modal" = abre de baixo para cima, por cima do cadastro (padrão do iPhone) */}
-        <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', presentation: 'modal' }} />
-      </Stack.Protected>
-    </Stack>
+        <Stack.Protected guard={apresentar}>
+          <Stack.Screen name="apresentacao" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={!logado && !apresentar}>
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="cadastro" options={{ title: '' }} />
+          <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci minha senha' }} />
+          {/* Termos: abre pelo "Ler mais" do cadastro. Fica DENTRO deste portão:
+              antes ficava fora, e o Expo Go, ao recarregar, podia reabrir o app
+              direto nesta tela, sozinha, sem nada por baixo para voltar.
+              "modal" = abre de baixo para cima, por cima do cadastro (padrão do iPhone) */}
+          <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', presentation: 'modal' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 
@@ -98,14 +110,16 @@ export default function LayoutRaiz() {
   return (
     // O provedor fica POR FORA de tudo, para qualquer tela conseguir usar useSessao()
     <ProvedorDeSessao>
-      {/* Dentro da sessão, porque precisa saber quem está logado */}
-      <ProvedorNaoLidas>
-        {/* Avisos (sininho e banners): também precisa saber quem está logado */}
-        <ProvedorAvisos>
-          <Navegacao />
-          <StatusBar style="dark" />
-        </ProvedorAvisos>
-      </ProvedorNaoLidas>
+      {/* Lembra se a pessoa já viu a apresentação (só na primeira vez) */}
+      <ProvedorApresentacao>
+        {/* Dentro da sessão, porque precisa saber quem está logado */}
+        <ProvedorNaoLidas>
+          {/* Avisos (sininho e banners): também precisa saber quem está logado */}
+          <ProvedorAvisos>
+            <Navegacao />
+          </ProvedorAvisos>
+        </ProvedorNaoLidas>
+      </ProvedorApresentacao>
     </ProvedorDeSessao>
   );
 }
