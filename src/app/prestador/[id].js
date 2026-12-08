@@ -59,10 +59,10 @@ export default function TelaPerfilPrestador() {
   }
 
   useEffect(() => {
-    perfilDoPrestador(id)
+    perfilDoPrestador(id, { contar: !ehEuMesmo })
       .then(setPerfil)
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o perfil.'));
-  }, [id]);
+  }, [id, ehEuMesmo]);
 
   if (erro) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
   if (!perfil) return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
@@ -185,8 +185,19 @@ export default function TelaPerfilPrestador() {
           <Text style={estilos.estrela}>{'★'.repeat(avaliacao.nota)}{'☆'.repeat(5 - avaliacao.nota)}</Text>
           {avaliacao.comentario ? <Text style={estilos.texto}>“{avaliacao.comentario}”</Text> : null}
           <Text style={estilos.cinzaPequeno}>{avaliacao.autor.nome}</Text>
+          {avaliacao.resposta ? (
+            <View style={estilos.resposta}>
+              <Text style={estilos.rotuloResposta}>Resposta de {perfil.nome.split(' ')[0]}</Text>
+              <Text style={estilos.texto}>{avaliacao.resposta}</Text>
+            </View>
+          ) : null}
         </View>
       ))}
+      {ehEuMesmo && perfil.total_avaliacoes > 0 ? (
+        <Pressable onPress={() => router.push('/conta/avaliacoes')} hitSlop={8} accessibilityRole="button">
+          <Text style={estilos.linkResponder}>Ver todas e responder</Text>
+        </Pressable>
+      ) : null}
 
       {/* Segurança: discreto, no fim da página (como nos outros apps), mas sempre à mão.
           Não aparece no próprio perfil: ninguém denuncia ou bloqueia a si mesmo. */}
@@ -237,6 +248,9 @@ const estilos = StyleSheet.create({
   },
   textoBotaoPedir: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   avaliacao: { borderBottomWidth: 1, borderBottomColor: CORES.borda, paddingVertical: 12, gap: 4 },
+  resposta: { marginTop: 6, marginLeft: 12, padding: 10, borderRadius: 8, backgroundColor: CORES.primariaClara, gap: 2 },
+  rotuloResposta: { fontSize: 13, fontWeight: '600', color: CORES.primaria },
+  linkResponder: { color: CORES.primaria, fontWeight: '600', fontSize: 15, marginTop: 12 },
   erro: { color: CORES.erro, fontSize: 15 },
   ondeAtende: { flexDirection: 'row', gap: 6, marginTop: 14, alignItems: 'flex-start' },
   linkSeguranca: {

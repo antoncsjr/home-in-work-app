@@ -68,6 +68,8 @@ function Navegacao() {
         <Stack.Screen name="conta/favoritos" options={{ title: 'Favoritos' }} />
         <Stack.Screen name="conta/onde-atendo" options={{ title: 'Onde atendo' }} />
         <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
+        <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
+        <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
         <Stack.Screen name="denunciar/[usuarioId]" options={{ title: 'Denunciar' }} />
         {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
         <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
