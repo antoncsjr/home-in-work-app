@@ -135,6 +135,8 @@ export default function TelaDetalhePedido() {
   // se consegue ir até lá (ex.: um pedido de outro estado).
   const localCliente = cidadeEEstado(pedido.cliente);
   const clienteDeOutroLugar = souPrestador && !mesmoLugar(pedido.cliente, usuario);
+  // Fotos da disputa separadas por quem mandou (provas do cliente x do prestador)
+  const fotosDoLado = (lado) => (pedido.fotos_contestacao ?? []).filter((f) => (f.lado ?? 'cliente') === lado);
 
   return (
     <ScrollView
@@ -256,27 +258,35 @@ export default function TelaDetalhePedido() {
         </View>
       ) : null}
 
-      {/* EM DISPUTA: os dois veem o motivo e o que podem fazer */}
+      {/* EM DISPUTA: os dois lados aparecem, um embaixo do outro */}
       {pedido.status === 'em_disputa' ? (
         <View style={[estilos.cartao, estilos.cartaoAlerta]}>
           <Text style={estilos.tituloCartao}>Serviço contestado pelo cliente</Text>
           <Text style={estilos.motivo}>“{pedido.motivo_contestacao}”</Text>
-          {/* Fotos-prova: privadas, só os dois veem (a API exige login para entregar) */}
-          {pedido.fotos_contestacao?.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.fotosProva}>
-              {pedido.fotos_contestacao.map((foto, i) => (
-                <Pressable
-                  key={foto.id}
-                  onPress={() => setFotoAberta(foto.url)}
-                  accessibilityRole="imagebutton"
-                  accessibilityLabel={`Foto ${i + 1} do problema. Toque para ampliar`}
-                >
-                  <FotoProtegida url={foto.url} style={estilos.fotoProva} />
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-          <Text style={estilos.explicacao}>
+          <FotosDaDisputa fotos={fotosDoLado('cliente')} descricao="do problema" aoAbrir={setFotoAberta} />
+
+          {/* O lado do prestador: a resposta dele, ou o botão para responder */}
+          <Text style={[estilos.tituloCartao, { marginTop: 14 }]}>
+            {souPrestador ? 'Sua resposta' : `Resposta de ${primeiroNome}`}
+          </Text>
+          {pedido.respondido_em ? (
+            <>
+              <Text style={estilos.motivo}>“{pedido.resposta_contestacao}”</Text>
+              <FotosDaDisputa fotos={fotosDoLado('prestador')} descricao="do serviço" aoAbrir={setFotoAberta} />
+            </>
+          ) : souPrestador ? (
+            <Pressable
+              style={({ pressed }) => [estilos.botao, pressed && { opacity: 0.85 }]}
+              onPress={() => router.push(`/contestar/${pedido.id}?responder=1`)}
+              accessibilityRole="button"
+            >
+              <Text style={estilos.textoBotao}>Responder à contestação</Text>
+            </Pressable>
+          ) : (
+            <Text style={estilos.explicacao}>{primeiroNome} ainda não respondeu.</Text>
+          )}
+
+          <Text style={[estilos.explicacao, { marginTop: 10 }]}>
             O pagamento fica retido até resolver. Conversem pelo chat: se der certo, o cliente confirma a
             conclusão; se não, o profissional pode devolver o pagamento. Sem acordo, nossa equipe analisa
             os horários registrados, o motivo, as fotos e a conversa.
@@ -418,6 +428,26 @@ export default function TelaDetalhePedido() {
           {fotoAberta ? <FotoProtegida url={fotoAberta} style={estilos.fotoCheia} resizeMode="contain" /> : null}
         </Pressable>
       </Modal>
+    </ScrollView>
+  );
+}
+
+// Miniaturas das fotos de um lado da disputa. São privadas: só os dois veem
+// (a API exige login para entregar). Tocar abre a foto em tela cheia.
+function FotosDaDisputa({ fotos, descricao, aoAbrir }) {
+  if (!fotos.length) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.fotosProva}>
+      {fotos.map((foto, i) => (
+        <Pressable
+          key={foto.id}
+          onPress={() => aoAbrir(foto.url)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={`Foto ${i + 1} ${descricao}. Toque para ampliar`}
+        >
+          <FotoProtegida url={foto.url} style={estilos.fotoProva} />
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }
