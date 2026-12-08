@@ -109,7 +109,7 @@ export default function TelaCadastro() {
             onChangeText={setSenha}
             secureTextEntry={!verSenha}
             placeholder={`Pelo menos ${SENHA_MINIMA} caracteres`}
-            placeholderTextColor="#9A9A9A"
+            placeholderTextColor={CORES.textoSecundario}
             // "newPassword": o iPhone oferece uma senha forte e guarda no Chaves do iCloud
             textContentType="newPassword"
             autoComplete="new-password"
@@ -171,7 +171,7 @@ export default function TelaCadastro() {
           accessibilityRole="button"
           accessibilityState={{ disabled: !podeEnviar }}
         >
-          {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={estilos.textoBotao}>Criar conta</Text>}
+          {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Text style={estilos.textoBotao}>Criar conta</Text>}
         </Pressable>
         {!aceitaTermos || !maiorDeIdade ? (
           <Text style={[estilos.dica, { textAlign: 'center', marginTop: 8 }]}>
@@ -232,5 +232,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center', marginTop: 16,
   },
   desligado: { opacity: 0.45 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
 });

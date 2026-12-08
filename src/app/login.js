@@ -55,6 +55,7 @@ export default function TelaLogin() {
         value={email}
         onChangeText={setEmail}
         placeholder="Seu e-mail"
+        accessibilityLabel="E-mail"
         keyboardType="email-address" // teclado com @ à mão
         autoCapitalize="none" // não colocar a 1ª letra maiúscula no e-mail
         autoComplete="email"
@@ -67,6 +68,7 @@ export default function TelaLogin() {
         value={senha}
         onChangeText={setSenha}
         placeholder="Sua senha"
+        accessibilityLabel="Senha"
         secureTextEntry // mostra bolinhas no lugar das letras
         autoComplete="password"
         textContentType="password"
@@ -92,7 +94,7 @@ export default function TelaLogin() {
         accessibilityRole="button" // leitores de tela (acessibilidade) anunciam como botão
       >
         {carregando ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={CORES.sobreCor} />
         ) : (
           <Text style={estilos.textoBotao}>Entrar</Text>
         )}
@@ -143,7 +145,7 @@ const estilos = StyleSheet.create({
     marginTop: 8,
   },
   botaoPressionado: { opacity: 0.85 },
-  textoBotao: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontSize: 17, fontWeight: '600' },
   botaoCriar: { paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   textoCriar: { fontSize: 15, color: CORES.primaria },
 });

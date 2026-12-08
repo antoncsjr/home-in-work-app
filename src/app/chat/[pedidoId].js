@@ -206,7 +206,7 @@ export default function TelaChat() {
             value={texto}
             onChangeText={setTexto}
             placeholder="Escreva uma mensagem"
-            placeholderTextColor="#9A9A9A"
+            placeholderTextColor={CORES.textoSecundario}
             multiline
             maxLength={LIMITE}
             accessibilityLabel="Mensagem"
@@ -218,13 +218,13 @@ export default function TelaChat() {
             accessibilityRole="button"
             accessibilityLabel="Enviar"
           >
-            {enviando ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="send" size={18} color="#FFFFFF" />}
+            {enviando ? <ActivityIndicator color={CORES.sobreCor} /> : <Ionicons name="send" size={18} color={CORES.sobreCor} />}
           </Pressable>
         </View>
       )}
       {/* Foto em tela cheia: toque em qualquer lugar para fechar */}
       <Modal visible={fotoAberta !== null} transparent animationType="fade" onRequestClose={() => setFotoAberta(null)}>
-        <Pressable style={estilos.fundoFoto} onPress={() => setFotoAberta(null)} accessibilityLabel="Fechar foto">
+        <Pressable style={estilos.fundoFoto} onPress={() => setFotoAberta(null)} accessibilityRole="button" accessibilityLabel="Fechar foto">
           {fotoAberta ? <FotoProtegida url={fotoAberta} style={estilos.fotoCheia} resizeMode="contain" /> : null}
         </Pressable>
       </Modal>
@@ -242,9 +242,9 @@ function Balao({ mensagem, minha, aoAbrirFoto }) {
         </Pressable>
       ) : null}
       {mensagem.texto ? (
-        <Text style={[estilos.textoBalao, minha && { color: '#FFFFFF' }]}>{mensagem.texto}</Text>
+        <Text style={[estilos.textoBalao, minha && { color: CORES.sobreCor }]}>{mensagem.texto}</Text>
       ) : null}
-      <Text style={[estilos.hora, minha && { color: 'rgba(255,255,255,0.8)' }]}>
+      <Text style={[estilos.hora, minha && { color: CORES.sobreCor, opacity: 0.8 }]}>
         {horaDaMensagem(dataDaApi(mensagem.enviada_em))}
         {/* ✓ = enviada; ✓✓ = a outra pessoa já leu (só nas minhas) */}
         {minha ? (mensagem.lida_em ? '  ✓✓' : '  ✓') : ''}
@@ -266,7 +266,7 @@ const estilos = StyleSheet.create({
   fundoFoto: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' },
   fotoCheia: { width: '100%', height: '80%' },
   balaoMeu: { alignSelf: 'flex-end', backgroundColor: CORES.primaria, borderBottomRightRadius: 4 },
-  balaoDele: { alignSelf: 'flex-start', backgroundColor: '#F0F0F0', borderBottomLeftRadius: 4 },
+  balaoDele: { alignSelf: 'flex-start', backgroundColor: CORES.campo, borderBottomLeftRadius: 4 },
   textoBalao: { fontSize: 16, color: CORES.texto, lineHeight: 21 },
   hora: { fontSize: 11, color: CORES.textoSecundario, alignSelf: 'flex-end', marginTop: 2 },
   erro: { color: CORES.erro, textAlign: 'center', paddingHorizontal: 16, paddingVertical: 4 },
@@ -276,7 +276,7 @@ const estilos = StyleSheet.create({
   },
   entrada: {
     flex: 1, maxHeight: 120, fontSize: 16, color: CORES.texto,
-    backgroundColor: '#F3F3F3', borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10,
+    backgroundColor: CORES.campo, borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10,
   },
   enviar: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: CORES.primaria,

@@ -63,7 +63,7 @@ export default function TelaFavoritos() {
       }
       renderItem={({ item }) => (
         <Pressable
-          style={({ pressed }) => [estilos.linha, pressed && { backgroundColor: '#F5F5F5' }]}
+          style={({ pressed }) => [estilos.linha, pressed && { backgroundColor: CORES.pressionado }]}
           onPress={() => router.push(`/prestador/${item.id}`)}
           accessibilityRole="button"
         >

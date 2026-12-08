@@ -182,7 +182,7 @@ export default function TelaEquipe() {
                     disabled={enviando || observacao.trim().length < MINIMO_OBSERVACAO}
                     accessibilityRole="button"
                   >
-                    {enviando ? <ActivityIndicator color="#FFFFFF" />
+                    {enviando ? <ActivityIndicator color={CORES.sobreCor} />
                       : <Text style={estilos.textoBotao}>Marcar como analisada</Text>}
                   </Pressable>
                 </View>
@@ -212,7 +212,7 @@ function BotaoAba({ texto, ativo, onPress }) {
       accessibilityRole="tab"
       accessibilityState={{ selected: ativo }}
     >
-      <Text style={[estilos.textoAba, ativo && { color: '#FFFFFF' }]}>{texto}</Text>
+      <Text style={[estilos.textoAba, ativo && { color: CORES.sobreCor }]}>{texto}</Text>
     </Pressable>
   );
 }
@@ -224,7 +224,7 @@ const estilos = StyleSheet.create({
   abaAtiva: { backgroundColor: CORES.primaria },
   textoAba: { fontWeight: '600', color: CORES.primaria },
   chips: { flexDirection: 'row', gap: 8 },
-  cartao: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
+  cartao: { backgroundColor: CORES.cartao, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
   linha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titulo: { fontSize: 16, fontWeight: '600', color: CORES.texto },
   valor: { fontSize: 15, fontWeight: '700', color: CORES.primaria },
@@ -240,6 +240,6 @@ const estilos = StyleSheet.create({
   },
   link: { color: CORES.primaria, fontWeight: '600', fontSize: 15 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 },
-  textoBotao: { color: '#FFFFFF', fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontWeight: '600' },
   erro: { color: CORES.erro, fontSize: 15 },
 });

@@ -104,7 +104,7 @@ export default function TelaMinhasAvaliacoes() {
                     disabled={enviando || texto.trim().length < 2}
                     accessibilityRole="button"
                   >
-                    {enviando ? <ActivityIndicator color="#FFFFFF" />
+                    {enviando ? <ActivityIndicator color={CORES.sobreCor} />
                       : <Text style={estilos.textoBotao}>Publicar resposta</Text>}
                   </Pressable>
                 </View>
@@ -125,7 +125,7 @@ export default function TelaMinhasAvaliacoes() {
 const estilos = StyleSheet.create({
   conteudo: { padding: 20, gap: 12 },
   resumo: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginBottom: 4 },
-  cartao: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
+  cartao: { backgroundColor: CORES.cartao, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
   estrela: { color: CORES.dourado, fontSize: 16 },
   texto: { fontSize: 15, color: CORES.texto },
   cinza: { fontSize: 13, color: CORES.textoSecundario },
@@ -138,6 +138,6 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: CORES.primaria, fontWeight: '600', fontSize: 15 },
   botao: { backgroundColor: CORES.primaria, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 },
-  textoBotao: { color: '#FFFFFF', fontWeight: '600' },
+  textoBotao: { color: CORES.sobreCor, fontWeight: '600' },
   erro: { color: CORES.erro, fontSize: 15 },
 });
