@@ -28,9 +28,6 @@ import {
 } from '../../formatar';
 import { useSessao } from '../../sessao';
 
-// Horários "redondos" em vez de um relógio para girar: mais rápido de escolher
-// Sem agenda, o cliente escolhe entre estes horários (de hora em hora)
-const HORARIOS = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
 // "08:30" -> "8h30"; "09:00" -> "9h"
 function textoDoHorario(horario) {
@@ -44,7 +41,7 @@ function periodo() {
   const hoje = new Date();
   const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
   const ultimo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + QUANTOS_DIAS);
-  return { amanha, ultimo, de: paraTexto(amanha), ate: paraTexto(ultimo) };
+  return { amanha, ultimo };
 }
 
 export default function TelaNovoPedido() {
@@ -64,7 +61,7 @@ export default function TelaNovoPedido() {
   const [livres, setLivres] = useState(null);
 
   // useMemo: calcula o período uma vez só, e não a cada redesenho
-  const { amanha, ultimo, de, ate } = useMemo(() => periodo(), []);
+  const { amanha, ultimo } = useMemo(() => periodo(), []);
 
   useEffect(() => {
     buscarServico(servicoId)
@@ -78,32 +75,24 @@ export default function TelaNovoPedido() {
     if (!prestadorId) return;
     horariosLivres(prestadorId, idDoServico)
       .then(setLivres)
-      // Sem resposta da agenda: deixa escolher como antes (a API confere de qualquer jeito)
+      // Sem resposta da agenda: fica sem horários (a API confere de qualquer jeito)
       .catch(() => setLivres({ tem_agenda: false, dias: [] }));
   }, [prestadorId, idDoServico]);
   useEffect(carregarLivres, [carregarLivres]);
 
-  const comAgenda = Boolean(livres?.tem_agenda);
-  // Com agenda: os dias livres dela, cada um com os seus horários livres ("08:30")
+  // Os dias livres da agenda, cada um com os seus horários livres ("08:30").
+  // Dia que o profissional não marcou no calendário = ele não atende nesse dia.
   const horasPorDia = useMemo(
     () => new Map((livres?.dias ?? []).map((d) => [d.data, d.horarios])),
     [livres],
   );
   const diasLivres = useMemo(() => new Set(horasPorDia.keys()), [horasPorDia]);
   const diaTexto = dia ? paraTexto(dia) : null;
-  const podeTocar = (texto) => (comAgenda ? diasLivres.has(texto) : texto >= de && texto <= ate);
-  const horasDoDia = !comAgenda ? HORARIOS : (horasPorDia.get(diaTexto) ?? []);
-  // Sem agenda, qualquer hora vale, MENOS as que outro cliente já pediu
-  // (esperando resposta ou aceitas): essas aparecem apagadas, sem dar para tocar.
-  // Se o profissional recusar aquele pedido, a hora volta a ficar livre.
-  const reservadasPorDia = useMemo(
-    () => new Map((livres?.reservados ?? []).map((d) => [d.data, new Set(d.horarios)])),
-    [livres],
-  );
-  const reservadasDoDia = (!comAgenda && reservadasPorDia.get(diaTexto)) || new Set();
-  const temReservada = HORARIOS.some((h) => reservadasDoDia.has(h));
+  const podeTocar = (texto) => diasLivres.has(texto);
+  const horasDoDia = horasPorDia.get(diaTexto) ?? [];
+  const semHorarios = diasLivres.size === 0;
   // O calendário abre no mês do primeiro dia livre (pode ser o mês que vem)
-  const primeiroLivre = comAgenda && diasLivres.size > 0 ? deTexto([...diasLivres][0]) : amanha;
+  const primeiroLivre = !semHorarios ? deTexto([...diasLivres][0]) : amanha;
 
   // Junta o dia e a hora escolhidos numa data só (ou null se faltar algum)
   const dataEscolhida = dia && hora !== null
@@ -231,14 +220,14 @@ export default function TelaNovoPedido() {
         {resumoServico}
 
         <Text style={estilos.secao}>Qual dia?</Text>
-        {comAgenda && diasLivres.size > 0 ? (
+        {!semHorarios ? (
           <Text style={[estilos.cinza, { marginBottom: 10 }]}>
             Os dias com contorno são os que o profissional tem horário livre.
           </Text>
         ) : null}
         <Calendario
           marcados={diaTexto ? new Set([diaTexto]) : new Set()}
-          disponiveis={comAgenda ? diasLivres : undefined}
+          disponiveis={diasLivres}
           podeTocar={podeTocar}
           aoTocar={(texto) => {
             setDia(deTexto(texto));
@@ -251,43 +240,35 @@ export default function TelaNovoPedido() {
         <Text style={estilos.secao}>Qual horário?</Text>
         <Text style={[estilos.cinza, { marginBottom: 10 }]}>
           {servico.duracao_minutos
-            ? `Este serviço leva cerca de ${textoDuracao(servico.duracao_minutos)}${comAgenda ? ': aparecem só os horários em que ele cabe na agenda do profissional' : ''}.`
+            ? `Este serviço leva cerca de ${textoDuracao(servico.duracao_minutos)}: aparecem só os horários em que ele cabe na agenda do profissional.`
             : 'Quanto tempo leva é combinado com o profissional: escolha quando você prefere que ele comece.'}
         </Text>
-        {comAgenda && diasLivres.size === 0 ? (
+        {semHorarios ? (
           <Text style={estilos.cinza}>
-            O profissional não tem horário livre nos próximos 2 meses. Volte em alguns dias.
+            {livres.tem_agenda
+              ? 'O profissional não tem horário livre nos próximos 2 meses. Volte em alguns dias.'
+              : 'Este profissional ainda não abriu horários na agenda. Volte em alguns dias.'}
           </Text>
         ) : null}
-        {comAgenda && diasLivres.size > 0 && !dia ? (
+        {!semHorarios && !dia ? (
           <Text style={estilos.cinza}>Escolha o dia para ver os horários livres.</Text>
         ) : null}
         <View style={estilos.horarios}>
-          {(comAgenda && !dia ? [] : horasDoDia).map((h) => {
+          {horasDoDia.map((h) => {
             const ativo = hora === h;
-            const reservada = reservadasDoDia.has(h);
             return (
               <Pressable
                 key={h}
                 onPress={() => setHora(h)}
-                disabled={reservada}
-                style={[estilos.horario, ativo && estilos.ativo, reservada && estilos.reservado]}
+                style={[estilos.horario, ativo && estilos.ativo]}
                 accessibilityRole="button"
-                accessibilityLabel={reservada ? `${textoDoHorario(h)}, já reservado` : undefined}
-                accessibilityState={{ selected: ativo, disabled: reservada }}
+                accessibilityState={{ selected: ativo }}
               >
-                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo, reservada && estilos.textoReservado]}>
-                  {textoDoHorario(h)}
-                </Text>
+                <Text style={[estilos.textoHorario, ativo && estilos.textoAtivo]}>{textoDoHorario(h)}</Text>
               </Pressable>
             );
           })}
         </View>
-        {temReservada ? (
-          <Text style={[estilos.cinza, { marginTop: 8 }]}>
-            Os horários riscados já foram pedidos a este profissional.
-          </Text>
-        ) : null}
 
         <Text style={estilos.secao}>Onde?</Text>
         <TextInput
@@ -347,9 +328,6 @@ const estilos = StyleSheet.create({
   textoHorario: { fontSize: 15, color: CORES.texto },
   ativo: { backgroundColor: CORES.primaria, borderColor: CORES.primaria },
   textoAtivo: { color: CORES.sobreCor },
-  // Já pedido por outro cliente: apagado e riscado (não dá para tocar)
-  reservado: { opacity: 0.45 },
-  textoReservado: { color: CORES.textoSecundario, textDecorationLine: 'line-through' },
   campo: {
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: CORES.texto,
