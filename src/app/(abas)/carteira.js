@@ -277,8 +277,8 @@ export default function TelaCarteira() {
                       {formatarDataHora(dataDaApi(s.criado_em))} · {s.chave_mascarada}
                     </Text>
                     {s.motivo_falha ? (
-                      <Text style={[estilos.cinzaPequeno, { color: CORES.erro }]}>
-                        {s.motivo_falha} O valor voltou para a carteira.
+                      <Text style={[estilos.cinzaPequeno, { color: s.status === 'falhou' ? CORES.erro : CORES.textoSecundario }]}>
+                        {s.status === 'falhou' ? `${s.motivo_falha.replace(/\.$/, '')}. O valor voltou para a carteira.` : s.motivo_falha}
                       </Text>
                     ) : null}
                   </View>
