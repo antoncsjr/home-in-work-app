@@ -37,6 +37,7 @@ const ICONES = {
   horario_recusado: 'close-circle-outline',
   tempo_estendido: 'hourglass-outline',
   lembrete_horario: 'alarm-outline',
+  lembrete_avaliar: 'star-outline',
   avaliacao_respondida: 'chatbubble-ellipses-outline',
   perfil_verificado: 'shield-checkmark-outline',
   mensagem: 'chatbubble-outline',
