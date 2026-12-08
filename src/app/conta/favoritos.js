@@ -9,6 +9,7 @@ import {
 
 import { desfavoritar, ErroDaApi, listarFavoritos } from '../../api';
 import Avatar from '../../componentes/Avatar';
+import SeloVerificado from '../../componentes/SeloVerificado';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
 import { formatarNota } from '../../formatar';
@@ -67,7 +68,9 @@ export default function TelaFavoritos() {
         >
           <Avatar nome={item.nome} foto={item.foto_perfil} tamanho={48} />
           <View style={{ flex: 1 }}>
-            <Text style={estilos.nome}>{item.nome}</Text>
+            <Text style={estilos.nome}>
+              {item.nome}{item.verificado ? <Text> <SeloVerificado tamanho={15} /></Text> : null}
+            </Text>
             <Text style={estilos.cinza}>
               <Text style={estilos.estrela}>★ {formatarNota(item.media_avaliacoes)}</Text>
               {item.cidade ? ` · ${cidadeEEstado(item)}` : ''}

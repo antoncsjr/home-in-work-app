@@ -32,6 +32,7 @@ const ICONES = {
   orcamento_aceito: 'checkmark-circle-outline',
   orcamento_recusado: 'close-circle-outline',
   avaliacao_respondida: 'chatbubble-ellipses-outline',
+  perfil_verificado: 'shield-checkmark-outline',
   mensagem: 'chatbubble-outline',
 };
 

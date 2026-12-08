@@ -52,6 +52,7 @@ export default function TelaBusca() {
   const [ordenar, setOrdenar] = useState('melhor_avaliados');
   const [faixa, setFaixa] = useState(null);
   const [soBemAvaliados, setSoBemAvaliados] = useState(false);
+  const [soVerificados, setSoVerificados] = useState(false);
   const [verFiltros, setVerFiltros] = useState(false);
   const [resultados, setResultados] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -92,11 +93,12 @@ export default function TelaBusca() {
     preco_min: faixaEscolhida?.preco_min,
     preco_max: faixaEscolhida?.preco_max,
     nota_minima: soBemAvaliados ? 4 : null,
+    verificados: soVerificados ? true : null,
     limite: POR_PAGINA,
-  }), [palavras, cidadeDaBusca, ufDaBusca, categoriaId, ordenar, faixaEscolhida, soBemAvaliados]);
+  }), [palavras, cidadeDaBusca, ufDaBusca, categoriaId, ordenar, faixaEscolhida, soBemAvaliados, soVerificados]);
 
   // Quantos filtros extras estão ligados (aparece no botão "Filtros")
-  const filtrosLigados = (faixa ? 1 : 0) + (soBemAvaliados ? 1 : 0) + (ordenar !== 'melhor_avaliados' ? 1 : 0);
+  const filtrosLigados = (faixa ? 1 : 0) + (soBemAvaliados ? 1 : 0) + (soVerificados ? 1 : 0) + (ordenar !== 'melhor_avaliados' ? 1 : 0);
 
   const buscar = useCallback(async () => {
     const numero = ++ultimaBusca.current;
@@ -237,9 +239,14 @@ export default function TelaBusca() {
             <Chip texto="Qualquer nota" ativo={!soBemAvaliados} onPress={() => setSoBemAvaliados(false)} />
             <Chip texto="★ 4 ou mais" ativo={soBemAvaliados} onPress={() => setSoBemAvaliados(true)} />
           </View>
+          <Text style={estilos.rotulo}>Confiança</Text>
+          <View style={estilos.chips}>
+            <Chip texto="Todos" ativo={!soVerificados} onPress={() => setSoVerificados(false)} />
+            <Chip texto="Só perfis verificados" ativo={soVerificados} onPress={() => setSoVerificados(true)} />
+          </View>
           {filtrosLigados > 0 ? (
             <Pressable
-              onPress={() => { setOrdenar('melhor_avaliados'); setFaixa(null); setSoBemAvaliados(false); }}
+              onPress={() => { setOrdenar('melhor_avaliados'); setFaixa(null); setSoBemAvaliados(false); setSoVerificados(false); }}
               style={estilos.limpar}
               accessibilityRole="button"
             >
