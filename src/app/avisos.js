@@ -27,6 +27,7 @@ const ICONES = {
   servico_contestado: 'alert-circle-outline',
   contestacao_respondida: 'chatbox-ellipses-outline',
   disputa_decidida: 'shield-checkmark-outline',
+  senha_redefinida: 'key-outline',
   mensagem: 'chatbubble-outline',
 };
 

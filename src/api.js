@@ -70,6 +70,26 @@ export function cadastrarNaApi(dados) {
   });
 }
 
+// "Esqueci minha senha", em dois passos (sem login):
+// 1) POST /auth/esqueci-senha: a API manda um código de 6 números para o e-mail.
+//    Ela responde igual exista ou não a conta (para ninguém descobrir quem tem cadastro).
+export function pedirCodigoDeSenha(email) {
+  return chamar('/auth/esqueci-senha', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+}
+
+// 2) POST /auth/redefinir-senha: código + senha nova. Devolve tokens: já entra logado.
+export function redefinirSenhaNaApi(email, codigo, novaSenha) {
+  return chamar('/auth/redefinir-senha', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, codigo, nova_senha: novaSenha }),
+  });
+}
+
 // GET /privacidade: o que o app coleta, para quê, versão dos termos e contato
 // do encarregado de dados. Público: a pessoa lê ANTES de criar a conta.
 export function verPrivacidade() {

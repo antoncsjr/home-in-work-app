@@ -12,7 +12,8 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  cadastrarNaApi, chamar, entrar as entrarNaApi, ErroDaApi, renovarTokens, sairDaApi, trocarSenhaNaApi,
+  cadastrarNaApi, chamar, entrar as entrarNaApi, ErroDaApi, redefinirSenhaNaApi, renovarTokens, sairDaApi,
+  trocarSenhaNaApi,
 } from './api';
 
 // Nome da "gaveta" no cofre. Só pode ter letras, números, ".", "-" e "_".
@@ -111,6 +112,13 @@ export function ProvedorDeSessao({ children }) {
     setUsuario(await chamarLogado('/auth/me'));
   }, [chamarLogado]);
 
+  // "Esqueci minha senha": a API troca a senha e já devolve os tokens.
+  // Guardamos e buscamos o usuário, como num login normal.
+  const redefinirSenha = useCallback(async (email, codigo, novaSenha) => {
+    await guardarTokens(await redefinirSenhaNaApi(email, codigo, novaSenha));
+    setUsuario(await chamarLogado('/auth/me'));
+  }, [chamarLogado]);
+
   // Criar conta e já entrar: ninguém quer digitar e-mail e senha de novo
   // logo depois de cadastrar
   const cadastrar = useCallback(async (dados) => {
@@ -160,10 +168,10 @@ export function ProvedorDeSessao({ children }) {
   const valor = useMemo(
     () => ({
       usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin,
+      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin, redefinirSenha,
     }),
     [usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin],
+      esquecerDepoisDeExcluir, aoSair, cabecalhoDeLogin, redefinirSenha],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;

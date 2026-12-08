@@ -73,6 +73,15 @@ export default function TelaLogin() {
         onSubmitEditing={fazerLogin} // "Enter" do teclado também faz login
       />
 
+      <Pressable
+        style={estilos.linkEsqueci}
+        onPress={() => router.push({ pathname: '/esqueci-senha', params: { email: email.trim() } })}
+        accessibilityRole="link"
+        hitSlop={8}
+      >
+        <Text style={estilos.textoEsqueci}>Esqueci minha senha</Text>
+      </Pressable>
+
       {/* Só aparece quando existe mensagem de erro */}
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
 
@@ -124,6 +133,8 @@ const estilos = StyleSheet.create({
     marginBottom: 16,
   },
   erro: { color: CORES.erro, marginBottom: 12, fontSize: 14 },
+  linkEsqueci: { alignSelf: 'flex-end', marginTop: -6, marginBottom: 14 },
+  textoEsqueci: { fontSize: 14, color: CORES.primaria, fontWeight: '600' },
   botao: {
     backgroundColor: CORES.primaria,
     borderRadius: 12,
