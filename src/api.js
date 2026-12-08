@@ -230,6 +230,12 @@ export function arquivarPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}/arquivar`, { method: 'POST' });
 }
 
+// "Excluir" no Histórico: some do app (só para quem excluiu) sem esperar os 14 dias.
+// O registro continua guardado no servidor, como prova para os dois lados.
+export function excluirDoHistorico(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/historico`, { method: 'DELETE' });
+}
+
 export function desarquivarPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}/desarquivar`, { method: 'POST' });
 }
