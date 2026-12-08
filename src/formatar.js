@@ -4,9 +4,13 @@
 // Quanto o prestador recebe de um preço, com a taxa do app. Conta em CENTAVOS
 // inteiros (sem vírgula) para o JavaScript não errar no arredondamento.
 // É só uma prévia: o valor oficial é calculado pela API em cada pedido.
-export function calcularRecebimento(preco, percentual) {
+// minimo: a taxa nunca fica abaixo dele (nem acima do preço), a mesma regra da API.
+export function calcularRecebimento(preco, percentual, minimo = 0) {
   const centavos = Math.round(Number(preco) * 100);
-  const taxa = Math.round((centavos * Number(percentual)) / 100);
+  let taxa = Math.round((centavos * Number(percentual)) / 100);
+  if (Number(percentual) > 0) {
+    taxa = Math.min(Math.max(taxa, Math.round(Number(minimo) * 100)), centavos);
+  }
   return { taxa: taxa / 100, recebe: (centavos - taxa) / 100 };
 }
 
@@ -154,12 +158,18 @@ export function formatarDataCurta(texto) {
   return `${dia}/${mes}/${ano}`;
 }
 
+// 3.5 -> "3,5"
+function porcento(valor) {
+  return `${String(Number(valor)).replace('.', ',')}%`;
+}
+
 // Frase da taxa para mostrar ao profissional. No lançamento a API manda também
-// "gratis_ate" e "percentual_depois": avisamos a data para ninguém ser pego de surpresa.
+// "lancamento_ate" e "percentual_depois": avisamos a data para ninguém ser pego de surpresa.
 export function textoTaxa(taxa) {
-  if (taxa.gratis_ate) {
-    return `Sem taxa do Home In Work até ${formatarDataCurta(taxa.gratis_ate)}`
-      + ` (depois, ${Number(taxa.percentual_depois)}%).`;
+  const minimo = Number(taxa.minimo) > 0 ? ` (mínimo ${formatarPreco(taxa.minimo)})` : '';
+  if (taxa.lancamento_ate) {
+    return `Taxa de lançamento: ${porcento(taxa.percentual)}${minimo} até ${formatarDataCurta(taxa.lancamento_ate)}`
+      + `; depois, ${porcento(taxa.percentual_depois)}.`;
   }
-  return `Taxa do Home In Work: ${Number(taxa.percentual)}% de cada serviço.`;
+  return `Taxa do Home In Work: ${porcento(taxa.percentual)}${minimo}.`;
 }
