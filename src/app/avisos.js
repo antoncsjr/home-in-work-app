@@ -43,6 +43,7 @@ const ICONES = {
   mensagem: 'chatbubble-outline',
   conta_recebimento: 'wallet-outline',
   pix_alterado: 'key-outline',
+  resposta_suporte: 'chatbubbles-outline',
 };
 
 // Avisos da conta de recebimento não são de um pedido: abrem a aba Ganhos
@@ -56,6 +57,7 @@ export default function TelaAvisos() {
   function abrir(item) {
     if (item.pedido_id) router.push(`/pedido/${item.pedido_id}`);
     else if (AVISOS_DOS_GANHOS.includes(item.tipo)) router.navigate('/ganhos');
+    else if (item.tipo === 'resposta_suporte') router.push('/conta/ajuda');
   }
   const [avisos, setAvisos] = useState(null);
   const [erro, setErro] = useState('');

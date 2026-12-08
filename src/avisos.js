@@ -154,8 +154,10 @@ export function ProvedorAvisos({ children }) {
     const id = resposta.notification.request.identifier;
     if (respostaTratada.current === id) return; // cada toque abre o pedido uma vez só
     respostaTratada.current = id;
-    const pedidoId = resposta.notification.request.content.data?.pedido_id;
-    if (pedidoId) router.push(`/pedido/${pedidoId}`);
+    const dados = resposta.notification.request.content.data ?? {};
+    if (dados.pedido_id) router.push(`/pedido/${dados.pedido_id}`);
+    else if (dados.tipo === 'resposta_suporte') router.push('/conta/ajuda');
+    else if (dados.tipo === 'conta_recebimento') router.navigate('/ganhos');
   }, [resposta, usuario, router]);
 
   const valor = useMemo(

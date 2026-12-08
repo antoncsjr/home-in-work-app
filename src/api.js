@@ -190,6 +190,42 @@ export function analisarDenuncia(chamarLogado, denunciaId, observacao) {
   });
 }
 
+// ---------- "Fale com a gente" ----------
+// Com login: chamarLogado (a resposta chega no app).
+// Sem login (não consegue entrar): chamar direto, com o e-mail para a resposta.
+export function falarComAEquipe(chamarLogado, { assunto, mensagem, pedidoId }) {
+  return chamarLogado('/suporte', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ assunto, mensagem, pedido_id: pedidoId ?? null }),
+  });
+}
+
+export function falarComAEquipeSemLogin({ assunto, mensagem, email }) {
+  return chamar('/suporte', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ assunto, mensagem, email_contato: email }),
+  });
+}
+
+export function minhasMensagensAEquipe(chamarLogado) {
+  return chamarLogado('/me/suporte');
+}
+
+// EQUIPE: as mensagens recebidas (sem resposta primeiro) e responder uma
+export function listarMensagensDeSuporte(chamarLogado) {
+  return chamarLogado('/admin/suporte');
+}
+
+export function responderMensagemDeSuporte(chamarLogado, id, resposta) {
+  return chamarLogado(`/admin/suporte/${id}/responder`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resposta }),
+  });
+}
+
 // EQUIPE: dá (true) ou tira (false) o selo de perfil verificado.
 // A identidade é conferida por fora do app; aqui só se registra o resultado.
 export function marcarVerificacao(chamarLogado, usuarioId, verificado) {
