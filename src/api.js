@@ -338,13 +338,15 @@ export function pagarPedido(chamarLogado, id) {
   return chamarLogado(`/pedidos/${id}/pagamento`, { method: 'POST' });
 }
 
-// O cliente diz que o serviço NÃO ficou pronto, explicando o motivo (mínimo 10 letras)
-export function contestarPedido(chamarLogado, id, motivo) {
-  return chamarLogado(`/pedidos/${id}/contestar`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ motivo }),
-  });
+// O cliente diz que o serviço NÃO ficou certo: motivo bem explicado (mínimo 30
+// caracteres) + de 1 a 5 fotos do problema. Vai como formulário com arquivos
+// (multipart), e não JSON, por causa das fotos. Cada foto: { uri, name, type }.
+export function contestarPedido(chamarLogado, id, motivo, fotos) {
+  const formulario = new FormData();
+  formulario.append('motivo', motivo);
+  // O mesmo nome ("fotos") várias vezes = uma LISTA de arquivos para a API
+  fotos.forEach((foto, i) => formulario.append('fotos', { ...foto, name: `prova-${i + 1}.jpg` }));
+  return chamarLogado(`/pedidos/${id}/contestar`, { method: 'POST', body: formulario });
 }
 
 // Fotos vêm da API como "/uploads/abc.jpg": o celular precisa do endereço completo
