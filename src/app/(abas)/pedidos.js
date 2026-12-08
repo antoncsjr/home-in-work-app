@@ -4,7 +4,10 @@
 // quem é o cliente de cada pedido. ("Recebi" só aparece para quem oferece serviços.)
 //
 // Pedido terminado (concluído, recusado ou cancelado) pode ser ARQUIVADO:
-// deslizando o cartão para a direita (como no WhatsApp) ou no botão "Arquivar".
+// deslizando o cartão para a direita (como no WhatsApp). Não há botão escrito:
+// na primeira vez, um balão explica como arquivar, recuperar e excluir, e o
+// primeiro cartão "balança" para mostrar o gesto. Quem usa leitor de tela
+// arquiva pela ação "Arquivar" do próprio cartão.
 // Vai para o Histórico, que guarda por 14 dias (ou até a pessoa excluir).
 // Logo depois aparece "Desfazer", para quem arquivou sem querer.
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +20,7 @@ import {
 import {
   arquivarPedido, desarquivarPedido, ErroDaApi, listarMeusPedidos, marcarMensagensComoLidas,
 } from '../../api';
+import BalaoDica, { useDicaVista } from '../../componentes/BalaoDica';
 import DeslizarParaArquivar from '../../componentes/DeslizarParaArquivar';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import Esqueleto from '../../componentes/Esqueleto';
@@ -33,6 +37,8 @@ export default function TelaMeusPedidos() {
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState('');
   const [lado, setLado] = useState('contratei'); // 'contratei' | 'recebi'
+  // O balão de ajuda aparece só até a pessoa tocar em "Entendi" (fica salvo no aparelho)
+  const [mostrarDica, fecharDica] = useDicaVista('ja_viu_dica_arquivar');
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -108,6 +114,8 @@ export default function TelaMeusPedidos() {
   // Avisos em cada lado: pedidos novos esperando resposta e mensagens não lidas
   const novosRecebidos = recebi.filter((p) => p.status === 'pendente').length;
   const naoLidasDe = (grupo) => grupo.reduce((soma, p) => soma + doPedido(p.id), 0);
+  // O balão só faz sentido quando há algo para arquivar; esse 1º cartão "balança" junto
+  const primeiroArquivavel = lista.find((p) => TERMINADOS.includes(p.status));
 
   return (
     <View style={estilos.tela}>
@@ -140,8 +148,16 @@ export default function TelaMeusPedidos() {
               </View>
             ) : null}
             {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
-            {lista.some((p) => TERMINADOS.includes(p.status)) ? (
-              <Text style={estilos.dica}>Dica: deslize um pedido terminado para a direita para arquivar.</Text>
+            {mostrarDica && primeiroArquivavel ? (
+              <BalaoDica
+                titulo="Organize seus pedidos"
+                aoFechar={fecharDica}
+                itens={[
+                  { icone: 'arrow-forward', texto: 'Arquivar: deslize um pedido terminado para a direita.' },
+                  { icone: 'arrow-undo-outline', texto: 'Recuperar: em “Ver histórico”, toque em “Devolver para a lista”.' },
+                  { icone: 'trash-outline', texto: 'Excluir: no histórico, toque em “Excluir”. Se não excluir, ele some sozinho em 14 dias.' },
+                ]}
+              />
             ) : null}
           </>
         }
@@ -169,18 +185,26 @@ export default function TelaMeusPedidos() {
             </View>
           ) : null
         }
-        // O cartão é uma moldura com DOIS botões separados (abrir o pedido e
-        // "Arquivar"): botão dentro de botão confunde o toque e o leitor de tela.
-        // Só o pedido terminado desliza para arquivar.
+        // Só o pedido terminado desliza para arquivar. Para o leitor de tela, o
+        // próprio cartão ganha a ação "Arquivar" (não dá para "deslizar" com ele).
         renderItem={({ item: pedido }) => {
           const arquivavel = TERMINADOS.includes(pedido.status);
           return (
-            <DeslizarParaArquivar ativo={arquivavel} aoArquivar={() => tirarDaLista(pedido)}>
+            <DeslizarParaArquivar
+              ativo={arquivavel}
+              aoArquivar={() => tirarDaLista(pedido)}
+              demonstrar={mostrarDica && pedido.id === primeiroArquivavel?.id}
+            >
               <View style={[estilos.cartao, arquivavel && { marginBottom: 0 }]}>
                 <Pressable
                   style={({ pressed }) => [estilos.areaCartao, pressed && { opacity: 0.7 }]}
                   onPress={() => router.push(`/pedido/${pedido.id}`)}
                   accessibilityRole="button"
+                  accessibilityHint={arquivavel ? 'Deslize para a direita para arquivar' : undefined}
+                  accessibilityActions={arquivavel ? [{ name: 'arquivar', label: 'Arquivar' }] : undefined}
+                  onAccessibilityAction={(e) => {
+                    if (e.nativeEvent.actionName === 'arquivar') tirarDaLista(pedido);
+                  }}
                 >
                   <View style={estilos.linha}>
                     <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
@@ -205,18 +229,6 @@ export default function TelaMeusPedidos() {
                     {pedido.avaliacao ? <Text style={estilos.nota}>{'★'.repeat(pedido.avaliacao.nota)}</Text> : null}
                   </View>
                 </Pressable>
-                {arquivavel ? (
-                  <Pressable
-                    style={({ pressed }) => [estilos.tirar, pressed && { opacity: 0.6 }]}
-                    onPress={() => tirarDaLista(pedido)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Arquivar ${pedido.servico.titulo}`}
-                  >
-                    <Ionicons name="archive-outline" size={16} color={CORES.textoSecundario} />
-                    <Text style={estilos.textoTirar}>Arquivar</Text>
-                  </Pressable>
-                ) : null}
               </View>
             </DeslizarParaArquivar>
           );
@@ -290,12 +302,6 @@ const estilos = StyleSheet.create({
   mensagemNova: { fontSize: 14, fontWeight: '700', color: CORES.erro },
   nota: { fontSize: 14, color: CORES.douradoEscuro },
   erro: { color: CORES.erro, marginBottom: 12 },
-  tirar: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
-    marginTop: 10, paddingVertical: 4,
-  },
-  textoTirar: { fontSize: 13, color: CORES.textoSecundario, fontWeight: '600' },
-  dica: { fontSize: 13, color: CORES.textoSecundario, marginBottom: 10 },
   // Barrinha que aparece embaixo por alguns segundos depois de arquivar
   barraDesfazer: {
     position: 'absolute', left: 16, right: 16, bottom: 16,
