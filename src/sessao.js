@@ -117,7 +117,18 @@ export function ProvedorDeSessao({ children }) {
     }
   }, [entrar]);
 
+  // Tarefas que outras partes do app pedem para rodar ANTES de sair, enquanto
+  // ainda dá para falar com a API logado (ex.: "este celular para de receber
+  // os avisos desta conta"). Quem registra recebe uma função para desregistrar.
+  const tarefasAoSair = useRef(new Set());
+  const aoSair = useCallback((tarefa) => {
+    tarefasAoSair.current.add(tarefa);
+    return () => tarefasAoSair.current.delete(tarefa);
+  }, []);
+
   const sair = useCallback(async () => {
+    // Se alguma tarefa falhar (ex.: sem internet), saímos mesmo assim
+    await Promise.all([...tarefasAoSair.current].map((tarefa) => Promise.resolve().then(tarefa).catch(() => {})));
     const refresh = tokens.current?.refresh_token;
     // Avisamos a API para cancelar a sessão. Se falhar (sem internet), saímos
     // do app mesmo assim: o usuário pediu para sair.
@@ -142,10 +153,10 @@ export function ProvedorDeSessao({ children }) {
   const valor = useMemo(
     () => ({
       usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir,
+      esquecerDepoisDeExcluir, aoSair,
     }),
     [usuario, carregando, entrar, cadastrar, sair, chamarLogado, atualizarUsuario, trocarSenha,
-      esquecerDepoisDeExcluir],
+      esquecerDepoisDeExcluir, aoSair],
   );
 
   return <ContextoSessao.Provider value={valor}>{children}</ContextoSessao.Provider>;

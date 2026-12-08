@@ -12,6 +12,7 @@ import {
 import {
   contestarPedido, ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, verPedido,
 } from '../../api';
+import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import { CORES } from '../../config';
 import { cidadeEEstado, mesmoLugar } from '../../estados';
@@ -31,6 +32,7 @@ export default function TelaDetalhePedido() {
   const { id } = useLocalSearchParams();
   const { usuario, chamarLogado } = useSessao();
   const { doPedido } = useNaoLidas();
+  const { marcarLidos } = useAvisos();
   const router = useRouter();
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState('');
@@ -49,9 +51,11 @@ export default function TelaDetalhePedido() {
   // enquanto ela estiver aberta. Ao sair da tela, o intervalo é desligado.
   useFocusEffect(useCallback(() => {
     carregar();
+    // Abriu o pedido: os avisos dele (no sininho) já foram vistos
+    marcarLidos(Number(id));
     const intervalo = setInterval(carregar, INTERVALO_ATUALIZACAO);
     return () => clearInterval(intervalo);
-  }, [carregar]));
+  }, [carregar, marcarLidos, id]));
 
   // Roda uma chamada à API mostrando o "carregando" no botão certo
   async function rodar(chave, chamada, mensagemPadrao) {
