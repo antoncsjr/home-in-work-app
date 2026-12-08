@@ -2,10 +2,11 @@
 // parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
 // Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Linking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  Alert, Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 
 import {
@@ -67,6 +68,27 @@ export default function TelaPerfilPrestador() {
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível abrir o perfil.'));
   }, [id, ehEuMesmo]);
 
+  // Compartilhar o perfil (WhatsApp, Instagram...): bom para o cliente indicar
+  // um profissional a um amigo e para o profissional divulgar o próprio perfil.
+  // Só vai o que já é público no perfil (nome, nota, cidade), nunca telefone ou
+  // endereço. O link "homeinwork://prestador/7" abre o perfil direto no app;
+  // createURL monta o endereço certo também no Expo Go (lá começa com "exp://").
+  async function compartilhar() {
+    const link = Linking.createURL(`/prestador/${perfil.id}`);
+    const categorias = [...new Set(perfil.servicos.map((s) => s.categoria.nome))].slice(0, 2).join(' e ');
+    const nota = perfil.total_avaliacoes > 0
+      ? ` ★ ${formatarNota(perfil.media_avaliacoes)} (${contar(perfil.total_avaliacoes, 'avaliação', 'avaliações')}).`
+      : '';
+    const mensagem = ehEuMesmo
+      ? `Me encontre no Home In Work${categorias ? ` (${categorias})` : ''}.${nota} ${link}`
+      : `Conheça ${perfil.nome}${categorias ? `, ${categorias}` : ''}${perfil.cidade ? ` em ${cidadeEEstado(perfil)}` : ''}, no Home In Work.${nota} ${link}`;
+    try {
+      await Share.share({ message: mensagem });
+    } catch {
+      Alert.alert('Não deu para compartilhar', 'Tente de novo.');
+    }
+  }
+
   // EQUIPE: dar ou tirar o selo. Pergunta antes, porque o selo diz aos clientes
   // que a identidade foi conferida: só marque depois de conferir o documento.
   function alternarSelo() {
@@ -101,15 +123,24 @@ export default function TelaPerfilPrestador() {
       {/* O coração fica no topo, à direita (como nos outros apps) */}
       <Stack.Screen
         options={{
-          headerRight: favorito === null ? undefined : () => (
-            <Pressable
-              onPress={alternarFavorito}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={favorito ? 'Tirar dos favoritos' : 'Salvar nos favoritos'}
-            >
-              <Ionicons name={favorito ? 'heart' : 'heart-outline'} size={26} color={favorito ? '#C0392B' : CORES.primaria} />
-            </Pressable>
+          // Compartilhar sempre; o coração só quando já sabemos se é favorito
+          // (e nunca no próprio perfil: ninguém favorita a si mesmo).
+          headerRight: () => (
+            <View style={estilos.botoesTopo}>
+              <Pressable onPress={compartilhar} hitSlop={10} accessibilityRole="button" accessibilityLabel="Compartilhar perfil">
+                <Ionicons name="share-social-outline" size={24} color={CORES.primaria} />
+              </Pressable>
+              {favorito === null ? null : (
+                <Pressable
+                  onPress={alternarFavorito}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={favorito ? 'Tirar dos favoritos' : 'Salvar nos favoritos'}
+                >
+                  <Ionicons name={favorito ? 'heart' : 'heart-outline'} size={26} color={favorito ? '#C0392B' : CORES.primaria} />
+                </Pressable>
+              )}
+            </View>
           ),
         }}
       />
@@ -268,6 +299,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   conteudo: { padding: 20, paddingBottom: 40 },
   cabecalho: { alignItems: 'center', gap: 4, marginBottom: 16 },
+  botoesTopo: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   nome: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 10 },
   notaLinha: { fontSize: 15, marginTop: 4 },
   estrela: { color: CORES.douradoEscuro, fontWeight: '600' },
