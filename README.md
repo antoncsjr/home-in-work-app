@@ -45,7 +45,18 @@ npx expo start
 ```
 
 Leia o QR code com a câmera do iPhone. O celular e o computador precisam estar **na mesma rede**, e o
-endereço da API fica em [src/config.js](src/config.js) (`API_URL`, com o IP do computador).
+endereço da API vem da variável `EXPO_PUBLIC_API_URL`: copie [.env.example](.env.example) para
+`.env.local` e ponha o IP do computador (sem o arquivo, o app usa o padrão de [src/config.js](src/config.js)).
+
+## Publicar nas lojas (ainda não feito)
+
+O [eas.json](eas.json) já tem os perfis `preview` (APK para testar no Android) e `production`. Antes do
+primeiro `eas build`, falta:
+
+1. Escolher o identificador do app (ex.: `br.com.homeinwork.app`) e pôr em `app.json`
+   (`ios.bundleIdentifier` e `android.package`). Depois de publicado, ele não muda mais.
+2. Colocar a API num servidor com https e trocar os `TROCAR-PELO-ENDERECO...` do `eas.json`.
+3. Criar as contas de desenvolvedor (Apple e Google) e no Expo (`npx eas-cli login`).
 
 ## Comandos úteis
 
