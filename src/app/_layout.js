@@ -50,7 +50,7 @@ function Navegacao() {
       {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
           Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
       <Stack.Protected guard={completo}>
-        {/* As 4 abas (Início, Busca, Pedidos, Perfil) ficam num grupo só.
+        {/* As 4 abas (Início, Busca, Serviços, Perfil) ficam num grupo só.
             As outras telas abrem POR CIMA das abas, com o botão voltar. */}
         <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
         <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
