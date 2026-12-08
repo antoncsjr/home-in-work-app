@@ -6,6 +6,10 @@
 // O dia é escolhido num CALENDÁRIO. Se o profissional montou a AGENDA, só os dias
 // livres dela podem ser tocados (com contorno). Se não montou, qualquer dia dos
 // próximos 2 meses, com os horários de sempre.
+//
+// O horário escolhido é uma SUGESTÃO: o profissional pode propor outro dia,
+// hora ou duração, e o pedido só muda se o cliente aceitar. Os horários livres
+// já levam em conta quanto tempo o serviço leva (ele precisa caber inteiro).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -18,6 +22,7 @@ import {
 import Avatar from '../../componentes/Avatar';
 import Calendario, { deTexto, paraTexto } from '../../componentes/Calendario';
 import { CORES } from '../../config';
+import { textoDuracao } from '../../duracao';
 import {
   formatarDataHora, formatarPreco, formatarUnidade, paraFormatoDaApi,
 } from '../../formatar';
@@ -68,13 +73,14 @@ export default function TelaNovoPedido() {
   }, [servicoId]);
 
   const prestadorId = servico?.prestador.id;
+  const idDoServico = servico?.id;
   const carregarLivres = useCallback(() => {
     if (!prestadorId) return;
-    horariosLivres(prestadorId)
+    horariosLivres(prestadorId, idDoServico)
       .then(setLivres)
       // Sem resposta da agenda: deixa escolher como antes (a API confere de qualquer jeito)
       .catch(() => setLivres({ tem_agenda: false, dias: [] }));
-  }, [prestadorId]);
+  }, [prestadorId, idDoServico]);
   useEffect(carregarLivres, [carregarLivres]);
 
   const comAgenda = Boolean(livres?.tem_agenda);
@@ -155,6 +161,14 @@ export default function TelaNovoPedido() {
           <Text style={estilos.valor}>{formatarDataHora(dataEscolhida)}</Text>
         </View>
         <View style={estilos.linha}>
+          <Text style={estilos.cinza}>Duração</Text>
+          <Text style={estilos.valor}>
+            {servico.duracao_minutos
+              ? `cerca de ${textoDuracao(servico.duracao_minutos)}`
+              : 'a combinar'}
+          </Text>
+        </View>
+        <View style={estilos.linha}>
           <Text style={estilos.cinza}>Onde</Text>
           <Text style={[estilos.valor, { flexShrink: 1, textAlign: 'right' }]}>{endereco.trim()}</Text>
         </View>
@@ -178,7 +192,8 @@ export default function TelaNovoPedido() {
           </Text>
         ) : null}
         <Text style={estilos.aviso}>
-          O valor fica registrado no pedido: se o prestador mudar o preço depois, o seu não muda.
+          O horário é uma sugestão: o profissional pode propor outro dia, hora ou duração, e o pedido só muda se
+          você aceitar.{'\n\n'}O valor fica registrado no pedido: se o prestador mudar o preço depois, o seu não muda.
           Você pode cancelar sem custo enquanto o pedido não estiver em andamento.
           {'\n\n'}Você só paga depois que o profissional aceitar, e o dinheiro fica guardado pelo app até
           você confirmar que o serviço ficou pronto.
@@ -225,6 +240,11 @@ export default function TelaNovoPedido() {
         />
 
         <Text style={estilos.secao}>Qual horário?</Text>
+        <Text style={[estilos.cinza, { marginBottom: 10 }]}>
+          {servico.duracao_minutos
+            ? `Este serviço leva cerca de ${textoDuracao(servico.duracao_minutos)}${comAgenda ? ': aparecem só os horários em que ele cabe na agenda do profissional' : ''}.`
+            : 'Quanto tempo leva é combinado com o profissional: escolha quando você prefere que ele comece.'}
+        </Text>
         {comAgenda && diasLivres.size === 0 ? (
           <Text style={estilos.cinza}>
             O profissional não tem horário livre nos próximos 2 meses. Volte em alguns dias.

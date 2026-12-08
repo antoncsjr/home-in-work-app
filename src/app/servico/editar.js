@@ -20,6 +20,7 @@ import {
 } from '../../api';
 import Campo from '../../componentes/Campo';
 import { CORES } from '../../config';
+import { DURACOES, textoDuracao } from '../../duracao';
 import { confirmar } from '../../confirmar';
 import {
   calcularRecebimento, formatarPreco, formatarUnidade, lerPreco,
@@ -54,6 +55,8 @@ export default function TelaServico() {
   const [descricao, setDescricao] = useState('');
   const [preco, setPreco] = useState('');
   const [unidade, setUnidade] = useState('por_servico');
+  // Quanto tempo o trabalho costuma levar (minutos). null = "a combinar"
+  const [duracao, setDuracao] = useState(60);
   const [ativo, setAtivo] = useState(true);
   // Cada foto é de um destes tipos:
   //   já salva na API:          { id, caminho }
@@ -92,6 +95,7 @@ export default function TelaServico() {
           setDescricao(servico.descricao ?? '');
           setPreco(precoParaTexto(servico.preco));
           setUnidade(servico.unidade_preco);
+          setDuracao(servico.duracao_minutos === undefined ? 60 : servico.duracao_minutos);
           setAtivo(servico.ativo);
           setFotos(servico.fotos);
         }
@@ -136,6 +140,7 @@ export default function TelaServico() {
         descricao: descricao.trim() || null,
         preco: precoApi,
         unidade_preco: unidade,
+        duracao_minutos: duracao,
         categoria_id: await idDaCategoria(),
       };
 
@@ -400,6 +405,30 @@ export default function TelaServico() {
               valor certo, e o cliente aceita.
             </Text>
           ) : null}
+
+          {/* Duração: a agenda só oferece ao cliente os horários em que o trabalho cabe inteiro */}
+          <Text style={[estilos.rotulo, { marginTop: 8 }]}>Quanto tempo leva</Text>
+          <View style={estilos.chips}>
+            {DURACOES.map((d) => {
+              const escolhida = d.valor === duracao;
+              return (
+                <Pressable
+                  key={d.texto}
+                  onPress={() => setDuracao(d.valor)}
+                  style={[estilos.chip, escolhida && estilos.chipAtivo]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: escolhida }}
+                >
+                  <Text style={[estilos.textoChip, escolhida && estilos.textoChipAtivo]}>{d.texto}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[estilos.dica, { marginTop: -8, marginBottom: 16, lineHeight: 18 }]}>
+            {duracao === null
+              ? 'O cliente sugere o dia e o horário, e você combina quanto tempo leva antes de aceitar.'
+              : `Na sua agenda, cada pedido deste serviço ocupa ${textoDuracao(duracao)}. Se precisar, você propõe outro horário ou mais tempo no pedido.`}
+          </Text>
 
           {editando ? (
             <View style={estilos.linhaAtivo}>

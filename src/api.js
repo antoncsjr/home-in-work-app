@@ -484,6 +484,35 @@ export function responderOrcamento(chamarLogado, pedidoId, aceitar) {
   });
 }
 
+// ---------- Combinar o horário ----------
+// O profissional propõe outro dia/hora e quanto tempo o trabalho leva
+// (data: "2027-01-15T08:00:00", duracaoMinutos: 480). Mandar de novo substitui.
+export function proporHorario(chamarLogado, pedidoId, data, duracaoMinutos) {
+  return chamarLogado(`/pedidos/${pedidoId}/horario`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data, duracao_minutos: duracaoMinutos }),
+  });
+}
+
+// O cliente aceita (o pedido passa a valer nesse horário) ou recusa
+export function responderHorario(chamarLogado, pedidoId, aceitar) {
+  return chamarLogado(`/pedidos/${pedidoId}/horario/responder`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ aceitar }),
+  });
+}
+
+// O trabalho vai passar do previsto: o profissional avisa quanto tempo a mais
+export function estenderTempo(chamarLogado, pedidoId, minutos) {
+  return chamarLogado(`/pedidos/${pedidoId}/estender`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ minutos }),
+  });
+}
+
 // O prestador responde à contestação (uma vez só): a versão dele, com o mesmo
 // mínimo de 30 caracteres, e de 0 a 5 fotos (ex.: o serviço pronto).
 export function responderContestacao(chamarLogado, id, resposta, fotos) {
@@ -573,8 +602,11 @@ export function salvarAgenda(chamarLogado, agenda) {
 }
 
 // Pública: { tem_agenda, dias: [{ data: '2027-01-15', horarios: ['08:00', '08:30'] }] }
-export function horariosLivres(prestadorId) {
-  return chamar(`/prestadores/${prestadorId}/horarios-livres`);
+// Com servicoId, só aparecem os começos em que AQUELE serviço cabe inteiro
+// (ex.: um serviço de dia inteiro só começa de manhã cedo).
+export function horariosLivres(prestadorId, servicoId = null) {
+  const filtro = servicoId ? `?servico_id=${servicoId}` : '';
+  return chamar(`/prestadores/${prestadorId}/horarios-livres${filtro}`);
 }
 
 // ---------- Favoritos ----------
