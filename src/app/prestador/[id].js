@@ -2,13 +2,15 @@
 // parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
 // Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 
-import { ErroDaApi, perfilDoPrestador, urlDaImagem } from '../../api';
+import {
+  desfavoritar, ErroDaApi, favoritar, listarFavoritos, perfilDoPrestador, urlDaImagem,
+} from '../../api';
 import Avatar from '../../componentes/Avatar';
 import { CORES } from '../../config';
 import { cidadeEEstado } from '../../estados';
@@ -34,6 +36,27 @@ export default function TelaPerfilPrestador() {
   const larguraAlbum = useWindowDimensions().width - 70;
   const [perfil, setPerfil] = useState(null);
   const [erro, setErro] = useState('');
+  // null = ainda não sabemos (o coração só aparece depois de saber)
+  const [favorito, setFavorito] = useState(null);
+  const ehEuMesmo = String(usuario.id) === String(id);
+
+  useEffect(() => {
+    if (ehEuMesmo) return;
+    listarFavoritos(chamarLogado)
+      .then((lista) => setFavorito(lista.some((p) => String(p.id) === String(id))))
+      .catch(() => {}); // sem coração não impede de ver o perfil
+  }, [id, ehEuMesmo, chamarLogado]);
+
+  async function alternarFavorito() {
+    const novo = !favorito;
+    setFavorito(novo); // muda na hora ("otimista"); se a API falhar, volta
+    try {
+      await (novo ? favoritar : desfavoritar)(chamarLogado, id);
+    } catch (e) {
+      setFavorito(!novo);
+      Alert.alert('Não deu para salvar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+    }
+  }
 
   useEffect(() => {
     perfilDoPrestador(id)
@@ -46,6 +69,21 @@ export default function TelaPerfilPrestador() {
 
   return (
     <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} contentInsetAdjustmentBehavior="automatic">
+      {/* O coração fica no topo, à direita (como nos outros apps) */}
+      <Stack.Screen
+        options={{
+          headerRight: favorito === null ? undefined : () => (
+            <Pressable
+              onPress={alternarFavorito}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={favorito ? 'Tirar dos favoritos' : 'Salvar nos favoritos'}
+            >
+              <Ionicons name={favorito ? 'heart' : 'heart-outline'} size={26} color={favorito ? '#C0392B' : CORES.primaria} />
+            </Pressable>
+          ),
+        }}
+      />
       {/* Cabeçalho: foto, nome e números que geram confiança */}
       <View style={estilos.cabecalho}>
         <Avatar nome={perfil.nome} foto={perfil.foto_perfil} tamanho={88} />
