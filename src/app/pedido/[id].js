@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import {
-  ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, verPedido,
+  ErroDaApi, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderOrcamento, verPedido,
 } from '../../api';
 import { useAvisos } from '../../avisos';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
@@ -127,7 +127,14 @@ export default function TelaDetalhePedido() {
   // pedido entre vocês (LGPD: fora disso, telefone nunca é público)
   const outraPessoa = souPrestador ? pedido.cliente : pedido.prestador;
   const primeiroNome = outraPessoa.nome.split(' ')[0];
-  const acoes = acoesPara(papel, pedido.status);
+  // Orçamento: mandado e ainda sem resposta do cliente?
+  const orcamentoEsperando = Boolean(pedido.orcamento_enviado_em) && pedido.orcamento_aceito === null;
+  const sobOrcamento = pedido.servico.unidade_preco === 'sob_orcamento';
+  // Com orçamento esperando (ou serviço sob orçamento), quem "aceita" é o cliente,
+  // aceitando o valor: o botão "Aceitar pedido" do profissional some
+  const acoes = acoesPara(papel, pedido.status).filter(
+    (a) => !(souPrestador && a.novo === 'aceito' && (orcamentoEsperando || sobOrcamento)),
+  );
   const naoLidas = doPedido(pedido.id);
   const pagamento = situacaoPagamento(pedido);
   const pago = estaPago(pedido);
@@ -164,6 +171,75 @@ export default function TelaDetalhePedido() {
       ) : null}
 
       {/* ---------- Cartões de cada etapa do fluxo ---------- */}
+
+      {/* ORÇAMENTO: os dois veem o valor e o que inclui; o cliente responde */}
+      {pedido.orcamento_enviado_em && (pedido.status === 'pendente' || pedido.orcamento_aceito) ? (
+        <View style={estilos.cartao}>
+          <Text style={estilos.tituloCartao}>
+            {pedido.orcamento_aceito === true ? 'Orçamento aceito' : 'Orçamento'}
+            {pedido.orcamento_aceito === false ? ' recusado' : ''}
+          </Text>
+          <Text style={estilos.valorOrcamento}>{formatarPreco(pedido.orcamento_valor)}</Text>
+          <Text style={estilos.explicacao}>{pedido.orcamento_descricao}</Text>
+          {!souPrestador && orcamentoEsperando ? (
+            <>
+              <Pressable
+                style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
+                onPress={() => Alert.alert(
+                  'Aceitar o orçamento?',
+                  `O pedido fica confirmado por ${formatarPreco(pedido.orcamento_valor)}. Depois é só pagar pelo app.`,
+                  [
+                    { text: 'Voltar', style: 'cancel' },
+                    {
+                      text: 'Aceitar',
+                      onPress: () => rodar('orcamento-sim', () => responderOrcamento(chamarLogado, pedido.id, true),
+                        'Não foi possível aceitar o orçamento.'),
+                    },
+                  ],
+                )}
+                disabled={ocupado}
+                accessibilityRole="button"
+              >
+                {mudando === 'orcamento-sim'
+                  ? <ActivityIndicator color="#FFFFFF" />
+                  : <Text style={estilos.textoBotao}>Aceitar orçamento</Text>}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [estilos.botaoPerigoso, pressed && { opacity: 0.85 }]}
+                onPress={() => rodar('orcamento-nao', () => responderOrcamento(chamarLogado, pedido.id, false),
+                  'Não foi possível recusar o orçamento.')}
+                disabled={ocupado}
+                accessibilityRole="button"
+              >
+                {mudando === 'orcamento-nao'
+                  ? <ActivityIndicator color={CORES.erro} />
+                  : <Text style={estilos.textoPerigoso}>Recusar</Text>}
+              </Pressable>
+              <Text style={estilos.nota}>Quer negociar? Converse com {primeiroNome} pelo chat antes de recusar.</Text>
+            </>
+          ) : null}
+          {souPrestador && orcamentoEsperando ? (
+            <Text style={estilos.nota}>Esperando {primeiroNome} responder.</Text>
+          ) : null}
+          {!souPrestador && pedido.orcamento_aceito === false ? (
+            <Text style={estilos.nota}>Você recusou. {primeiroNome} pode mandar outro valor.</Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* PRESTADOR, pedido pendente: mandar (ou refazer) o orçamento */}
+      {souPrestador && pedido.status === 'pendente' ? (
+        <Pressable
+          style={({ pressed }) => [sobOrcamento && !pedido.orcamento_enviado_em ? estilos.botao : estilos.botaoSecundario,
+            pressed && { opacity: 0.85 }]}
+          onPress={() => router.push(`/orcamento/${pedido.id}`)}
+          accessibilityRole="button"
+        >
+          <Text style={sobOrcamento && !pedido.orcamento_enviado_em ? estilos.textoBotao : estilos.textoSecundario}>
+            {pedido.orcamento_enviado_em ? 'Mandar outro orçamento' : 'Mandar orçamento'}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* CLIENTE, pedido aceito e ainda não pago: pagar */}
       {!souPrestador && pedido.status === 'aceito' && !pago ? (
@@ -321,7 +397,9 @@ export default function TelaDetalhePedido() {
         {localCliente ? <Linha rotulo="Cidade do cliente" valor={localCliente} /> : null}
         <Linha rotulo="Onde" valor={pedido.endereco} />
         {pedido.observacoes ? <Linha rotulo="Observações" valor={pedido.observacoes} /> : null}
-        <Linha rotulo="Valor combinado" valor={formatarPreco(pedido.preco_no_pedido)} destaque={!souPrestador} />
+        <Linha
+          rotulo={sobOrcamento && pedido.status === 'pendente' ? 'Valor de referência' : 'Valor combinado'}
+          valor={formatarPreco(pedido.preco_no_pedido)} destaque={!souPrestador} />
         {/* Só o prestador vê a conta da taxa: é dele que ela sai */}
         {souPrestador ? (
           <>
@@ -603,4 +681,10 @@ const estilos = StyleSheet.create({
   linkSeguranca: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   textoSeguranca: { fontSize: 14, color: CORES.textoSecundario },
   cartaoDecisao: { backgroundColor: '#EEF2F7' },
+  valorOrcamento: { fontSize: 28, fontWeight: '800', color: CORES.texto },
+  botaoSecundario: {
+    borderWidth: 1, borderColor: CORES.primaria, borderRadius: 12, paddingVertical: 15,
+    alignItems: 'center', marginTop: 12,
+  },
+  textoSecundario: { color: CORES.primaria, fontSize: 16, fontWeight: '600' },
 });

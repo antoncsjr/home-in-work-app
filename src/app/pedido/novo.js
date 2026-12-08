@@ -128,6 +128,12 @@ export default function TelaNovoPedido() {
           </Text>
         </View>
 
+        {servico.unidade_preco === 'sob_orcamento' ? (
+          <Text style={[estilos.aviso, { fontWeight: '600' }]}>
+            Este serviço é sob orçamento: o valor acima é só uma referência. Conte nas observações o que você
+            precisa, e o profissional manda o orçamento com o valor certo. Você só aceita se concordar.
+          </Text>
+        ) : null}
         <Text style={estilos.aviso}>
           O valor fica registrado no pedido: se o prestador mudar o preço depois, o seu não muda.
           Você pode cancelar sem custo enquanto o pedido não estiver em andamento.

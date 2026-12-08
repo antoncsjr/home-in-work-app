@@ -60,6 +60,7 @@ function Navegacao() {
         <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
         <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
         <Stack.Screen name="contestar/[pedidoId]" options={{ title: 'Contar um problema' }} />
+        <Stack.Screen name="orcamento/[pedidoId]" options={{ title: 'Mandar orçamento' }} />
         <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
         <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
         <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />

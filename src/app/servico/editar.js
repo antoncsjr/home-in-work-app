@@ -20,22 +20,14 @@ import {
 } from '../../api';
 import Campo from '../../componentes/Campo';
 import { CORES } from '../../config';
-import { calcularRecebimento, formatarPreco, formatarUnidade } from '../../formatar';
+import {
+  calcularRecebimento, formatarPreco, formatarUnidade, lerPreco,
+} from '../../formatar';
 import { escolherFoto, formularioComFoto } from '../../imagens';
 import { useSessao } from '../../sessao';
 
-const UNIDADES = ['por_servico', 'por_hora', 'por_dia', 'por_m2'];
+const UNIDADES = ['por_servico', 'por_hora', 'por_dia', 'por_m2', 'sob_orcamento'];
 const LIMITE_FOTOS = 12;
-
-// "1.500,50" ou "1500.5" -> "1500.50". Devolve null se não for um preço válido.
-// Por que texto e não número? Dinheiro em número "quebrado" do JavaScript pode virar
-// 0.30000000000000004; mandando texto, a API guarda o valor exato (Decimal).
-function lerPreco(texto) {
-  let limpo = texto.replace(/\s|R\$/g, '');
-  if (limpo.includes(',')) limpo = limpo.replace(/\./g, '').replace(',', '.'); // jeito brasileiro
-  if (!/^\d+(\.\d{1,2})?$/.test(limpo) || Number(limpo) <= 0) return null;
-  return Number(limpo).toFixed(2);
-}
 
 // "120.00" (da API) -> "120,00" (para a caixa de texto)
 function precoParaTexto(preco) {
@@ -377,6 +369,12 @@ export default function TelaServico() {
               );
             })}
           </View>
+          {unidade === 'sob_orcamento' ? (
+            <Text style={{ fontSize: 13, color: CORES.textoSecundario, marginTop: 8, lineHeight: 18 }}>
+              O preço acima vira só uma referência ("a partir de"). Em cada pedido você manda um orçamento com o
+              valor certo, e o cliente aceita.
+            </Text>
+          ) : null}
 
           {editando ? (
             <View style={estilos.linhaAtivo}>
