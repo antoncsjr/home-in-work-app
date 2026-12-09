@@ -21,6 +21,7 @@ import { useEffect } from 'react';
 
 import { useDicaVista } from '../../componentes/BalaoDica';
 import { SetaDasAbas, TituloComMarca } from '../../componentes/Marca';
+import { useAvisos } from '../../avisos';
 import { CORES } from '../../config';
 import { useNaoLidas } from '../../naoLidas';
 import { useSessao } from '../../sessao';
@@ -34,6 +35,10 @@ function icone(nome) {
 
 export default function LayoutAbas() {
   const { total } = useNaoLidas();
+  const { avisosEmPedidos } = useAvisos();
+  // Bolinha da aba Serviços: mensagens não lidas + avisos de pedido (novo pedido,
+  // aceito, pago, terminado...). Assim a pessoa vê que tem novidade sem abrir a aba.
+  const novidades = total + avisosEmPedidos;
   const { usuario } = useSessao();
   const router = useRouter();
 
@@ -70,11 +75,11 @@ export default function LayoutAbas() {
     >
       {/* O Início desenha o próprio topo ("Olá, nome"), por isso sem cabeçalho */}
       <Tabs.Screen name="index" options={{ title: 'Início', headerShown: false, tabBarIcon: icone('home') }} />
-      {/* tabBarBadge: a bolinha vermelha com o número de mensagens não lidas.
+      {/* tabBarBadge: a bolinha vermelha com o número de novidades (mensagens e avisos).
           undefined = sem bolinha (zero não aparece). */}
       <Tabs.Screen
         name="pedidos"
-        options={{ title: 'Serviços', tabBarIcon: icone('receipt'), tabBarBadge: total > 0 ? total : undefined }}
+        options={{ title: 'Serviços', tabBarIcon: icone('receipt'), tabBarBadge: novidades > 0 ? novidades : undefined }}
       />
       {/* href: null esconde o botão da aba (a tela continua existindo) */}
       <Tabs.Screen

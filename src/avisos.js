@@ -38,7 +38,8 @@ Notifications.setNotificationHandler({
 });
 
 const ContextoAvisos = createContext({
-  naoLidos: 0, atualizar: () => {}, marcarLidos: () => {}, registrarCelular: () => {},
+  naoLidos: 0, avisosEmPedidos: 0, avisosDoPedido: () => 0,
+  atualizar: () => {}, marcarLidos: () => {}, registrarCelular: () => {},
 });
 
 // O "endereço de push" deste celular, ou null se não der (sem permissão, sem
@@ -68,13 +69,16 @@ export function ProvedorAvisos({ children }) {
   const { usuario, chamarLogado, aoSair } = useSessao();
   const router = useRouter();
   const [naoLidos, setNaoLidos] = useState(0);
+  // Avisos não lidos de cada pedido (aceito, pago...): a bolinha da aba Serviços
+  const [porPedido, setPorPedido] = useState([]);
   const ultimoId = useRef(null); // o aviso mais novo que já vimos (null = ainda não sabemos)
   const push = useRef({ permitido: false, token: null });
 
   const atualizar = useCallback(async () => {
     try {
-      const { total } = await contarAvisosNaoLidos(chamarLogado);
+      const { total, por_pedido: doPedido = [] } = await contarAvisosNaoLidos(chamarLogado);
       setNaoLidos(total);
+      setPorPedido(doPedido);
 
       if (ultimoId.current === null) {
         // Primeira vez: só anota onde estamos. Avisos antigos não viram banner.
@@ -125,6 +129,7 @@ export function ProvedorAvisos({ children }) {
       // Saiu (ou trocou de conta): zera, para a próxima pessoa não ver o número desta.
       // Na "faxina" do efeito, e não no começo dele: assim o React não desenha duas vezes.
       setNaoLidos(0);
+      setPorPedido([]);
       ultimoId.current = null;
     };
     // usuario?.id: só refaz quando troca de PESSOA (editar o perfil não reinicia nada)
@@ -139,7 +144,9 @@ export function ProvedorAvisos({ children }) {
   const marcarLidos = useCallback(async (pedidoId = null) => {
     try {
       await marcarAvisosComoLidos(chamarLogado, pedidoId);
-      setNaoLidos((await contarAvisosNaoLidos(chamarLogado)).total);
+      const { total, por_pedido: doPedido = [] } = await contarAvisosNaoLidos(chamarLogado);
+      setNaoLidos(total);
+      setPorPedido(doPedido);
     } catch {
       // tenta de novo na próxima atualização
     }
@@ -160,10 +167,14 @@ export function ProvedorAvisos({ children }) {
     else if (dados.tipo === 'conta_recebimento') router.navigate('/ganhos');
   }, [resposta, usuario, router]);
 
-  const valor = useMemo(
-    () => ({ naoLidos, atualizar, marcarLidos, registrarCelular }),
-    [naoLidos, atualizar, marcarLidos, registrarCelular],
-  );
+  const valor = useMemo(() => ({
+    naoLidos,
+    avisosEmPedidos: porPedido.reduce((soma, p) => soma + p.quantidade, 0),
+    avisosDoPedido: (pedidoId) => porPedido.find((p) => p.pedido_id === pedidoId)?.quantidade ?? 0,
+    atualizar,
+    marcarLidos,
+    registrarCelular,
+  }), [naoLidos, porPedido, atualizar, marcarLidos, registrarCelular]);
   return <ContextoAvisos.Provider value={valor}>{children}</ContextoAvisos.Provider>;
 }
 
