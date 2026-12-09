@@ -130,6 +130,10 @@ export default function TelaInicio() {
   }, [chamarLogado]);
 
   useEffect(() => {
+    // Falso alarme do lint: carregarVitrine só muda o estado DEPOIS de esperar a
+    // internet (await), nunca na hora. O lint não consegue ver isso dentro de
+    // outra função, então avisamos que aqui está tudo certo.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     carregarVitrine().finally(() => setCarregando(false));
   }, [carregarVitrine]);
 

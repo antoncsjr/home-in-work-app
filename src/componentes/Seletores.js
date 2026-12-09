@@ -111,31 +111,34 @@ export function SeletorEstado({ uf, aoEscolher, vazio = 'Escolha seu estado', se
 // ---------- CIDADE (precisa do estado antes) ----------
 export function SeletorCidade({ uf, cidade, aoEscolher, vazio = 'Escolha sua cidade', semRotulo }) {
   const [aberta, setAberta] = useState(false);
-  const [cidades, setCidades] = useState(null); // null = ainda carregando
-  const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
   const [tentativa, setTentativa] = useState(0); // muda para tentar baixar de novo
+  // Resposta da última busca, marcada com o estado e a tentativa a que pertence.
+  // Trocou de estado ou tocou em "tentar de novo"? A resposta antiga deixa de
+  // valer sozinha (cidades e erro abaixo são CALCULADOS, não guardados).
+  const pedido = `${uf}#${tentativa}`;
+  const [resposta, setResposta] = useState({ pedido: '', lista: null, erro: '' });
+  const daVez = resposta.pedido === pedido;
+  // Já baixadas antes (de qualquer tela): usa na hora; senão, a resposta da vez
+  const cidades = cidadesBaixadas.get(uf) ?? (daVez ? resposta.lista : null); // null = carregando
+  const erro = !cidadesBaixadas.has(uf) && daVez ? resposta.erro : '';
 
-  // Baixa as cidades do estado quando a lista abre (ou usa as já baixadas)
+  // Baixa as cidades do estado quando a lista abre (se ainda não foram baixadas)
   useEffect(() => {
-    if (!aberta || !uf) return undefined;
+    if (!aberta || !uf || cidadesBaixadas.has(uf)) return undefined;
     let ativo = true; // se a pessoa fechar/trocar antes de chegar, ignoramos a resposta
-    setErro('');
-    if (cidadesBaixadas.has(uf)) {
-      setCidades(cidadesBaixadas.get(uf));
-    } else {
-      setCidades(null);
-      listarCidades(uf)
-        .then((lista) => {
-          // Já guardamos a versão "simplificada" do nome para a busca ficar rápida
-          const comBusca = lista.map((c) => ({ ...c, simples: simplificar(c.nome) }));
-          cidadesBaixadas.set(uf, comBusca);
-          if (ativo) setCidades(comBusca);
-        })
-        .catch((e) => {
-          if (ativo) setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar as cidades.');
-        });
-    }
+    const marca = `${uf}#${tentativa}`;
+    listarCidades(uf)
+      .then((lista) => {
+        // Já guardamos a versão "simplificada" do nome para a busca ficar rápida
+        const comBusca = lista.map((c) => ({ ...c, simples: simplificar(c.nome) }));
+        cidadesBaixadas.set(uf, comBusca);
+        if (ativo) setResposta({ pedido: marca, lista: comBusca, erro: '' });
+      })
+      .catch((e) => {
+        const mensagem = e instanceof ErroDaApi ? e.message : 'Não foi possível carregar as cidades.';
+        if (ativo) setResposta({ pedido: marca, lista: null, erro: mensagem });
+      });
     return () => {
       ativo = false;
     };
