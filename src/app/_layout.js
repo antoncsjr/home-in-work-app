@@ -2,8 +2,8 @@
 //
 // No Expo Router, cada arquivo dentro de src/app/ vira uma tela:
 //   src/app/login.js            -> tela "/login"
-//   src/app/(abas)/index.js     -> tela "/" (Início, dentro da barra de abas)
-//   src/app/prestador/[id].js   -> tela "/prestador/7" ([id] = parte que muda)
+//   src/app/(abas)/(inicio)/index.js -> tela "/" (Início, dentro da barra de abas)
+//   src/app/(abas)/(inicio,servicos,ganhos,perfil)/prestador/[id].js -> "/prestador/7"
 //
 // Stack = telas empilhadas: abrir um perfil "empilha" por cima do Início,
 // e o botão voltar "desempilha".
@@ -79,42 +79,12 @@ function Navegacao() {
         {/* Stack.Protected = "portão": as telas de dentro só existem se guard for true.
             Quando a pessoa entra ou sai, o portão muda e o app troca de tela sozinho. */}
         <Stack.Protected guard={completo}>
-          {/* As 4 abas (Início, Busca, Serviços, Perfil) ficam num grupo só.
-              As outras telas abrem POR CIMA das abas, com o botão voltar. */}
-          <Stack.Screen name="(abas)" options={{ headerShown: false, title: 'Voltar' }} />
-          <Stack.Screen name="prestador/[id]" options={{ title: 'Perfil' }} />
-          <Stack.Screen name="pedido/novo" options={{ title: 'Novo pedido' }} />
-          <Stack.Screen name="pedido/[id]" options={{ title: 'Pedido' }} />
-          <Stack.Screen name="avaliar/[pedidoId]" options={{ title: 'Avaliar' }} />
-          <Stack.Screen name="chat/[pedidoId]" options={{ title: 'Conversa' }} />
-          <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
-          <Stack.Screen name="contestar/[pedidoId]" options={{ title: 'Contar um problema' }} />
-          <Stack.Screen name="orcamento/[pedidoId]" options={{ title: 'Mandar orçamento' }} />
-          <Stack.Screen name="horario/[pedidoId]" options={{ title: 'Propor horário' }} />
-          <Stack.Screen name="conta/editar" options={{ title: 'Dados pessoais' }} />
-          <Stack.Screen name="conta/email" options={{ title: 'E-mail da conta' }} />
-          <Stack.Screen name="conta/senha" options={{ title: 'Trocar senha' }} />
-          <Stack.Screen name="conta/privacidade" options={{ title: 'Privacidade e dados' }} />
-          <Stack.Screen name="conta/bloqueados" options={{ title: 'Pessoas bloqueadas' }} />
-          <Stack.Screen name="conta/favoritos" options={{ title: 'Favoritos' }} />
-          <Stack.Screen name="conta/onde-atendo" options={{ title: 'Onde atendo' }} />
-          <Stack.Screen name="conta/agenda" options={{ title: 'Minha agenda' }} />
-          <Stack.Screen name="conta/painel" options={{ title: 'Meu painel' }} />
-          <Stack.Screen name="conta/avaliacoes" options={{ title: 'Minhas avaliações' }} />
-          <Stack.Screen name="conta/servicos" options={{ title: 'Meus anúncios' }} />
-          <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
-          <Stack.Screen name="conta/aparencia" options={{ title: 'Aparência' }} />
-          <Stack.Screen name="conta/avisos" options={{ title: 'Avisos no celular' }} />
-          <Stack.Screen name="conta/ajuda" options={{ title: 'Ajuda e contato' }} />
+          {/* As 4 abas (Início, Serviços, Ganhos, Perfil). Cada aba tem a PRÓPRIA pilha
+              de telas (perfil, pedido, chat...): a barra de abas fica sempre visível, como
+              nas redes sociais. As telas de cada aba estão em src/app/(abas)/. */}
+          <Stack.Screen name="(abas)" options={{ headerShown: false }} />
           {/* Guia rápido: cobre a tela toda, de baixo para cima, sem cabeçalho */}
           <Stack.Screen name="guia" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        {/* Área da equipe: as telas existem para todos, mas só a equipe chega até
-            elas pelo menu, e a API recusa (403) quem não é da equipe */}
-        <Stack.Screen name="equipe/index" options={{ title: 'Área da equipe' }} />
-        <Stack.Screen name="equipe/disputa/[pedidoId]" options={{ title: 'Disputa' }} />
-          <Stack.Screen name="denunciar/[usuarioId]" options={{ title: 'Denunciar' }} />
-          {/* Anunciar serviço: qualquer conta pode (a conta é uma só) */}
-          <Stack.Screen name="servico/editar" options={{ title: 'Serviço' }} />
         </Stack.Protected>
 
         {/* Logado, mas faltando dados: só esta tela existe até completar */}
