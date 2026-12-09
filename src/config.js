@@ -1,5 +1,8 @@
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Appearance } from 'react-native';
+
+import { enderecoDaApi } from './enderecoApi';
 
 // Endereço da API Home In Work.
 //
@@ -9,11 +12,14 @@ import { Appearance } from 'react-native';
 // é obrigatório: só essas variáveis entram no app (e por isso NUNCA coloque
 // senha ou chave nelas: qualquer um que baixar o app consegue ler).
 //
-// Sem a variável, usa o computador de casa. Por que não "127.0.0.1"? Porque,
-// no celular, 127.0.0.1 é o PRÓPRIO celular. Se o IP do computador mudar
-// (acontece quando o roteador reinicia), rode no PowerShell:  ipconfig
-// (procure "Endereço IPv4") e ponha o novo no .env.local.
-export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.66:8000';
+// Sem a variável, em desenvolvimento, o app acha sozinho o IP do computador que
+// roda o "npx expo start" (veja enderecoApi.js). Por que não "127.0.0.1"? Porque,
+// no celular, 127.0.0.1 é o PRÓPRIO celular.
+export const API_URL = enderecoDaApi({
+  variavel: process.env.EXPO_PUBLIC_API_URL,
+  hostUri: Constants.expoConfig?.hostUri,
+  dev: __DEV__,
+});
 
 // No app publicado, a API precisa ser https: sem o cadeado, senha e dados
 // pessoais viajariam abertos pela internet (e as lojas recusam http).

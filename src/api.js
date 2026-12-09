@@ -35,7 +35,15 @@ export async function chamar(caminho, opcoes = {}) {
     resposta = await fetch(`${API_URL}${caminho}`, opcoes);
   } catch {
     // fetch só "explode" quando nem chegou na API: Wi-Fi, IP errado, API desligada...
-    throw new ErroDaApi('Não foi possível conectar ao servidor. Confira sua internet.', 0);
+    // Em desenvolvimento, quase sempre é a API desligada no computador: diz onde procurou
+    // e o que fazer. No app das lojas, a mensagem de sempre.
+    throw new ErroDaApi(
+      __DEV__
+        ? `Não achei a API em ${API_URL}. Ela está ligada no computador? Abra o "Iniciar Home In Work.bat" `
+          + '(ou rode "npm run iniciar" na pasta do app) e confira se o celular está no mesmo Wi-Fi.'
+        : 'Não foi possível conectar ao servidor. Confira sua internet.',
+      0,
+    );
   }
   if (!resposta.ok) {
     throw new ErroDaApi(await lerErro(resposta), resposta.status);

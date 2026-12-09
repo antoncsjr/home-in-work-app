@@ -44,11 +44,14 @@ fica no repositório da API, na pasta [`docs/`](https://github.com/antoncsjr/api
 
 Pré-requisitos: Node.js, o app **Expo Go** no celular e a API rodando no computador.
 
-**Jeito rápido (API e app com um comando só):**
+**Jeito rápido (API e app juntos):** dois cliques no arquivo **`Iniciar Home In Work.bat`**, nesta pasta. Ou,
+no terminal:
 
 ```powershell
 npm run iniciar
 ```
+
+Use sempre um desses: o `npx expo start` sozinho **não liga a API**, e o app mostra "Não achei a API".
 
 O [iniciar.ps1](iniciar.ps1) atualiza o banco da API (`alembic upgrade head`), abre a API numa janela
 própria ouvindo a rede de casa, espera ela responder, descobre o IP do computador e inicia o Expo já
@@ -63,8 +66,9 @@ npx expo start
 ```
 
 Leia o QR code com a câmera do iPhone. O celular e o computador precisam estar **na mesma rede**, e o
-endereço da API vem da variável `EXPO_PUBLIC_API_URL`: copie [.env.example](.env.example) para
-`.env.local` e ponha o IP do computador (sem o arquivo, o app usa o padrão de [src/config.js](src/config.js)).
+app acha sozinho o IP do computador que roda o Expo e procura a API na porta 8000 (veja
+[src/enderecoApi.js](src/enderecoApi.js)). A API precisa estar ligada antes, ouvindo a rede
+(`--host 0.0.0.0`). O [.env.example](.env.example) só serve para fixar outro endereço.
 
 ## Publicar nas lojas (ainda não feito)
 
