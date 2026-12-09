@@ -8,7 +8,7 @@ import { router, Stack, Tabs } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
-import PilhaDaAba from '../app/(abas)/(inicio,servicos,ganhos,perfil)/_layout';
+import PilhaDaAba, { unstable_settings } from '../app/(abas)/(inicio,servicos,ganhos,perfil)/_layout';
 
 jest.mock('../componentes/Marca', () => {
   const { Text: Texto } = jest.requireActual('react-native');
@@ -34,9 +34,16 @@ function principal(nome) {
   };
 }
 
+let navegacaoDasAbas;
+
 // As mesmas opções da barra de abas de verdade ((abas)/_layout.js)
 const Abas = () => (
-  <Tabs backBehavior="history" screenOptions={{ headerShown: false, popToTopOnBlur: true }}>
+  <Tabs
+    backBehavior="history"
+    screenOptions={{ headerShown: false, popToTopOnBlur: true }}
+    // guarda a navegação da barra, para o teste "tocar" nas abas como o botão faz
+    screenListeners={({ navigation }) => { navegacaoDasAbas = navigation; return {}; }}
+  >
     <Tabs.Screen name="(inicio)" options={{ title: 'Início' }} />
     <Tabs.Screen name="(servicos)" options={{ title: 'Serviços' }} />
     <Tabs.Screen name="(ganhos)" options={{ title: 'Ganhos' }} />
@@ -49,7 +56,7 @@ async function abrirApp() {
   await renderRouter({
     _layout: () => <Stack><Stack.Screen name="(abas)" options={{ headerShown: false }} /></Stack>,
     '(abas)/_layout': Abas,
-    [`${C}/_layout`]: PilhaDaAba,
+    [`${C}/_layout`]: { default: PilhaDaAba, unstable_settings },
     '(abas)/(inicio)/index': principal('TELA INICIO'),
     '(abas)/(servicos)/pedidos': principal('TELA SERVICOS'),
     '(abas)/(ganhos)/ganhos': principal('TELA GANHOS'),
@@ -77,4 +84,40 @@ test('toda tela da pasta compartilhada está declarada na pilha (senão ela não
   const fonte = fs.readFileSync(path.join(PASTA, '_layout.js'), 'utf8');
   const declaradas = [...fonte.matchAll(/<Stack\.Screen name="([^"]+)"/g)].map((m) => m[1]);
   expect(telasCompartilhadas().filter((t) => !declaradas.includes(t))).toEqual([]);
+});
+
+test.each([
+  ['/', ['(abas)', '(inicio)'], 'TELA INICIO'],
+  ['/pedidos', ['(abas)', '(servicos)', 'pedidos'], 'TELA SERVICOS'],
+  ['/ganhos', ['(abas)', '(ganhos)', 'ganhos'], 'TELA GANHOS'],
+  ['/perfil', ['(abas)', '(perfil)', 'perfil'], 'TELA PERFIL'],
+])('a aba %s abre a própria tela principal', async (endereco, segmentos, texto) => {
+  await abrirApp();
+  await act(async () => router.navigate(endereco));
+  expect(screen).toHaveSegments(segmentos);
+  expect(screen.getByText(texto)).toBeTruthy();
+});
+
+// O botão da aba faz exatamente isto: navega pelo NOME da aba, sem dizer a tela
+const tocarNaAba = (aba) => act(async () => { navegacaoDasAbas.navigate({ name: aba, merge: true }); });
+
+test('tocar em cada aba abre a tela principal dela (e não outra da pasta)', async () => {
+  await abrirApp();
+  await tocarNaAba('(servicos)');
+  expect(screen).toHaveSegments(['(abas)', '(servicos)', 'pedidos']);
+  await tocarNaAba('(perfil)');
+  expect(screen).toHaveSegments(['(abas)', '(perfil)', 'perfil']);
+  await tocarNaAba('(ganhos)');
+  expect(screen).toHaveSegments(['(abas)', '(ganhos)', 'ganhos']);
+  await tocarNaAba('(servicos)');
+  expect(screen).toHaveSegments(['(abas)', '(servicos)', 'pedidos']);
+  await tocarNaAba('(inicio)');
+  expect(screen).toHaveSegments(['(abas)', '(inicio)']);
+});
+
+test('voltar de um pedido aberto pelo Início cai no Início', async () => {
+  await abrirApp();
+  await act(async () => router.push('/pedido/5'));
+  await act(async () => router.back());
+  expect(screen).toHaveSegments(['(abas)', '(inicio)']);
 });
