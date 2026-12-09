@@ -2,7 +2,6 @@
 // parâmetro: abrindo "/prestador/7", useLocalSearchParams() devolve { id: "7" }.
 // Usa o GET /prestadores/{id} da API, que traz TUDO numa chamada só.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Linking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -15,7 +14,7 @@ import {
 import Avatar from '../../componentes/Avatar';
 import SeloVerificado from '../../componentes/SeloVerificado';
 import Esqueleto from '../../componentes/Esqueleto';
-import { CORES } from '../../config';
+import { API_URL, CORES } from '../../config';
 import { textoDuracao } from '../../duracao';
 import { cidadeEEstado } from '../../estados';
 import {
@@ -71,10 +70,10 @@ export default function TelaPerfilPrestador() {
   // Compartilhar o perfil (WhatsApp, Instagram...): bom para o cliente indicar
   // um profissional a um amigo e para o profissional divulgar o próprio perfil.
   // Só vai o que já é público no perfil (nome, nota, cidade), nunca telefone ou
-  // endereço. O link "homeinwork://prestador/7" abre o perfil direto no app;
-  // createURL monta o endereço certo também no Expo Go (lá começa com "exp://").
+  // endereço. O link é a PÁGINA PÚBLICA do perfil, feita pela API (/p/7): abre
+  // em qualquer celular, mesmo sem o app, e tem o botão "Abrir no app".
   async function compartilhar() {
-    const link = Linking.createURL(`/prestador/${perfil.id}`);
+    const link = `${API_URL}/p/${perfil.id}`;
     const categorias = [...new Set(perfil.servicos.map((s) => s.categoria.nome))].slice(0, 2).join(' e ');
     const nota = perfil.total_avaliacoes > 0
       ? ` ★ ${formatarNota(perfil.media_avaliacoes)} (${contar(perfil.total_avaliacoes, 'avaliação', 'avaliações')}).`
