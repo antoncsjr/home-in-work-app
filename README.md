@@ -35,6 +35,11 @@ App para celular do **Home In Work**, que conecta **clientes** a **profissionais
 - Esqueleto de carregamento e aviso de "sem internet"
 - Privacidade: baixar os próprios dados, excluir a conta, bloquear e denunciar
 
+## Documentação
+
+A documentação do sistema inteiro (arquitetura, fluxo do pedido e do dinheiro, decisões e como colocar no ar)
+fica no repositório da API, na pasta [`docs/`](https://github.com/antoncsjr/api-servicos-autonomos/tree/main/docs).
+
 ## Como rodar
 
 Pré-requisitos: Node.js, o app **Expo Go** no celular e a API rodando no computador.
