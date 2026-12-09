@@ -70,6 +70,28 @@ app acha sozinho o IP do computador que roda o Expo e procura a API na porta 800
 [src/enderecoApi.js](src/enderecoApi.js)). A API precisa estar ligada antes, ouvindo a rede
 (`--host 0.0.0.0`). O [.env.example](.env.example) só serve para fixar outro endereço.
 
+## Demonstração fora de casa (sem pagar nada)
+
+Para mostrar o app a profissionais em qualquer lugar (4G ou outro Wi-Fi): dois cliques em
+**`Demonstração Home In Work.bat`**, nesta pasta. O [demonstracao.ps1](demonstracao.ps1):
+
+1. cria um banco **separado** de demonstração (pasta `demonstracao/` da API) com 5 profissionais
+   **fictícios**, avaliações, fotos e duas contas para você entrar (cliente e profissional). A senha aparece
+   na tela e fica em `demonstracao/senhas-da-demonstracao.txt` (fora do Git);
+2. liga uma API só para a demonstração (porta 8002, **pagamento simulado**, nenhum dinheiro de verdade);
+3. abre um túnel gratuito da **Cloudflare**: a API ganha um endereço `https://….trycloudflare.com`;
+4. inicia o Expo em **modo túnel**: o QR code abre o app no Expo Go de qualquer lugar.
+
+Cuidados:
+- o computador precisa ficar **ligado e na internet** durante a demonstração;
+- os endereços mudam a cada vez que o atalho é aberto (é só ler o QR code novo);
+- quem testa **não** se cadastra com dados reais: use as contas de demonstração;
+- `-Recomecar` (no `demonstracao.ps1`) apaga a demonstração e volta tudo ao começo;
+- para encerrar: Ctrl+C na janela do Expo (o túnel fecha junto) e feche a janela da API de demonstração.
+
+O `cloudflared.exe` fica em `ferramentas/` (fora do Git). Se faltar, baixe de
+https://github.com/cloudflare/cloudflared/releases (arquivo `cloudflared-windows-amd64.exe`) e renomeie.
+
 ## Publicar nas lojas (ainda não feito)
 
 O [eas.json](eas.json) já tem os perfis `preview` (APK para testar no Android) e `production`. Já está
