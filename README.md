@@ -68,13 +68,19 @@ endereço da API vem da variável `EXPO_PUBLIC_API_URL`: copie [.env.example](.e
 
 ## Publicar nas lojas (ainda não feito)
 
-O [eas.json](eas.json) já tem os perfis `preview` (APK para testar no Android) e `production`. Antes do
-primeiro `eas build`, falta:
+O [eas.json](eas.json) já tem os perfis `preview` (APK para testar no Android) e `production`. Já está
+configurado:
 
-1. Escolher o identificador do app (ex.: `br.com.homeinwork.app`) e pôr em `app.json`
-   (`ios.bundleIdentifier` e `android.package`). Depois de publicado, ele não muda mais.
-2. Colocar a API num servidor com https e trocar os `TROCAR-PELO-ENDERECO...` do `eas.json`.
-3. Criar as contas de desenvolvedor (Apple e Google) e no Expo (`npx eas-cli login`).
+- o identificador do app nas lojas: `br.com.homeinwork.app` (`ios.bundleIdentifier` e `android.package` no
+  `app.json`). **Confira antes do primeiro envio:** depois de publicado, ele não muda mais;
+- os endereços da API no `eas.json`: `https://api.homeinwork.com.br` (lojas) e
+  `https://api-testes.homeinwork.com.br` (APK de testes). Troque se o domínio ou o servidor forem outros;
+- só iPhone (sem iPad), localização só aproximada e a declaração de criptografia da Apple.
+
+Antes do primeiro `eas build`, falta:
+
+1. Comprar o domínio e pôr a API no ar com https nesses endereços.
+2. Criar as contas de desenvolvedor (Apple e Google) e no Expo (`npx eas-cli login`).
 
 No cadastro do app nas lojas, use estes links da API (já prontos, trocando pelo endereço do servidor):
 
