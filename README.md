@@ -58,6 +58,14 @@ primeiro `eas build`, falta:
 2. Colocar a API num servidor com https e trocar os `TROCAR-PELO-ENDERECO...` do `eas.json`.
 3. Criar as contas de desenvolvedor (Apple e Google) e no Expo (`npx eas-cli login`).
 
+No cadastro do app nas lojas, use estes links da API (já prontos, trocando pelo endereço do servidor):
+
+- Política de privacidade: `https://<servidor>/politica-de-privacidade`
+- Termos de uso: `https://<servidor>/termos`
+- Exclusão de conta (a Google Play exige): `https://<servidor>/conta/excluir`
+
+Os termos que a tela "Termos" do app mostra vêm da API, do mesmo texto dessas páginas.
+
 ## Comandos úteis
 
 ```powershell
