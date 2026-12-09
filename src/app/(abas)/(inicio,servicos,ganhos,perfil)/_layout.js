@@ -22,6 +22,16 @@ const PRINCIPAL = {
   '(perfil)': { name: 'perfil', options: { title: 'Perfil' } },
 };
 
+// A primeira tela de cada aba ("âncora"), separada pelo nome do grupo, sem os
+// parênteses. Sem isso, tocar na aba podia abrir outra tela da pasta (ex.: o
+// Perfil abria Serviços), porque a pilha pegava a primeira tela da lista.
+export const unstable_settings = {
+  inicio: { anchor: 'index' },
+  servicos: { anchor: 'pedidos' },
+  ganhos: { anchor: 'ganhos' },
+  perfil: { anchor: 'perfil' },
+};
+
 export default function PilhaDaAba({ segment }) {
   const principal = PRINCIPAL[segment] ?? PRINCIPAL['(inicio)'];
   return (
