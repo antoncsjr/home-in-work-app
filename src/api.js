@@ -328,7 +328,7 @@ export function listarAvisos(chamarLogado, { depoisDe, limite } = {}) {
   return chamarLogado(`/me/notificacoes${montarConsulta({ depois_de: depoisDe, limite })}`);
 }
 
-// { total: 3 }
+// { total: 3, por_pedido: [{ pedido_id: 5, quantidade: 2 }] } (por_pedido: sem os de mensagem)
 export function contarAvisosNaoLidos(chamarLogado) {
   return chamarLogado('/me/notificacoes/nao-lidas');
 }
