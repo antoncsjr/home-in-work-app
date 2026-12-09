@@ -129,12 +129,15 @@ node scripts/gerar-icones.js    # gera de novo o ícone e a tela de abertura com
 ```
 src/
   app/            -> telas (cada arquivo vira uma rota do Expo Router)
-    (abas)/       -> Início, Busca, Serviços e Perfil
-    conta/        -> telas do menu Perfil (agenda, painel, favoritos...)
-    equipe/       -> área da equipe (disputas e denúncias)
+    (abas)/                        -> a barra de abas, como nas redes sociais
+      (inicio)/ (servicos)/ (ganhos)/ (perfil)/   -> a tela principal de cada aba
+      (inicio,servicos,ganhos,perfil)/            -> as outras telas (pedido, perfil, chat,
+                                                     conta/, equipe/...), dentro de TODAS as abas
+    login.js, cadastro.js...       -> telas de antes de entrar na conta
   componentes/    -> peças usadas por várias telas (Chip, Esqueleto, SeloVerificado...)
   api.js          -> todas as chamadas à API
   config.js       -> endereço da API e as cores (paleta clara e escura)
   sessao.js       -> login, tokens e o usuário logado
+  toqueNaAba.js   -> tocar de novo na aba: sobe ao topo e recarrega
 assets/           -> ícone e tela de abertura (gerados por scripts/gerar-icones.js)
 ```
