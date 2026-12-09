@@ -1,7 +1,9 @@
 // Termos de Uso e Política de Privacidade ("/termos").
-// Abre por cima do cadastro, pelo "Ler mais". A parte "que dados
-// coletamos" vem da API (GET /privacidade): assim o app mostra exatamente o que
-// o servidor declara, e não um texto que pode ficar desatualizado.
+// Abre por cima do cadastro, pelo "Ler mais". As regras e a lista de "que dados
+// coletamos" vêm da API (GET /privacidade): o texto fica num lugar só
+// (app/textos_legais.py), o mesmo das páginas públicas /termos e
+// /politica-de-privacidade que as lojas pedem. Assim o app nunca mostra uma
+// versão diferente da que está no site.
 //
 // LGPD art. 9º: a pessoa tem direito a informação CLARA sobre o uso dos dados,
 // antes de consentir. Por isso esta tela abre ANTES de criar a conta.
@@ -12,24 +14,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { ErroDaApi, verPrivacidade } from '../api';
 import { CORES } from '../config';
 
-// As regras principais do Home In Work, em linguagem simples
-const REGRAS = [
-  'Você precisa ter 18 anos ou mais. A conta é pessoal: com ela você contrata e, se quiser, oferece serviços.',
-  'O cliente paga pelo app depois que o profissional aceita. O valor fica guardado pelo Home In Work e só é liberado ao profissional quando o serviço é concluído.',
-  'O serviço começa quando o profissional digita o código que aparece no app do cliente. Passe o código só pessoalmente.',
-  'Quando o profissional termina, o cliente tem 48 horas para confirmar ou contar um problema. Sem resposta, o pedido é concluído e o pagamento liberado.',
-  'Se o cliente contestar, precisa explicar o motivo. O pagamento fica retido até cliente e profissional se acertarem, ou até a nossa equipe analisar os horários registrados, o motivo e a conversa.',
-  'O Home In Work fica com uma taxa de 5% sobre cada serviço (mínimo de R$ 2,50), descontada do valor que o profissional recebe. No lançamento, nos pedidos feitos até 31/03/2027, a taxa é de 3,5% (mínimo de R$ 2,50), só para cobrir o custo do pagamento. O profissional vê o valor exato antes de aceitar.',
-  'Quando o serviço é concluído, o valor vai para a conta de recebimento do profissional, aberta no nome dele no intermediador de pagamento (Asaas). Ele vê o saldo e transfere para o banco por lá.',
-  'Pague só pelo app. Pagamentos feitos por fora não têm a proteção do Home In Work.',
-  'É proibido anunciar serviço falso, contratar o próprio serviço, ofender outras pessoas no chat ou usar o app para algo ilegal. A conta pode ser suspensa.',
-];
-
 // Os direitos da pessoa (LGPD art. 18) e ONDE exercer cada um dentro do app
 const DIREITOS = [
   ['Ver e corrigir seus dados', 'Perfil › Dados pessoais'],
   ['Baixar uma cópia de tudo (portabilidade)', 'Perfil › Privacidade e dados'],
-  ['Excluir sua conta', 'Perfil › Privacidade e dados'],
+  ['Excluir sua conta', 'Perfil › Privacidade e dados (ou, sem o app, na página /conta/excluir do site)'],
 ];
 
 // "endereco_do_pedido" -> "Endereco do pedido"
@@ -69,7 +58,9 @@ export default function TelaTermos() {
         }}
       />
       <Text style={estilos.titulo}>Termos de Uso</Text>
-      {REGRAS.map((regra, i) => (
+      {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+      {!privacidade && !erro ? <ActivityIndicator color={CORES.primaria} style={{ marginVertical: 16 }} /> : null}
+      {(privacidade?.termos ?? []).map((regra, i) => (
         <View key={regra} style={estilos.item}>
           <Text style={estilos.numero}>{i + 1}.</Text>
           <Text style={estilos.texto}>{regra}</Text>
@@ -82,8 +73,6 @@ export default function TelaTermos() {
       </Text>
 
       <Text style={estilos.secao}>O que coletamos e para quê</Text>
-      {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
-      {!privacidade && !erro ? <ActivityIndicator color={CORES.primaria} style={{ marginVertical: 16 }} /> : null}
       {privacidade
         ? Object.entries(privacidade.dados_coletados).map(([dado, finalidade]) => (
           <View key={dado} style={estilos.dado}>
