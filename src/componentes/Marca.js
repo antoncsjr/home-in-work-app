@@ -59,7 +59,7 @@ export function BotaoVoltar({ onPress }) {
 export function SetaDasAbas({ navigation }) {
   function voltar() {
     if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate('index');
+    else navigation.navigate('(inicio)'); // a aba Início
   }
   return <BotaoVoltar onPress={voltar} />;
 }
