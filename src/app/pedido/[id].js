@@ -423,6 +423,12 @@ export default function TelaDetalhePedido() {
               </Text>
             </View>
           ) : null}
+          {/* Antes de tocar em "Pagar", a pessoa já sabe como vai pagar. Sem nomes de carteiras digitais
+              (Apple Pay, Google Pay): a Apple não aceita citar outra plataforma nem um recurso que o app não tem */}
+          <Text style={estilos.formasDePagamento}>
+            <Text style={{ fontWeight: '700' }}>Pague com Pix ou boleto.</Text> O Pix confirma na hora; o boleto, em
+            até 1 dia útil. Pagamento com cartão chega em breve.
+          </Text>
           <Pressable
             style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
             onPress={pagar}
@@ -944,6 +950,7 @@ const estilos = StyleSheet.create({
   titulo: { fontSize: 22, fontWeight: '700', color: CORES.texto, marginTop: 12 },
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   nota: { fontSize: 12, color: CORES.textoSecundario, marginTop: 6 },
+  formasDePagamento: { fontSize: 13, color: CORES.textoSecundario, lineHeight: 18, marginTop: 12 },
   secao: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 8 },
   bloco: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, marginTop: 16, gap: 4 },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 8 },
