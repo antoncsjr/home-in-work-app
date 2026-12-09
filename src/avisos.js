@@ -111,11 +111,7 @@ export function ProvedorAvisos({ children }) {
 
   // Entrou na conta: registra o celular e começa a perguntar por avisos
   useEffect(() => {
-    if (!usuario) {
-      setNaoLidos(0);
-      ultimoId.current = null;
-      return undefined;
-    }
+    if (!usuario) return undefined;
     registrarCelular().then(atualizar);
     const relogio = setInterval(() => {
       if (AppState.currentState === 'active') atualizar();
@@ -126,6 +122,10 @@ export function ProvedorAvisos({ children }) {
     return () => {
       clearInterval(relogio);
       assinatura.remove();
+      // Saiu (ou trocou de conta): zera, para a próxima pessoa não ver o número desta.
+      // Na "faxina" do efeito, e não no começo dele: assim o React não desenha duas vezes.
+      setNaoLidos(0);
+      ultimoId.current = null;
     };
     // usuario?.id: só refaz quando troca de PESSOA (editar o perfil não reinicia nada)
     // eslint-disable-next-line react-hooks/exhaustive-deps

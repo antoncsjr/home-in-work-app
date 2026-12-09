@@ -14,7 +14,7 @@
 // Os resultados vêm de 20 em 20: rolou até o fim, carrega mais. E aparecem
 // enquanto a pessoa digita; a cidade já vem marcada com a dela (o mais comum é
 // querer alguém perto).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
@@ -119,8 +119,10 @@ export default function Busca({ categoria, aoTirarCategoria, aoSair }) {
   const [ordenar, setOrdenar] = useState(ORDEM_PADRAO);
   const [painel, setPainel] = useState(null); // null | 'filtros' | 'ordem'
   const [resultados, setResultados] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
+  // De QUAIS filtros é a última resposta que chegou (e se deu erro). Enquanto
+  // ela não for dos filtros atuais, estamos "carregando": calculado, sem
+  // precisar ligar/desligar um estado a cada busca.
+  const [resposta, setResposta] = useState({ de: null, erro: '' });
   // Paginação: em que página estamos e se a API ainda tem mais para mandar
   const [pagina, setPagina] = useState(1);
   const [temMais, setTemMais] = useState(false);
@@ -165,31 +167,26 @@ export default function Busca({ categoria, aoTirarCategoria, aoSair }) {
   // Quantos filtros além do "onde" estão ligados (o número no botão "Filtros")
   const filtrosLigados = (escolhas.faixa ? 1 : 0) + (escolhas.soBemAvaliados ? 1 : 0) + (escolhas.soVerificados ? 1 : 0);
 
-  const buscar = useCallback(async () => {
-    const numero = ++ultimaBusca.current;
-    setErro('');
-    setCarregando(true);
-    try {
-      const encontrados = await buscarServicos({ ...filtros, pagina: 1 });
-      if (numero === ultimaBusca.current) {
+  const carregando = resposta.de !== filtros;
+  const erro = carregando ? '' : resposta.erro;
+
+  // Busca de novo sempre que algum filtro muda
+  useEffect(() => {
+    const numero = ++ultimaBusca.current; // só a resposta da busca mais nova vale
+    buscarServicos({ ...filtros, pagina: 1 })
+      .then((encontrados) => {
+        if (numero !== ultimaBusca.current) return;
         setResultados(encontrados);
         setPagina(1);
         // Veio uma página CHEIA? Talvez exista a próxima.
         setTemMais(encontrados.length === POR_PAGINA);
-      }
-    } catch (e) {
-      if (numero === ultimaBusca.current) {
-        setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível buscar.');
-      }
-    } finally {
-      if (numero === ultimaBusca.current) setCarregando(false);
-    }
+        setResposta({ de: filtros, erro: '' });
+      })
+      .catch((e) => {
+        if (numero !== ultimaBusca.current) return;
+        setResposta({ de: filtros, erro: e instanceof ErroDaApi ? e.message : 'Não foi possível buscar.' });
+      });
   }, [filtros]);
-
-  // Busca de novo sempre que algum filtro muda
-  useEffect(() => {
-    buscar();
-  }, [buscar]);
 
   // A pessoa chegou perto do fim da lista: pede a próxima página e junta embaixo
   async function carregarMais() {

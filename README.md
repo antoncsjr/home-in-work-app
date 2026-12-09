@@ -62,6 +62,7 @@ primeiro `eas build`, falta:
 
 ```powershell
 npm run lint                    # confere o código (ESLint)
+npm test                        # testes automáticos (Jest): contas de dinheiro, regras do pedido, telas
 node scripts/gerar-icones.js    # gera de novo o ícone e a tela de abertura com a marca
 ```
 
