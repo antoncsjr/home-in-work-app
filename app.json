@@ -8,9 +8,17 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "br.com.homeinwork.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSLocationDefaultAccuracyReduced": true
+      }
     },
     "android": {
+      "package": "br.com.homeinwork.app",
       "adaptiveIcon": {
         "backgroundColor": "#0F1E3D",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -18,6 +26,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR"
       ]
@@ -33,7 +42,7 @@
         "expo-image-picker",
         {
           "photosPermission": "O Home In Work usa suas fotos para você mostrar seu rosto no perfil, os trabalhos que já fez e, se precisar, provas de um problema no serviço.",
-          "cameraPermission": "O Home In Work usa a câmera para você fotografar um problema no serviço, como prova numa contestação.",
+          "cameraPermission": "O Home In Work usa a câmera para você tirar fotos do seu perfil, dos trabalhos que já fez e, se precisar, de um problema no serviço.",
           "microphonePermission": false
         }
       ],

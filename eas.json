@@ -10,13 +10,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://TROCAR-PELO-ENDERECO-DE-TESTES"
+        "EXPO_PUBLIC_API_URL": "https://api-testes.homeinwork.com.br"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://TROCAR-PELO-ENDERECO-DA-API"
+        "EXPO_PUBLIC_API_URL": "https://api.homeinwork.com.br"
       }
     }
   },
