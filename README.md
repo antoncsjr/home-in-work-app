@@ -39,6 +39,19 @@ App para celular do **Home In Work**, que conecta **clientes** a **profissionais
 
 Pré-requisitos: Node.js, o app **Expo Go** no celular e a API rodando no computador.
 
+**Jeito rápido (API e app com um comando só):**
+
+```powershell
+npm run iniciar
+```
+
+O [iniciar.ps1](iniciar.ps1) atualiza o banco da API (`alembic upgrade head`), abre a API numa janela
+própria ouvindo a rede de casa, espera ela responder, descobre o IP do computador e inicia o Expo já
+apontando para ele. Se a API já estiver rodando, ele usa a que está aberta. Para ligar só a API:
+`powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 -SemExpo`.
+
+**Jeito manual:**
+
 ```powershell
 npm install
 npx expo start
