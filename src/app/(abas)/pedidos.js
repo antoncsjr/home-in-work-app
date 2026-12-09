@@ -24,6 +24,7 @@ import BalaoDica, { useDicaVista } from '../../componentes/BalaoDica';
 import DeslizarParaArquivar from '../../componentes/DeslizarParaArquivar';
 import EtiquetaStatus from '../../componentes/EtiquetaStatus';
 import Esqueleto from '../../componentes/Esqueleto';
+import { useAvisos } from '../../avisos';
 import { CORES } from '../../config';
 import { formatarDataHora, formatarPreco } from '../../formatar';
 import { useNaoLidas } from '../../naoLidas';
@@ -32,6 +33,7 @@ import { useSessao } from '../../sessao';
 export default function TelaMeusPedidos() {
   const { usuario, chamarLogado } = useSessao();
   const { doPedido, atualizar: atualizarNaoLidas } = useNaoLidas();
+  const { avisosDoPedido, atualizar: atualizarAvisos } = useAvisos();
   const router = useRouter();
   const [pedidos, setPedidos] = useState(null); // null = ainda carregando
   const [atualizando, setAtualizando] = useState(false);
@@ -55,7 +57,8 @@ export default function TelaMeusPedidos() {
   useFocusEffect(useCallback(() => {
     carregar();
     atualizarNaoLidas(); // as bolinhas de mensagem nova também
-  }, [carregar, atualizarNaoLidas]));
+    atualizarAvisos(); // e as de novidade em cada pedido
+  }, [carregar, atualizarNaoLidas, atualizarAvisos]));
 
   async function atualizar() {
     setAtualizando(true);
@@ -111,9 +114,14 @@ export default function TelaMeusPedidos() {
   const ladoAtual = mostrarAbas ? lado : 'contratei';
   const souPrestador = ladoAtual === 'recebi';
   const lista = souPrestador ? recebi : contratei;
-  // Avisos em cada lado: pedidos novos esperando resposta e mensagens não lidas
-  const novosRecebidos = recebi.filter((p) => p.status === 'pendente').length;
-  const naoLidasDe = (grupo) => grupo.reduce((soma, p) => soma + doPedido(p.id), 0);
+  // Avisos em cada lado: pedidos novos esperando resposta, mensagens não lidas e
+  // avisos de pedido (aceito, pago...). O pedido novo já conta como "esperando
+  // resposta", então o aviso dele não conta de novo.
+  const pendentes = recebi.filter((p) => p.status === 'pendente');
+  const novosRecebidos = pendentes.length;
+  const naoLidasDe = (grupo) => grupo.reduce(
+    (soma, p) => soma + doPedido(p.id) + (pendentes.includes(p) ? 0 : avisosDoPedido(p.id)), 0,
+  );
   // O balão só faz sentido quando há algo para arquivar; esse 1º cartão "balança" junto
   const primeiroArquivavel = lista.find((p) => TERMINADOS.includes(p.status));
 
@@ -210,6 +218,9 @@ export default function TelaMeusPedidos() {
                     <Text style={estilos.titulo}>{pedido.servico.titulo}</Text>
                     <Text style={estilos.preco}>{formatarPreco(pedido.preco_no_pedido)}</Text>
                   </View>
+                  {avisosDoPedido(pedido.id) > 0 ? (
+                    <Text style={estilos.novidade}>🔔 Novidade neste pedido</Text>
+                  ) : null}
                   {doPedido(pedido.id) > 0 ? (
                     <Text style={estilos.mensagemNova}>
                       💬 {doPedido(pedido.id)} mensage{doPedido(pedido.id) === 1 ? 'm nova' : 'ns novas'}
@@ -300,6 +311,7 @@ const estilos = StyleSheet.create({
   rodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   lembrete: { fontSize: 14, fontWeight: '600', color: CORES.primaria },
   mensagemNova: { fontSize: 14, fontWeight: '700', color: CORES.erro },
+  novidade: { fontSize: 14, fontWeight: '700', color: CORES.erro },
   nota: { fontSize: 14, color: CORES.douradoEscuro },
   erro: { color: CORES.erro, marginBottom: 12 },
   // Barrinha que aparece embaixo por alguns segundos depois de arquivar
