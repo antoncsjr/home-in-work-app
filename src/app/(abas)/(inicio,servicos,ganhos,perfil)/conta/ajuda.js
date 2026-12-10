@@ -1,12 +1,14 @@
 // "Ajuda e contato" ("/conta/ajuda"): perguntas frequentes, o "Fale com a
 // gente" e as mensagens que a pessoa já mandou (com a resposta da equipe).
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { falarComAEquipe, minhasMensagensAEquipe } from '../../../../api';
 import FormularioContato, { textoDoAssunto } from '../../../../componentes/FormularioContato';
+import { MarcaCompleta } from '../../../../componentes/Marca';
 import { CORES } from '../../../../config';
 import { dataDaApi, tempoAtras } from '../../../../formatar';
 import { useSessao } from '../../../../sessao';
@@ -116,6 +118,11 @@ export default function TelaAjuda() {
             ))}
           </>
         ) : null}
+        {/* Sobre o app: a marca e a versão (ajuda quando a equipe pede "qual versão você tem?") */}
+        <View style={estilos.sobre}>
+          <MarcaCompleta />
+          <Text style={estilos.versao}>Versão {Constants.expoConfig?.version ?? ''}</Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -125,6 +132,8 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: CORES.fundo },
   conteudo: { padding: 20, paddingBottom: 40, gap: 10 },
   secao: { fontSize: 18, fontWeight: '700', color: CORES.texto, marginTop: 12 },
+  sobre: { alignItems: 'center', gap: 6, marginTop: 28 },
+  versao: { fontSize: 12, color: CORES.textoSecundario },
   cartao: { backgroundColor: CORES.cartao, borderRadius: 16, borderWidth: 1, borderColor: CORES.borda },
   divisor: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CORES.borda },
   linhaPergunta: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14 },
