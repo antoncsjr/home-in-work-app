@@ -1,7 +1,8 @@
 // A marca "home in work" espalhada pelo app, como fazem Instagram e YouTube:
 //
-// - No Início (a "vitrine" do app), a marca completa no canto de cima à
-//   esquerda: "home in work", com o "in" dourado igual ao do login.
+// - No Início (a "vitrine" do app), a marca completa no topo: a logo e o nome
+//   "home in work", com o "in" dourado igual ao do login.
+// - A logo sozinha (LogoApp) no cadastro, no "esqueci minha senha" e na Ajuda.
 // - Nas outras telas, só o título no cabeçalho. A logo saiu dali: ela ocupava
 //   espaço de um lado só e empurrava o título para fora do centro (e o ícone
 //   do app vai ser redesenhado).
@@ -9,7 +10,7 @@
 // Também moram aqui a seta de voltar das abas (BotaoVoltar), que usa o mesmo
 // lugar do cabeçalho.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CORES, MODO_ESCURO } from '../config';
 
@@ -23,11 +24,25 @@ export function TituloComMarca({ children }) {
   );
 }
 
-// Marca (o nome "home in work"), usada no topo do Início
-export function MarcaCompleta() {
+// A logo (a mesma do ícone do app: a casa com as ferramentas). É a "cara" do
+// app: aparece no Início, no login, no cadastro, na apresentação e na Ajuda.
+export function LogoApp({ tamanho = 40, style }) {
+  return (
+    <Image
+      source={require('../../assets/icon.png')}
+      style={[{ width: tamanho, height: tamanho, borderRadius: tamanho * 0.22 }, style]}
+      accessible={false} // o nome ao lado (ou o título da tela) já diz tudo ao leitor de tela
+    />
+  );
+}
+
+// Marca completa: a logo e o nome "home in work" (o "in" dourado, como no login).
+// claro: para fundo azul (a apresentação), com o nome em branco.
+export function MarcaCompleta({ claro = false }) {
   return (
     <View style={estilos.linhaMarca} accessibilityRole="header" accessibilityLabel="Home In Work">
-      <Text style={estilos.nome}>
+      <LogoApp tamanho={30} style={{ marginRight: 8 }} />
+      <Text style={[estilos.nome, claro && { color: '#FFFFFF' }]}>
         home <Text style={estilos.destaque}>in</Text> work
       </Text>
     </View>

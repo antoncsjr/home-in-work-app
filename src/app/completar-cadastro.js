@@ -12,6 +12,7 @@ import {
 
 import { atualizarMeusDados, ErroDaApi } from '../api';
 import CamposDeLocal, { dadosDoLocal, problemaNoLocal } from '../componentes/CamposDeLocal';
+import { LogoApp } from '../componentes/Marca';
 import { CORES } from '../config';
 import { useSessao } from '../sessao';
 
@@ -50,6 +51,7 @@ export default function TelaCompletarCadastro() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       >
+        <LogoApp tamanho={56} style={{ marginBottom: 14 }} />
         <Text style={estilos.titulo}>Complete seu cadastro</Text>
         <Text style={estilos.subtitulo}>
           Olá, {usuario.nome.split(' ')[0]}! Agora pedimos seu estado, cidade e telefone. Assim os profissionais

@@ -10,6 +10,7 @@ import {
 
 import { ErroDaApi, pedirCodigoDeSenha } from '../api';
 import EntradaSenha from '../componentes/EntradaSenha';
+import { LogoApp } from '../componentes/Marca';
 import { CORES } from '../config';
 import { useSessao } from '../sessao';
 
@@ -64,6 +65,7 @@ export default function TelaEsqueciSenha() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={estilos.tela} contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+        <LogoApp tamanho={56} style={{ marginBottom: 14 }} />
         {passo === 'email' ? (
           <>
             <Text style={estilos.texto}>
