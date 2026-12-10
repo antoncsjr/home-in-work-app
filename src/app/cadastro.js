@@ -16,6 +16,7 @@ import {
 import { ErroDaApi } from '../api';
 import Campo from '../componentes/Campo';
 import CamposDeLocal, { dadosDoLocal, problemaNoLocal } from '../componentes/CamposDeLocal';
+import { LogoApp } from '../componentes/Marca';
 import { CORES } from '../config';
 import { useSessao } from '../sessao';
 
@@ -82,6 +83,7 @@ export default function TelaCadastro() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       >
+        <LogoApp tamanho={56} style={{ marginBottom: 14 }} />
         <Text style={estilos.titulo}>Crie sua conta</Text>
         <Text style={estilos.subtitulo}>
           Com uma conta só você contrata profissionais e, se quiser, também oferece os seus serviços.
