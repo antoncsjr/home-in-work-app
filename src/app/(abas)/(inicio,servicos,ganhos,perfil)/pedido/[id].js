@@ -23,6 +23,7 @@ import JanelaMotivo from '../../../../componentes/JanelaMotivo';
 import { CORES } from '../../../../config';
 import { textoDuracao } from '../../../../duracao';
 import { cidadeEEstado, mesmoLugar } from '../../../../estados';
+import { compartilharRecibo } from '../../../../recibo';
 import {
   dataDaApi, formatarDataHora, formatarPontoForte, formatarPreco, formatarTelefone,
 } from '../../../../formatar';
@@ -72,6 +73,19 @@ export default function TelaDetalhePedido() {
   }, [carregar, marcarLidos, id]));
 
   // Roda uma chamada à API mostrando o "carregando" no botão certo
+  // Recibo em PDF: não muda o pedido, por isso não usa o rodar()
+  async function baixarRecibo() {
+    setMudando('recibo');
+    setErro('');
+    try {
+      await compartilharRecibo(chamarLogado, pedido.id);
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível gerar o recibo. Tente de novo.');
+    } finally {
+      setMudando(null);
+    }
+  }
+
   async function rodar(chave, chamada, mensagemPadrao) {
     setMudando(chave);
     setErro('');
@@ -808,6 +822,29 @@ export default function TelaDetalhePedido() {
         >
           <Text style={estilos.textoSecundario}>Pedir de novo</Text>
         </Pressable>
+      ) : null}
+
+      {/* Recibo em PDF, para o Imposto de Renda (os dois lados têm a sua cópia) */}
+      {pedido.recibo_disponivel ? (
+        <Pressable
+          style={({ pressed }) => [estilos.botaoSecundario, pressed && { opacity: 0.85 }]}
+          onPress={baixarRecibo}
+          disabled={ocupado}
+          accessibilityRole="button"
+        >
+          {mudando === 'recibo' ? (
+            <ActivityIndicator color={CORES.primaria} />
+          ) : (
+            <Text style={estilos.textoSecundario}>
+              <Ionicons name="document-text-outline" size={16} /> Baixar recibo (PDF)
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+      {pedido.status === 'concluido' && !pedido.recibo_disponivel ? (
+        <Text style={estilos.explicacao}>
+          O recibo fica pronto quando o pagamento for liberado ao profissional.
+        </Text>
       ) : null}
 
       {acoes.map((acao) => (
