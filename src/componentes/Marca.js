@@ -38,10 +38,14 @@ export function LogoApp({ tamanho = 40, style }) {
 
 // Marca completa: a logo e o nome "home in work" (o "in" dourado, como no login).
 // claro: para fundo azul (a apresentação), com o nome em branco.
+//
+// Quem centraliza a marca centraliza SÓ O NOME: a logo fica "pendurada" à
+// esquerda dele (position absolute), sem entrar na conta da largura. Se a logo
+// contasse, o nome ficaria deslocado para a direita e pareceria torto.
 export function MarcaCompleta({ claro = false }) {
   return (
     <View style={estilos.linhaMarca} accessibilityRole="header" accessibilityLabel="Home In Work">
-      <LogoApp tamanho={30} style={{ marginRight: 8 }} />
+      <LogoApp tamanho={30} style={estilos.logoAoLado} />
       <Text style={[estilos.nome, claro && { color: '#FFFFFF' }]}>
         home <Text style={estilos.destaque}>in</Text> work
       </Text>
@@ -83,6 +87,8 @@ const estilos = StyleSheet.create({
   linhaTitulo: { flexDirection: 'row', alignItems: 'center', maxWidth: 260 },
   titulo: { fontSize: 17, fontWeight: '700', color: CORES.texto, flexShrink: 1 },
   linhaMarca: { flexDirection: 'row', alignItems: 'center' },
+  // À esquerda do nome, fora da largura da marca: right 100% = encostada no começo do nome
+  logoAoLado: { position: 'absolute', right: '100%', marginRight: 8 },
   // Mesmas cores do nome no login (no escuro, o azul sumiria no fundo)
   nome: {
     fontSize: 22, fontWeight: '600', letterSpacing: 0.3,
