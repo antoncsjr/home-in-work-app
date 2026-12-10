@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApresentacao } from '../apresentacao';
+import { MarcaCompleta } from '../componentes/Marca';
 import { MARCA } from '../config';
 
 const TELAS = [
@@ -48,6 +49,7 @@ export default function TelaApresentacao() {
   return (
     <View style={[estilos.tela, { paddingTop: margens.top, paddingBottom: margens.bottom + 16 }]}>
       <View style={estilos.topo}>
+        <MarcaCompleta claro />
         {!ultima ? (
           <Pressable onPress={marcarComoVista} hitSlop={12} accessibilityRole="button">
             <Text style={estilos.pular}>Pular</Text>
@@ -93,7 +95,7 @@ export default function TelaApresentacao() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: MARCA.azul },
-  topo: { height: 44, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 24 },
+  topo: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24 },
   pular: { color: '#FFFFFF', fontSize: 16, opacity: 0.85 },
   pagina: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, gap: 18 },
   circulo: {
