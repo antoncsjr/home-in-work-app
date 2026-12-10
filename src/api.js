@@ -29,7 +29,8 @@ async function lerErro(resposta) {
   return `Algo deu errado (código ${resposta.status}). Tente de novo.`;
 }
 
-export async function chamar(caminho, opcoes = {}) {
+// formato: 'texto' devolve o corpo como texto (ex.: o HTML do recibo); o padrão é JSON
+export async function chamar(caminho, { formato, ...opcoes } = {}) {
   let resposta;
   try {
     resposta = await fetch(`${API_URL}${caminho}`, opcoes);
@@ -50,7 +51,7 @@ export async function chamar(caminho, opcoes = {}) {
   }
   // 204 = "deu certo, mas não tenho nada para devolver" (ex.: logout)
   if (resposta.status === 204) return null;
-  return resposta.json();
+  return formato === 'texto' ? resposta.text() : resposta.json();
 }
 
 // ---------- Login e sessão ----------
