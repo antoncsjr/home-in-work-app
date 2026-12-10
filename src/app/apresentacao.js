@@ -51,7 +51,7 @@ export default function TelaApresentacao() {
       <View style={estilos.topo}>
         <MarcaCompleta claro />
         {!ultima ? (
-          <Pressable onPress={marcarComoVista} hitSlop={12} accessibilityRole="button">
+          <Pressable style={estilos.botaoPular} onPress={marcarComoVista} hitSlop={12} accessibilityRole="button">
             <Text style={estilos.pular}>Pular</Text>
           </Pressable>
         ) : null}
@@ -95,7 +95,9 @@ export default function TelaApresentacao() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: MARCA.azul },
-  topo: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24 },
+  // A marca no centro; o "Pular" fica por cima, no canto direito (sem empurrar a marca)
+  topo: { height: 52, alignItems: 'center', justifyContent: 'center' },
+  botaoPular: { position: 'absolute', right: 24 },
   pular: { color: '#FFFFFF', fontSize: 16, opacity: 0.85 },
   pagina: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, gap: 18 },
   circulo: {
