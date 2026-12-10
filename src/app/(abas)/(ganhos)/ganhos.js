@@ -18,6 +18,7 @@ import { abrirContaRecebimento, ErroDaApi, verGanhos } from '../../../api';
 import Campo from '../../../componentes/Campo';
 import Chip from '../../../componentes/Chip';
 import GraficoMeses from '../../../componentes/GraficoMeses';
+import RelatorioDoMes from '../../../componentes/RelatorioDoMes';
 import { CORES } from '../../../config';
 import { dataDaApi, formatarDataHora, formatarPreco, lerPreco } from '../../../formatar';
 import { useSessao } from '../../../sessao';
@@ -155,6 +156,9 @@ export default function TelaGanhos() {
 
         {/* Situação da conta, depois de aberta */}
         {conta.situacao !== 'nao_cadastrada' ? <SituacaoDaConta situacao={conta.situacao} email={usuario.email} /> : null}
+
+        {/* Relatório do mês em PDF ou planilha (MEI, Carnê-Leão, contador) */}
+        <RelatorioDoMes />
 
         {/* Cada serviço pago */}
         <View style={estilos.cartao}>

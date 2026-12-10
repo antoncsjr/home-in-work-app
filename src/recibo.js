@@ -8,12 +8,17 @@ import * as Sharing from 'expo-sharing';
 
 export async function compartilharRecibo(chamarLogado, pedidoId) {
   const html = await chamarLogado(`/pedidos/${pedidoId}/recibo`, { formato: 'texto' });
+  await compartilharComoPdf(html, 'Recibo do serviço');
+}
+
+// Usado também pelo relatório do mês (src/relatorio.js)
+export async function compartilharComoPdf(html, titulo) {
   const { uri } = await Print.printToFileAsync({ html });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/pdf',
       UTI: 'com.adobe.pdf', // iPhone: avisa que é um PDF
-      dialogTitle: 'Recibo do serviço',
+      dialogTitle: titulo,
     });
   } else {
     // Sem "Compartilhar" (raro): abre a tela de imprimir, que também salva em PDF
