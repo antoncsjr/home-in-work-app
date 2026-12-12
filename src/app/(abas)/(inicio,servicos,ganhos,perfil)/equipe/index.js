@@ -1,6 +1,7 @@
 // Área da EQUIPE ("/equipe"): só aparece para quem tem eh_admin.
-// Três filas: disputas sem acordo (pagamento retido), denúncias e as mensagens
-// do "Fale com a gente" (a equipe responde por aqui).
+// Quatro filas: disputas sem acordo (pagamento retido), denúncias, as mensagens
+// do "Fale com a gente" (a equipe responde por aqui) e os chargebacks do cartão
+// (o cliente contestou a compra no banco: a equipe manda as provas pelo Asaas).
 // Esconder no app é só conforto: quem protege de verdade é a API (403).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -11,7 +12,8 @@ import {
 } from 'react-native';
 
 import {
-  analisarDenuncia, ErroDaApi, listarDenuncias, listarDisputas, listarMensagensDeSuporte, responderMensagemDeSuporte,
+  analisarDenuncia, ErroDaApi, listarChargebacks, listarDenuncias, listarDisputas, listarMensagensDeSuporte,
+  registrarChargeback, responderMensagemDeSuporte,
 } from '../../../../api';
 import Chip from '../../../../componentes/Chip';
 import { textoDoAssunto } from '../../../../componentes/FormularioContato';
@@ -21,6 +23,15 @@ import { MOTIVOS_DENUNCIA } from '../../../../seguranca';
 import { useSessao } from '../../../../sessao';
 
 const MINIMO_OBSERVACAO = 5; // o mesmo da API
+
+// O andamento de um chargeback, em palavras
+const SITUACAO_CHARGEBACK = {
+  aberto: 'Aberto: mande as provas pelo Asaas',
+  em_disputa: 'Em disputa: provas enviadas',
+  revertido: 'Revertido: ganhamos',
+  perdido: 'Perdido: o banco devolveu ao cliente',
+};
+const CHARGEBACK_ABERTO = ['aberto', 'em_disputa'];
 
 function textoDoMotivo(valor) {
   return MOTIVOS_DENUNCIA.find((m) => m.valor === valor)?.texto ?? valor;
@@ -34,6 +45,7 @@ export default function TelaEquipe() {
   const [disputas, setDisputas] = useState(null);
   const [denuncias, setDenuncias] = useState(null);
   const [mensagens, setMensagens] = useState(null);
+  const [chargebacks, setChargebacks] = useState(null);
   const [erro, setErro] = useState('');
   const [atualizando, setAtualizando] = useState(false);
   const [analisando, setAnalisando] = useState(null); // id da denúncia com a caixa aberta
@@ -43,12 +55,14 @@ export default function TelaEquipe() {
   const carregar = useCallback(async () => {
     setErro('');
     try {
-      const [d, n, m] = await Promise.all([
+      const [d, n, m, c] = await Promise.all([
         listarDisputas(chamarLogado), listarDenuncias(chamarLogado, abertas), listarMensagensDeSuporte(chamarLogado),
+        listarChargebacks(chamarLogado),
       ]);
       setDisputas(d);
       setDenuncias(n);
       setMensagens(m);
+      setChargebacks(c);
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar a área da equipe.');
     }
@@ -91,8 +105,33 @@ export default function TelaEquipe() {
     }
   }
 
+  // Registra o andamento que o Asaas informou. "Perdido" é definitivo: pede confirmação
+  function mudarChargeback(caso, situacao) {
+    async function salvar() {
+      setEnviando(true);
+      try {
+        const atualizado = await registrarChargeback(chamarLogado, caso.pagamento_id, situacao);
+        setChargebacks((atual) => atual.map((c) => (c.pagamento_id === caso.pagamento_id ? atualizado : c)));
+      } catch (e) {
+        Alert.alert('Não deu para salvar', e instanceof ErroDaApi ? e.message : 'Tente de novo.');
+      } finally {
+        setEnviando(false);
+      }
+    }
+    if (situacao !== 'perdido') {
+      salvar();
+      return;
+    }
+    Alert.alert(
+      'Marcar como perdido?',
+      'Use só quando o Asaas confirmar. Se o profissional já recebeu, o valor dele é descontado dos próximos '
+        + 'repasses. Não dá para desfazer.',
+      [{ text: 'Voltar', style: 'cancel' }, { text: 'Marcar como perdido', style: 'destructive', onPress: salvar }],
+    );
+  }
+
   if (erro && !disputas) return <Text style={[estilos.erro, { margin: 24 }]}>{erro}</Text>;
-  if (!disputas || !denuncias || !mensagens) {
+  if (!disputas || !denuncias || !mensagens || !chargebacks) {
     return <ActivityIndicator style={{ marginTop: 80 }} size="large" color={CORES.primaria} />;
   }
 
@@ -109,6 +148,11 @@ export default function TelaEquipe() {
           texto={`Mensagens (${mensagens.filter((m) => !m.respondido_em).length})`}
           ativo={aba === 'mensagens'}
           onPress={() => { setAba('mensagens'); setAnalisando(null); }}
+        />
+        <BotaoAba
+          texto={`Cartão (${chargebacks.filter((c) => CHARGEBACK_ABERTO.includes(c.chargeback_status)).length})`}
+          ativo={aba === 'cartao'}
+          onPress={() => setAba('cartao')}
         />
       </View>
       {aba === 'denuncias' ? (
@@ -150,6 +194,57 @@ export default function TelaEquipe() {
             </View>
           </Pressable>
         )}
+      />
+    );
+  }
+
+  if (aba === 'cartao') {
+    return (
+      <FlatList
+        data={chargebacks}
+        keyExtractor={(c) => String(c.pagamento_id)}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={estilos.conteudo}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={puxar} />}
+        ListHeaderComponent={(
+          <View style={{ gap: 12 }}>
+            {topo}
+            <Text style={estilos.cinza}>
+              Chargeback: o cliente contestou a compra no banco do cartão. Enquanto está aberto, o dinheiro do
+              pedido fica parado. Mande a defesa pelo painel do Asaas (código de início, confirmação, chat e fotos
+              do pedido) e registre aqui o resultado.
+            </Text>
+          </View>
+        )}
+        ListEmptyComponent={<Text style={estilos.vazio}>Nenhum chargeback. 🎉</Text>}
+        renderItem={({ item }) => {
+          const aberto = CHARGEBACK_ABERTO.includes(item.chargeback_status);
+          return (
+            <View style={estilos.cartao}>
+              <View style={estilos.linha}>
+                <Text style={[estilos.titulo, { flex: 1 }]}>{item.servico}</Text>
+                <Text style={estilos.valor}>{formatarPreco(item.valor)}</Text>
+              </View>
+              <Text style={estilos.cinza}>
+                Pedido nº {item.pedido_id}
+                {item.chargeback_em ? ` · contestado ${tempoAtras(dataDaApi(item.chargeback_em))}` : ''}
+                {' · '}profissional: {formatarPreco(item.valor_prestador)}
+              </Text>
+              <Text style={aberto ? estilos.alerta : estilos.rotuloAnalise}>
+                {SITUACAO_CHARGEBACK[item.chargeback_status] ?? item.chargeback_status}
+              </Text>
+              {aberto ? (
+                <View style={[estilos.linha, { flexWrap: 'wrap', marginTop: 6 }]}>
+                  {item.chargeback_status === 'aberto' ? (
+                    <BotaoPequeno texto="Provas enviadas" onPress={() => mudarChargeback(item, 'em_disputa')} desligado={enviando} />
+                  ) : null}
+                  <BotaoPequeno texto="Ganhamos" onPress={() => mudarChargeback(item, 'revertido')} desligado={enviando} />
+                  <BotaoPequeno texto="Perdemos" onPress={() => mudarChargeback(item, 'perdido')} desligado={enviando} />
+                </View>
+              ) : null}
+            </View>
+          );
+        }}
       />
     );
   }
@@ -302,6 +397,19 @@ export default function TelaEquipe() {
   );
 }
 
+function BotaoPequeno({ texto, onPress, desligado }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [estilos.botaoPequeno, (desligado || pressed) && { opacity: 0.6 }]}
+      onPress={onPress}
+      disabled={desligado}
+      accessibilityRole="button"
+    >
+      <Text style={estilos.link}>{texto}</Text>
+    </Pressable>
+  );
+}
+
 function BotaoAba({ texto, ativo, onPress }) {
   return (
     <Pressable
@@ -310,7 +418,9 @@ function BotaoAba({ texto, ativo, onPress }) {
       accessibilityRole="tab"
       accessibilityState={{ selected: ativo }}
     >
-      <Text style={[estilos.textoAba, ativo && { color: CORES.sobreCor }]}>{texto}</Text>
+      <Text style={[estilos.textoAba, ativo && { color: CORES.sobreCor }]} numberOfLines={1} adjustsFontSizeToFit>
+        {texto}
+      </Text>
     </Pressable>
   );
 }
@@ -318,9 +428,9 @@ function BotaoAba({ texto, ativo, onPress }) {
 const estilos = StyleSheet.create({
   conteudo: { padding: 20, gap: 12 },
   abas: { flexDirection: 'row', backgroundColor: CORES.primariaClara, borderRadius: 10, padding: 4 },
-  aba: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  aba: { flex: 1, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 8, alignItems: 'center' },
   abaAtiva: { backgroundColor: CORES.primaria },
-  textoAba: { fontWeight: '600', color: CORES.primaria },
+  textoAba: { fontWeight: '600', fontSize: 13, color: CORES.primaria },
   chips: { flexDirection: 'row', gap: 8 },
   cartao: { backgroundColor: CORES.cartao, borderRadius: 12, borderWidth: 1, borderColor: CORES.borda, padding: 14, gap: 4 },
   linha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -337,6 +447,9 @@ const estilos = StyleSheet.create({
     fontSize: 15, color: CORES.texto, textAlignVertical: 'top',
   },
   link: { color: CORES.primaria, fontWeight: '600', fontSize: 15 },
+  botaoPequeno: {
+    borderWidth: 1, borderColor: CORES.borda, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12,
+  },
   botao: { backgroundColor: CORES.primaria, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 },
   textoBotao: { color: CORES.sobreCor, fontWeight: '600' },
   erro: { color: CORES.erro, fontSize: 15 },
