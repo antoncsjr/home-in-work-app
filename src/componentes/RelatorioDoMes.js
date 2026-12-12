@@ -10,10 +10,16 @@ import {
 } from '../relatorio';
 import { useSessao } from '../sessao';
 
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
 export default function RelatorioDoMes() {
   const { chamarLogado } = useSessao();
   const [mes, setMes] = useState(mesAtual);
   const [listaAberta, setListaAberta] = useState(false);
+  const [anoDaGrade, setAnoDaGrade] = useState(mes.ano);
+  const disponiveis = mesesDisponiveis();
+  const anoMaximo = disponiveis[0].ano;
+  const anoMinimo = disponiveis[disponiveis.length - 1].ano;
   const [gerando, setGerando] = useState(null); // 'pdf' | 'planilha' | null
   const [erro, setErro] = useState('');
 
@@ -41,7 +47,7 @@ export default function RelatorioDoMes() {
       {/* O mês escolhido; tocar abre a lista de meses (sem precisar "caçar" de um em um) */}
       <Pressable
         style={({ pressed }) => [estilos.seletor, pressed && { opacity: 0.7 }]}
-        onPress={() => setListaAberta(!listaAberta)}
+        onPress={() => { setAnoDaGrade(mes.ano); setListaAberta(!listaAberta); }}
         accessibilityRole="button"
         accessibilityLabel={`Mês do relatório: ${nomeDoMes(mes)}. Tocar para escolher outro`}
         accessibilityState={{ expanded: listaAberta }}
@@ -51,28 +57,43 @@ export default function RelatorioDoMes() {
         <Ionicons name={listaAberta ? 'chevron-up' : 'chevron-down'} size={20} color={CORES.primaria} />
       </Pressable>
 
+      {/* Grade compacta: o ano em cima e os 12 meses em 3 linhas de 4 */}
       {listaAberta ? (
-        <View style={estilos.lista}>
-          {mesesDisponiveis().map((m, i, todos) => {
-            const escolhido = m.ano === mes.ano && m.mes === mes.mes;
-            const novoAno = i === 0 || todos[i - 1].ano !== m.ano;
-            return (
-              <View key={`${m.ano}-${m.mes}`}>
-                {novoAno ? <Text style={estilos.ano}>{m.ano}</Text> : null}
+        <View style={estilos.grade}>
+          <View style={estilos.linhaDoAno}>
+            <Pressable onPress={() => setAnoDaGrade(anoDaGrade - 1)} disabled={anoDaGrade <= anoMinimo} hitSlop={12}
+              accessibilityRole="button" accessibilityLabel="Ano anterior">
+              <Ionicons name="chevron-back" size={20} color={anoDaGrade <= anoMinimo ? CORES.borda : CORES.primaria} />
+            </Pressable>
+            <Text style={estilos.ano}>{anoDaGrade}</Text>
+            <Pressable onPress={() => setAnoDaGrade(anoDaGrade + 1)} disabled={anoDaGrade >= anoMaximo} hitSlop={12}
+              accessibilityRole="button" accessibilityLabel="Próximo ano">
+              <Ionicons name="chevron-forward" size={20} color={anoDaGrade >= anoMaximo ? CORES.borda : CORES.primaria} />
+            </Pressable>
+          </View>
+          <View style={estilos.meses}>
+            {MESES_CURTOS.map((curto, i) => {
+              const m = { ano: anoDaGrade, mes: i + 1 };
+              const permitido = disponiveis.some((d) => d.ano === m.ano && d.mes === m.mes);
+              const escolhido = m.ano === mes.ano && m.mes === mes.mes;
+              return (
                 <Pressable
-                  style={({ pressed }) => [estilos.itemMes, escolhido && estilos.itemEscolhido, pressed && { opacity: 0.7 }]}
+                  key={curto}
+                  style={({ pressed }) => [estilos.chip, escolhido && estilos.chipEscolhido, pressed && { opacity: 0.7 }]}
                   onPress={() => { setMes(m); setListaAberta(false); }}
+                  disabled={!permitido}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: escolhido }}
+                  accessibilityLabel={nomeDoMes(m)}
+                  accessibilityState={{ selected: escolhido, disabled: !permitido }}
                 >
-                  <Text style={[estilos.textoMes, escolhido && estilos.textoEscolhido]}>
-                    {nomeDoMes(m).split(' de ')[0]}
+                  <Text style={[estilos.textoChip, escolhido && estilos.textoChipEscolhido,
+                    !permitido && estilos.textoChipApagado]}>
+                    {curto}
                   </Text>
-                  {escolhido ? <Ionicons name="checkmark" size={18} color={CORES.primaria} /> : null}
                 </Pressable>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
         </View>
       ) : null}
 
@@ -102,12 +123,15 @@ const estilos = StyleSheet.create({
     borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
   },
   mes: { flex: 1, fontSize: 16, fontWeight: '600', color: CORES.texto, textTransform: 'capitalize' },
-  lista: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, paddingVertical: 4, marginBottom: 10 },
-  ano: { fontSize: 13, fontWeight: '700', color: CORES.textoSecundario, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 },
-  itemMes: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 11, paddingHorizontal: 14 },
-  itemEscolhido: { backgroundColor: CORES.primariaClara },
-  textoMes: { fontSize: 15, color: CORES.texto, textTransform: 'capitalize' },
-  textoEscolhido: { fontWeight: '700', color: CORES.primaria },
+  grade: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 12, padding: 10, marginBottom: 10 },
+  linhaDoAno: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 8 },
+  ano: { fontSize: 15, fontWeight: '700', color: CORES.texto },
+  meses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6 },
+  chip: { width: '23%', paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
+  chipEscolhido: { backgroundColor: CORES.primaria },
+  textoChip: { fontSize: 14, color: CORES.texto },
+  textoChipEscolhido: { color: CORES.fundo, fontWeight: '700' },
+  textoChipApagado: { color: CORES.borda },
   botoes: { flexDirection: 'row', gap: 10 },
   botao: { flex: 1, borderWidth: 1, borderColor: CORES.primaria, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   textoBotao: { color: CORES.primaria, fontSize: 15, fontWeight: '600' },
