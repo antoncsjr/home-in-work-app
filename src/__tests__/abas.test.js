@@ -121,3 +121,37 @@ test('voltar de um pedido aberto pelo Início cai no Início', async () => {
   await act(async () => router.back());
   expect(screen).toHaveSegments(['(abas)', '(inicio)']);
 });
+
+test('depois de entrar na conta, o app abre no Início (e não em outra aba)', async () => {
+  const { useEffect, useState } = jest.requireActual('react');
+  const controle = {};
+  function Raiz() {
+    const [logado, setLogado] = useState(false);
+    // O teste "aperta Entrar" por aqui (como o login faz ao trocar a sessão)
+    useEffect(() => { controle.entrar = () => setLogado(true); }, []);
+    return (
+      <Stack>
+        <Stack.Protected guard={logado}>
+          <Stack.Screen name="(abas)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!logado}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+      </Stack>
+    );
+  }
+  const C = '(abas)/(inicio,servicos,ganhos,perfil)';
+  await renderRouter({
+    _layout: Raiz,
+    login: principal('TELA LOGIN'),
+    '(abas)/_layout': Abas,
+    [`${C}/_layout`]: { default: PilhaDaAba, unstable_settings },
+    '(abas)/(inicio)/index': principal('TELA INICIO'),
+    '(abas)/(servicos)/pedidos': principal('TELA SERVICOS'),
+    '(abas)/(ganhos)/ganhos': principal('TELA GANHOS'),
+    '(abas)/(perfil)/perfil': principal('TELA PERFIL'),
+  }, { initialUrl: '/login' });
+  expect(screen.getByText('TELA LOGIN')).toBeTruthy();
+  await act(async () => controle.entrar());
+  expect(screen).toHaveSegments(['(abas)', '(inicio)']);
+});
