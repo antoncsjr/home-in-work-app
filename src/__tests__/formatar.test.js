@@ -62,8 +62,9 @@ describe('formatos', () => {
     expect(iniciais('João  Silva Souza')).toBe('JS');
   });
 
-  it('taxa de lançamento avisa a data da mudança', () => {
-    const texto = textoTaxa({ percentual: '0', minimo: '0', lancamento_ate: '2027-03-31', percentual_depois: '10' });
-    expect(texto).toBe('Taxa de lançamento: 0% até 31/03/2027; depois, 10%.');
+  it('taxa mostra só a porcentagem de hoje, sem falar de aumento', () => {
+    expect(textoTaxa({ percentual: '3.5', minimo: '2.50' })).toMatch(/^Taxa do Home In Work: 3,5% \(mínimo R\$\s2,50\)\.$/);
+    const comData = textoTaxa({ percentual: '3.5', minimo: '0', lancamento_ate: '2027-03-31', percentual_depois: '5' });
+    expect(comData).toBe('Taxa do Home In Work: 3,5%.');
   });
 });

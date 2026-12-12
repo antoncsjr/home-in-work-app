@@ -163,13 +163,8 @@ function porcento(valor) {
   return `${String(Number(valor)).replace('.', ',')}%`;
 }
 
-// Frase da taxa para mostrar ao profissional. No lançamento a API manda também
-// "lancamento_ate" e "percentual_depois": avisamos a data para ninguém ser pego de surpresa.
+// Frase da taxa para mostrar ao profissional: só a taxa de hoje (ex.: "3,5% (mínimo R$ 2,50)").
 export function textoTaxa(taxa) {
   const minimo = Number(taxa.minimo) > 0 ? ` (mínimo ${formatarPreco(taxa.minimo)})` : '';
-  if (taxa.lancamento_ate) {
-    return `Taxa de lançamento: ${porcento(taxa.percentual)}${minimo} até ${formatarDataCurta(taxa.lancamento_ate)}`
-      + `; depois, ${porcento(taxa.percentual_depois)}.`;
-  }
   return `Taxa do Home In Work: ${porcento(taxa.percentual)}${minimo}.`;
 }
