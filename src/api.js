@@ -173,6 +173,20 @@ export function listarDisputas(chamarLogado) {
   return chamarLogado('/admin/disputas');
 }
 
+// Chargebacks: pagamentos no cartão que o cliente contestou no banco do cartão.
+// situacao: 'em_disputa' (mandou as provas ao Asaas), 'revertido' (ganhou) ou 'perdido'.
+export function listarChargebacks(chamarLogado) {
+  return chamarLogado('/admin/chargebacks');
+}
+
+export function registrarChargeback(chamarLogado, pagamentoId, situacao) {
+  return chamarLogado(`/admin/chargebacks/${pagamentoId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ situacao }),
+  });
+}
+
 export function verDisputa(chamarLogado, pedidoId) {
   return chamarLogado(`/admin/disputas/${pedidoId}`);
 }
@@ -526,11 +540,19 @@ export function iniciarPedido(chamarLogado, id, codigo) {
 // Repare: o app NÃO manda o valor. Quem sabe quanto custa é a API.
 // cpf: só no primeiro pagamento (o intermediador exige; a API responde 428 quando falta).
 // Ele vai direto para o intermediador: a API não guarda o CPF.
-export function pagarPedido(chamarLogado, id, cpf) {
+// forma: 'pix_boleto' (sem taxa extra) ou 'cartao' (crédito ou débito, + taxa do cartão).
+export function pagarPedido(chamarLogado, id, cpf, forma = 'pix_boleto') {
   return chamarLogado(`/pedidos/${id}/pagamento`, {
     method: 'POST',
-    ...(cpf ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cpf }) } : {}),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ forma, ...(cpf ? { cpf } : {}) }),
   });
+}
+
+// As formas de pagar o pedido, com o TOTAL de cada uma (o cliente vê antes de pagar):
+// [{ forma, titulo, total, taxa_cartao, disponivel, motivo }]. Sem cartão ligado, só Pix/boleto.
+export function opcoesDePagamento(chamarLogado, id) {
+  return chamarLogado(`/pedidos/${id}/pagamento/opcoes`);
 }
 
 // Voltou da página de pagamento: a API PERGUNTA ao intermediador se foi pago

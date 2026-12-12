@@ -6,13 +6,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
 import {
-  avaliarCliente, ErroDaApi, estenderTempo, mandarFotosDoPedido, iniciarPedido, mudarStatusDoPedido, pagarPedido, responderHorario, responderOrcamento,
+  avaliarCliente, ErroDaApi, estenderTempo, mandarFotosDoPedido, iniciarPedido, mudarStatusDoPedido, opcoesDePagamento, pagarPedido, responderHorario, responderOrcamento,
   verificarPagamento, verPedido,
 } from '../../../../api';
 import { adicionarNaAgenda, agendaDisponivel } from '../../../../agenda';
@@ -55,6 +55,19 @@ export default function TelaDetalhePedido() {
   const [cpf, setCpf] = useState('');
   const [fotoAberta, setFotoAberta] = useState(null); // foto da contestação em tela cheia
   const [estendendo, setEstendendo] = useState(false); // mostra as opções de "mais tempo"
+  // Formas de pagar com o total de cada uma (Pix/boleto e, se ligado, cartão) e a escolhida
+  const [opcoes, setOpcoes] = useState(null);
+  const [forma, setForma] = useState(null);
+
+  // O cliente precisa pagar? Então busca as formas, com o total de cada uma
+  const precisaPagar = Boolean(pedido) && pedido.cliente.id === usuario.id && pedido.status === 'aceito'
+    && !estaPago(pedido);
+  const pedidoId = pedido?.id;
+  const preco = pedido?.preco_no_pedido;
+  useEffect(() => {
+    if (!precisaPagar) return;
+    opcoesDePagamento(chamarLogado, pedidoId).then(setOpcoes).catch(() => setOpcoes(null));
+  }, [precisaPagar, pedidoId, preco, chamarLogado]);
 
   const carregar = useCallback(() => {
     verPedido(chamarLogado, id)
@@ -153,7 +166,9 @@ export default function TelaDetalhePedido() {
     setMudando('pagar');
     setErro('');
     try {
-      const { link_pagamento: link } = await pagarPedido(chamarLogado, pedido.id, pedirCpf ? cpf : undefined);
+      const { link_pagamento: link } = await pagarPedido(
+        chamarLogado, pedido.id, pedirCpf ? cpf : undefined, formaEscolhida,
+      );
       setPedirCpf(false);
       await WebBrowser.openBrowserAsync(link);
       // Voltou da página: pergunta (pela API) se o pagamento já caiu
@@ -198,6 +213,11 @@ export default function TelaDetalhePedido() {
   const pagamento = situacaoPagamento(pedido);
   const pago = estaPago(pedido);
   const ocupado = mudando !== null;
+  // Pagamento: a forma escolhida (ou a da cobrança já criada) e o total dela
+  const temCartao = (opcoes ?? []).some((o) => o.forma === 'cartao');
+  const formaEscolhida = forma ?? pedido.pagamento?.forma ?? 'pix_boleto';
+  const opcaoEscolhida = (opcoes ?? []).find((o) => o.forma === formaEscolhida);
+  const totalAPagar = opcaoEscolhida?.total ?? pedido.preco_no_pedido;
   // De onde o cliente está pedindo. O prestador vê ANTES de aceitar, para saber
   // se consegue ir até lá (ex.: um pedido de outro estado).
   const localCliente = cidadeEEstado(pedido.cliente);
@@ -439,10 +459,25 @@ export default function TelaDetalhePedido() {
           ) : null}
           {/* Antes de tocar em "Pagar", a pessoa já sabe como vai pagar. Sem nomes de carteiras digitais
               (Apple Pay, Google Pay): a Apple não aceita citar outra plataforma nem um recurso que o app não tem */}
-          <Text style={estilos.formasDePagamento}>
-            <Text style={{ fontWeight: '700' }}>Pague com Pix ou boleto.</Text> O Pix confirma na hora; o boleto, em
-            até 1 dia útil. Pagamento com cartão chega em breve.
-          </Text>
+          {temCartao ? (
+            <View style={{ gap: 8, marginTop: 12 }} accessibilityRole="radiogroup">
+              <Text style={estilos.rotuloCpf}>Como você quer pagar?</Text>
+              {opcoes.map((opcao) => (
+                <OpcaoDePagamento
+                  key={opcao.forma}
+                  opcao={opcao}
+                  escolhida={formaEscolhida === opcao.forma}
+                  aoEscolher={() => setForma(opcao.forma)}
+                  desligada={ocupado}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={estilos.formasDePagamento}>
+              <Text style={{ fontWeight: '700' }}>Pague com Pix ou boleto.</Text> O Pix confirma na hora; o boleto, em
+              até 1 dia útil. Pagamento com cartão chega em breve.
+            </Text>
+          )}
           <Pressable
             style={({ pressed }) => [estilos.botao, ocupado && estilos.desligado, pressed && { opacity: 0.85 }]}
             onPress={pagar}
@@ -451,7 +486,7 @@ export default function TelaDetalhePedido() {
           >
             {mudando === 'pagar'
               ? <ActivityIndicator color={CORES.sobreCor} />
-              : <Text style={estilos.textoBotao}>Pagar {formatarPreco(pedido.preco_no_pedido)}</Text>}
+              : <Text style={estilos.textoBotao}>Pagar {formatarPreco(totalAPagar)}</Text>}
           </Pressable>
           <Text style={estilos.nota}>Pague só pelo app: fora dele você perde essa proteção.</Text>
         </View>
@@ -972,6 +1007,44 @@ function Historico({ pedido }) {
 }
 
 // Componente pequeno, usado só aqui: uma linha "rótulo ........ valor"
+// Uma forma de pagar, para tocar e escolher. No cartão, mostra a taxa ANTES de pagar
+// (ela cobre o custo do intermediador e não muda o que o profissional recebe).
+function OpcaoDePagamento({ opcao, escolhida, aoEscolher, desligada }) {
+  const cartao = opcao.forma === 'cartao';
+  const bloqueada = !opcao.disponivel;
+  let detalhe = 'Sem taxa. O Pix confirma na hora; o boleto, em até 1 dia útil.';
+  if (cartao) {
+    detalhe = bloqueada
+      ? opcao.motivo
+      : `Crédito ou débito. Inclui ${formatarPreco(opcao.taxa_cartao)} de taxa do cartão.`;
+  }
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        estilos.opcaoPagamento, escolhida && estilos.opcaoEscolhida, bloqueada && estilos.desligado,
+        pressed && { opacity: 0.85 },
+      ]}
+      onPress={aoEscolher}
+      disabled={bloqueada || desligada}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: escolhida, disabled: bloqueada }}
+    >
+      <Ionicons
+        name={escolhida ? 'radio-button-on' : 'radio-button-off'}
+        size={22}
+        color={escolhida ? CORES.primaria : CORES.textoSecundario}
+      />
+      <View style={{ flex: 1 }}>
+        <View style={estilos.linhaOpcao}>
+          <Text style={estilos.tituloOpcao}>{opcao.titulo}</Text>
+          <Text style={estilos.tituloOpcao}>{formatarPreco(opcao.total)}</Text>
+        </View>
+        <Text style={estilos.detalheOpcao}>{detalhe}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function Linha({ rotulo, valor, destaque }) {
   return (
     <View style={estilos.linha}>
@@ -988,6 +1061,14 @@ const estilos = StyleSheet.create({
   cinza: { fontSize: 14, color: CORES.textoSecundario },
   nota: { fontSize: 12, color: CORES.textoSecundario, marginTop: 6 },
   formasDePagamento: { fontSize: 13, color: CORES.textoSecundario, lineHeight: 18, marginTop: 12 },
+  opcaoPagamento: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12,
+    borderWidth: 1, borderColor: CORES.borda, borderRadius: 12,
+  },
+  opcaoEscolhida: { borderColor: CORES.primaria, borderWidth: 2, padding: 11 },
+  linhaOpcao: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  tituloOpcao: { fontSize: 15, fontWeight: '600', color: CORES.texto },
+  detalheOpcao: { fontSize: 12, color: CORES.textoSecundario, marginTop: 2, lineHeight: 16 },
   secao: { fontSize: 16, fontWeight: '600', color: CORES.texto, marginTop: 24, marginBottom: 8 },
   bloco: { borderWidth: 1, borderColor: CORES.borda, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, marginTop: 16, gap: 4 },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 8 },
