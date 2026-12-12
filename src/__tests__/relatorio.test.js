@@ -49,3 +49,13 @@ test('planilha: salva o arquivo com o nome do mês e compartilha como CSV', asyn
   expect(arquivo.write).toHaveBeenCalledWith('a;b\r\n');
   expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/ganhos-2026-03.csv', expect.objectContaining({ mimeType: 'text/csv' }));
 });
+
+test('a lista vai do mês atual até janeiro do ano passado (o ano do IR sempre inteiro)', () => {
+  const { mesesDisponiveis } = jest.requireActual('../relatorio');
+  const meses = mesesDisponiveis(new Date(2027, 2, 15)); // março de 2027, época do IR
+  expect(meses[0]).toEqual({ ano: 2027, mes: 3 });
+  expect(meses[meses.length - 1]).toEqual({ ano: 2026, mes: 1 });
+  expect(meses).toHaveLength(15);
+  expect(meses).toContainEqual({ ano: 2026, mes: 12 });
+  expect(mesesDisponiveis(new Date(2026, 11, 12))).toHaveLength(24); // dezembro: 2 anos inteiros
+});

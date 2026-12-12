@@ -21,6 +21,19 @@ export function andarMes({ ano, mes }, passo) {
   return { ano: Math.floor(total / 12), mes: (total % 12) + 1 };
 }
 
+// Os meses que dá para escolher: do atual até JANEIRO DO ANO PASSADO (o mais
+// novo primeiro). Assim o ano anterior inteiro está sempre na lista na época do
+// Imposto de Renda (que vai até maio), e nenhum recibo fica de fora.
+export function mesesDisponiveis(hoje = new Date()) {
+  const meses = [];
+  let m = mesAtual(hoje);
+  while (m.ano >= hoje.getFullYear() - 1) {
+    meses.push(m);
+    m = andarMes(m, -1);
+  }
+  return meses;
+}
+
 export const ehMesAtual = (m, hoje = new Date()) => m.ano === hoje.getFullYear() && m.mes === hoje.getMonth() + 1;
 
 const consulta = ({ ano, mes }) => `ano=${ano}&mes=${mes}`;

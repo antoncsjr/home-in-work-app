@@ -161,6 +161,9 @@ export function ProvedorAvisos({ children }) {
     const id = resposta.notification.request.identifier;
     if (respostaTratada.current === id) return; // cada toque abre o pedido uma vez só
     respostaTratada.current = id;
+    // "Gasta" o toque: sem isto, o celular guarda o último toque e o app o tratava
+    // DE NOVO a cada vez que abria ou entrava na conta (ex.: caía sempre em Ganhos)
+    Notifications.clearLastNotificationResponse?.();
     const dados = resposta.notification.request.content.data ?? {};
     if (dados.pedido_id) router.push(`/pedido/${dados.pedido_id}`);
     else if (dados.tipo === 'resposta_suporte') router.push('/conta/ajuda');
